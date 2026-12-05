@@ -1,17 +1,16 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>UNKNOWN ♡</title>
- <link rel="preconnect" href="https://fonts.googleapis.com">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&family=DM+Serif+Display&family=Quicksand:wght@400;500;600;700&family=Sacramento&display=swap" rel="stylesheet">
- 
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
- 
+
 <style>
 
 /* UNKNOWN CUTE PROFILE STUDIO 🎀 */
@@ -138,13 +137,10 @@
   margin: 22px 0;
 }
 
-body {
-  font-family: "Quicksand", sans-serif;
-}
-
 h1, h2 {
   font-family: "DM Serif Display", serif;
 }
+</style>
 
 <style>
 /* UNKNOWN WINTER WONDERLAND DECORATIONS ❄️ */
@@ -183,6 +179,7 @@ body::after {
     font-size: 21px;
   }
 }
+
 :root {
   --blue: #DCEBFA;
   --pink: #F5E5EF;
@@ -194,7 +191,6 @@ body::after {
   --purple: #BFC7E8;
 }
 
-
 * { box-sizing: border-box; }
 
 body {
@@ -202,7 +198,7 @@ body {
   min-height: 100vh;
   background: var(--cream);
   color: var(--ink);
-  font-family: Georgia, serif;
+  font-family: "Quicksand", sans-serif;
 }
 
 button, input, textarea, select {
@@ -567,72 +563,74 @@ footer {
     </button>
   </section>
 
-  
-<nav class="community-nav">
-  <button type="button" id="profileNav">My Profile ♡</button>
-  <button type="button" id="blogNav">Community Blog</button>
-  <button type="button" id="studioNav">Profile Studio</button>
-  <button type="button" id="friendsNav">My Friends 🐰</button>
-</nav>
+  <nav class="community-nav">
+    <button type="button" id="profileNav">My Profile ♡</button>
+    <button type="button" id="blogNav">Community Blog</button>
+    <button type="button" id="studioNav">Profile Studio</button>
+    <button type="button" id="friendsNav">My Friends 🐰</button>
+  </nav>
 
+  <!-- UNKNOWN MEMBER PROFILE DISPLAY -->
+  <section class="panel hidden" id="publicProfileSection">
 
-  <!-- PROFILE -->
-<!-- UNKNOWN MEMBER PROFILE DISPLAY -->
-<section class="panel hidden" id="publicProfileSection">
+    <img id="publicProfileBanner" class="banner" alt="Profile banner">
 
-  <img id="publicProfileBanner" class="banner" alt="Profile banner">
+    <div class="profile-top">
+      <img id="publicProfileAvatar" class="avatar" alt="Profile picture">
 
-  <div class="profile-top">
-    <img id="publicProfileAvatar" class="avatar" alt="Profile picture">
+      <h2 id="publicProfileName">Username</h2>
+      <p id="publicProfileBio"></p>
+    </div>
 
-    <h2 id="publicProfileName">Username</h2>
-    <p id="publicProfileBio"></p>
-  </div>
+    <div class="profile-stats">
+      <div>♡ <span id="publicFollowers">0</span> Followers</div>
+      <div>✧ <span id="publicFollowing">0</span> Following</div>
+      <div>❄ <span id="publicFriends">0</span> Friends</div>
+    </div>
 
-  <div class="profile-stats">
-    <div>♡ <span id="publicFollowers">0</span> Followers</div>
-    <div>✧ <span id="publicFollowing">0</span> Following</div>
-    <div>❄ <span id="publicFriends">0</span> Friends</div>
-  </div>
+    <div id="publicProfileDecorations"></div>
 
-  <div id="publicProfileDecorations"></div>
+    <h3>ABOUT ME ♡</h3>
+    <div id="publicProfileAbout"></div>
 
-  <h3>ABOUT ME ♡</h3>
-  <div id="publicProfileAbout"></div>
+    <h3>MY PHOTOS ✧</h3>
+    <div id="publicProfileGallery"></div>
 
-  <h3>MY PHOTOS ✧</h3>
-  <div id="publicProfileGallery"></div>
+    <h3>MY BLOG ♡</h3>
+    <div id="publicProfilePosts"></div>
 
-  <h3>MY BLOG ♡</h3>
-  <div id="publicProfilePosts"></div>
+    <button type="button" id="publicFollowButton">♡ Follow</button>
+    <button type="button" id="publicMessageButton">Message ✉</button>
 
-  <button type="button" id="publicFollowButton">♡ Follow</button>
-  <button type="button" id="publicMessageButton">Message ✉</button>
+    <button type="button" onclick="showSection('profile')">
+      Back to my profile
+    </button>
 
-  <button type="button" onclick="showSection('profile')">
-    Back to my profile
-  </button>
+  </section>
 
-</section>
+  <!-- PROFILE (EDIT VIEW) -->
   <section class="panel" id="profileSection">
 
     <img id="profileBanner" class="banner" alt="Profile banner">
-<div class="profile-decorations">
-  <h3>My decorations 🎀</h3>
-  <div id="savedProfileStickers"></div>
-</div>
+
+    <div class="profile-decorations">
+      <h3>My decorations 🎀</h3>
+      <div id="savedProfileStickers"></div>
+    </div>
+
     <div class="profile-top">
-     
-     <img id="avatarPreview" class="avatar"
+      <img id="avatarPreview" class="avatar"
         src="https://placehold.co/125x125?text=%E2%99%A1"
         alt="Profile picture">
 
       <h2 id="profileName">Loading profile...</h2>
       <p id="profileBio"></p>
     </div>
-   <button type="button" class="primary full" id="viewMyProfileButton">
-  VIEW MY PROFILE ♡
-</button>
+
+    <button type="button" class="primary full" id="viewMyProfileButton">
+      VIEW MY PROFILE ♡
+    </button>
+
     <h3>Edit your profile</h3>
 
     <label for="avatarUpload">Profile picture</label>
@@ -653,78 +651,33 @@ footer {
 
     <p id="profileMessage" class="status"></p>
   </section>
-<section class="panel hidden" id="finishedProfileSection">
 
-  <div class="finished-profile">
-    <img id="finishedBanner" class="banner" alt="Profile banner">
+  <!-- FINISHED PROFILE (only one copy now) -->
+  <section class="panel hidden" id="finishedProfileSection">
 
-    <div class="profile-top">
-      <img id="finishedAvatar" class="avatar" alt="Profile picture">
+    <div class="finished-profile">
+      <img id="finishedBanner" class="banner" alt="Profile banner">
 
-      <h2 id="finishedName">My Profile ♡</h2>
-      <p id="finishedBio"></p>
+      <div class="profile-top">
+        <img id="finishedAvatar" class="avatar" alt="Profile picture">
+
+        <h2 id="finishedName">My Profile ♡</h2>
+        <p id="finishedBio"></p>
+      </div>
+
+      <h3>MY DECORATIONS 🎀</h3>
+      <div id="finishedStickers"></div>
+
+      <h3>MY BLOG ♡</h3>
+      <div id="finishedPosts"></div>
+
+      <button type="button" class="primary full" id="backToEditButton">
+        EDIT MY PROFILE ✧
+      </button>
     </div>
 
-    <h3>MY DECORATIONS 🎀</h3>
-    <div id="finishedStickers"></div>
+  </section>
 
-    <h3>MY BLOG ♡</h3>
-    <div id="finishedPosts"></div>
-
-    <button type="button" class="primary full" id="backToEditButton">
-      EDIT MY PROFILE ✧
-    </button>
-  </div>
-
-</section>
- <section class="panel hidden" id="finishedProfileSection">
-
-  <div class="finished-profile">
-    <img id="finishedBanner" class="banner" alt="Profile banner">
-
-    <div class="profile-top">
-      <img id="finishedAvatar" class="avatar" alt="Profile picture">
-
-      <h2 id="finishedName">My Profile ♡</h2>
-      <p id="finishedBio"></p>
-    </div>
-
-    <h3>MY DECORATIONS 🎀</h3>
-    <div id="finishedStickers"></div>
-
-    <h3>MY BLOG ♡</h3>
-    <div id="finishedPosts"></div>
-
-    <button type="button" class="primary full" id="backToEditButton">
-      EDIT MY PROFILE ✧
-    </button>
-  </div>
-
-</section> <section class="panel hidden" id="finishedProfileSection">
-
-  <div class="finished-profile">
-    <img id="finishedBanner" class="banner" alt="Profile banner">
-
-    <div class="profile-top">
-      <img id="finishedAvatar" class="avatar" alt="Profile picture">
-
-      <h2 id="finishedName">My Profile ♡</h2>
-      <p id="finishedBio"></p>
-    </div>
-
-    <h3>MY DECORATIONS 🎀</h3>
-    <div id="finishedStickers"></div>
-
-    <h3>MY BLOG ♡</h3>
-    <div id="finishedPosts"></div>
-
-    <button type="button" class="primary full" id="backToEditButton">
-      EDIT MY PROFILE ✧
-    </button>
-  </div>
-
-</section>
- 
   <!-- PROFILE STUDIO -->
 
   <section class="panel profile-studio hidden" id="studioSection">
@@ -736,85 +689,85 @@ footer {
 
       <div class="studio-settings">
         <h3>Appearance settings</h3>
+
         <!-- UNKNOWN PROFILE THEMES -->
-<h3>Choose your aesthetic ♡</h3>
-        
-<div class="theme-options">
-  <button type="button" class="theme-choice"
-    data-bg="#EAF4FF" data-accent="#BFC7E8"
-    data-text="#34445D">❄️ Winter</button>
+        <h3>Choose your aesthetic ♡</h3>
 
-  <button type="button" class="theme-choice"
-    data-bg="#FCEAF2" data-accent="#E9B9CE"
-    data-text="#704C60">🎀 Coquette</button>
+        <div class="theme-options">
+          <button type="button" class="theme-choice"
+            data-bg="#EAF4FF" data-accent="#BFC7E8"
+            data-text="#34445D">❄️ Winter</button>
 
-  <button type="button" class="theme-choice"
-    data-bg="#EDE5FF" data-accent="#C5B2F0"
-    data-text="#51436E">🦋 Dreamy</button>
+          <button type="button" class="theme-choice"
+            data-bg="#FCEAF2" data-accent="#E9B9CE"
+            data-text="#704C60">🎀 Coquette</button>
 
-  <button type="button" class="theme-choice"
-    data-bg="#FFF0D9" data-accent="#E9C28C"
-    data-text="#72583D">☀️ Vintage</button>
-</div>
+          <button type="button" class="theme-choice"
+            data-bg="#EDE5FF" data-accent="#C5B2F0"
+            data-text="#51436E">🦋 Dreamy</button>
 
-<hr>
+          <button type="button" class="theme-choice"
+            data-bg="#FFF0D9" data-accent="#E9C28C"
+            data-text="#72583D">☀️ Vintage</button>
+        </div>
 
-<h3>More profile layouts</h3>
-<select id="extraLayoutStyle">
-  <option value="classic">Classic</option>
-  <option value="magazine">Magazine</option>
-  <option value="minimal">Minimal</option>
-  <option value="scrapbook">Scrapbook</option>
-  <option value="y2k">Y2K</option>
-  <option value="dreamy">Dreamy</option>
-</select>
+        <hr>
 
-<hr>
+        <h3>More profile layouts</h3>
+        <select id="extraLayoutStyle">
+          <option value="classic">Classic</option>
+          <option value="magazine">Magazine</option>
+          <option value="minimal">Minimal</option>
+          <option value="scrapbook">Scrapbook</option>
+          <option value="y2k">Y2K</option>
+          <option value="dreamy">Dreamy</option>
+        </select>
 
-<h3>Profile stickers ♡</h3>
-<div id="stickerChoices">
-  <button type="button" class="sticker-choice">🪽</button>
-  <button type="button" class="sticker-choice">🐰</button>
-  <button type="button" class="sticker-choice">❄️</button>
-  <button type="button" class="sticker-choice">♡</button>
-  <button type="button" class="sticker-choice">⭐</button>
-  <button type="button" class="sticker-choice">🦴</button>
-  <button type="button" class="sticker-choice">🌸</button>
-  <button type="button" class="sticker-choice">🍀</button>
-  <button type="button" class="sticker-choice">🫩</button>
-  <button type="button" class="sticker-choice">☺️</button>
-  <button type="button" class="sticker-choice">🍪</button>
-  <button type="button" class="sticker-choice">😋</button>
-</div>
+        <hr>
 
-<div id="stickerCanvas"
-  style="position:relative;min-height:130px;border:2px dashed #bfc7e8;border-radius:15px;padding:10px;margin:10px 0;">
-  Place your stickers here ♡
-</div>
+        <h3>Profile stickers ♡</h3>
+        <div id="stickerChoices">
+          <button type="button" class="sticker-choice">🪽</button>
+          <button type="button" class="sticker-choice">🐰</button>
+          <button type="button" class="sticker-choice">❄️</button>
+          <button type="button" class="sticker-choice">♡</button>
+          <button type="button" class="sticker-choice">⭐</button>
+          <button type="button" class="sticker-choice">🦴</button>
+          <button type="button" class="sticker-choice">🌸</button>
+          <button type="button" class="sticker-choice">🍀</button>
+          <button type="button" class="sticker-choice">🫩</button>
+          <button type="button" class="sticker-choice">☺️</button>
+          <button type="button" class="sticker-choice">🍪</button>
+          <button type="button" class="sticker-choice">😋</button>
+        </div>
 
-<button type="button" id="clearStickersButton">
-  Clear stickers
-</button>
+        <div id="stickerCanvas"
+          style="position:relative;min-height:130px;border:2px dashed #bfc7e8;border-radius:15px;padding:10px;margin:10px 0;">
+          Place your stickers here ♡
+        </div>
 
-<hr>
+        <button type="button" id="clearStickersButton">
+          Clear stickers
+        </button>
 
-<h3>Photo collage ♡</h3>
-<label for="collageUpload">Choose multiple pictures</label>
-<input type="file" id="collageUpload" accept="image/*" multiple>
-<div id="collagePreview"
-  style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;">
-</div>
+        <hr>
 
-<hr>
+        <h3>Photo collage ♡</h3>
+        <label for="collageUpload">Choose multiple pictures</label>
+        <input type="file" id="collageUpload" accept="image/*" multiple>
+        <div id="collagePreview"
+          style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;">
+        </div>
 
-<h3>Custom cursor</h3>
-<select id="cursorChoice">
-  <option value="default">Classic</option>
-  <option value="pointer">Cute pointer</option>
-  <option value="crosshair">Crosshair</option>
-  <option value="help">Star-style help cursor</option>
-</select>
+        <hr>
 
+        <h3>Custom cursor</h3>
+        <select id="cursorChoice">
+          <option value="default">Classic</option>
+          <option value="pointer">Cute pointer</option>
+          <option value="crosshair">Crosshair</option>
+          <option value="help">Star-style help cursor</option>
+        </select>
 
         <label for="bgColor">Background color</label>
         <input class="color-input" type="color"
@@ -831,12 +784,12 @@ footer {
         <label for="fontFamily">Choose font</label>
         <select id="fontFamily">
           <option value="Quicksand">Quicksand ♡</option>
-<option value="Comfortaa">Comfortaa</option>
-<option value="Georgia">Georgia</option>
-<option value="DM Serif Display">DM Serif</option>
-<option value="Sacramento">Handwritten</option>
-<option value="Arial">Arial</option>
-<option value="Courier New">Typewriter</option>
+          <option value="Comfortaa">Comfortaa</option>
+          <option value="Georgia">Georgia</option>
+          <option value="DM Serif Display">DM Serif</option>
+          <option value="Sacramento">Handwritten</option>
+          <option value="Arial">Arial</option>
+          <option value="Courier New">Typewriter</option>
         </select>
 
         <label for="layoutStyle">Profile layout</label>
@@ -922,7 +875,7 @@ footer {
       <h3>YOUR FRIEND LINK 🎀</h3>
       <p>Share this link so people can add you.</p>
       <input id="myFriendLink" readonly>
-      <button class="primary full" id="copyFriendLink">
+      <button class="primary full" id="copyFriendLink" type="button">
         COPY MY FRIEND LINK ♡
       </button>
     </div>
@@ -931,7 +884,7 @@ footer {
       <h3>ADD A FRIEND</h3>
       <input id="friendLinkInput"
         placeholder="Paste your friend's link here">
-      <button class="primary full" id="addFriendButton">
+      <button class="primary full" id="addFriendButton" type="button">
         SEND FRIEND REQUEST 🐰
       </button>
       <p id="friendMessage" class="status"></p>
@@ -948,8 +901,6 @@ footer {
     </div>
   </section>
 </main>
-
-
 
 <footer>UNKNOWN ♡ made for expressing yourself</footer>
 
@@ -1091,12 +1042,17 @@ byId("discordButton").addEventListener("click", async () => {
    NAVIGATION
 ================================== */
 
-
-
-
 function showSection(section) {
   byId("profileSection").classList.toggle(
     "hidden", section !== "profile"
+  );
+
+  byId("finishedProfileSection").classList.toggle(
+    "hidden", section !== "finished"
+  );
+
+  byId("publicProfileSection").classList.toggle(
+    "hidden", section !== "public"
   );
 
   byId("studioSection").classList.toggle(
@@ -1114,14 +1070,18 @@ function showSection(section) {
   if (section === "blog") loadPosts();
   if (section === "friends") loadFriends();
 }
+
 // UNKNOWN PROFILE VIEW BUTTONS ♡
 
 byId("viewMyProfileButton").addEventListener("click", () => {
-  byId("profileSection").classList.add("hidden");
-  byId("finishedProfileSection").classList.remove("hidden");
+  const bannerSrc = byId("profileBanner").getAttribute("src");
 
-  byId("finishedBanner").src =
-    byId("profileBanner").src;
+  if (bannerSrc) {
+    byId("finishedBanner").src = bannerSrc;
+    byId("finishedBanner").style.display = "block";
+  } else {
+    byId("finishedBanner").style.display = "none";
+  }
 
   byId("finishedAvatar").src =
     byId("avatarPreview").src;
@@ -1131,12 +1091,14 @@ byId("viewMyProfileButton").addEventListener("click", () => {
 
   byId("finishedBio").textContent =
     byId("profileBio").textContent;
+
+  showSection("finished");
 });
 
 byId("backToEditButton").addEventListener("click", () => {
-  byId("finishedProfileSection").classList.add("hidden");
-  byId("profileSection").classList.remove("hidden");
+  showSection("profile");
 });
+
 byId("profileNav").addEventListener("click", () => showSection("profile"));
 byId("studioNav").addEventListener("click", () => showSection("studio"));
 byId("blogNav").addEventListener("click", () => showSection("blog"));
@@ -1218,6 +1180,28 @@ async function ensureProfile(user) {
   return created;
 }
 
+/* Applies saved colors + font to the real profile pages */
+function applyProfileTheme() {
+  const p = currentProfile || {};
+  const bg = p.background_color || "#fffaf1";
+  const accent = p.accent_color || "#dcecff";
+  const text = p.text_color || "#514d4a";
+  const font = p.font_family || "Quicksand";
+
+  ["profileSection", "finishedProfileSection"].forEach(id => {
+    const el = byId(id);
+    el.style.backgroundColor = bg;
+    el.style.color = text;
+    el.style.borderColor = accent;
+    el.style.fontFamily = '"' + font + '", sans-serif';
+  });
+
+  byId("profileSection").style.backgroundImage =
+    p.background_image_url ? 'url("' + p.background_image_url + '")' : "";
+  byId("finishedProfileSection").style.backgroundImage =
+    p.background_image_url ? 'url("' + p.background_image_url + '")' : "";
+}
+
 async function loadProfile(user) {
   const profile = await ensureProfile(user);
   currentProfile = profile;
@@ -1246,6 +1230,7 @@ async function loadProfile(user) {
   }
 
   loadProfileSettings(profile);
+  applyProfileTheme();
 }
 
 byId("saveProfileButton").addEventListener("click", async () => {
@@ -1299,6 +1284,9 @@ byId("saveProfileButton").addEventListener("click", async () => {
     byId("profileName").textContent =
       data.display_name || data.username;
 
+    byId("previewName").textContent =
+      data.display_name || data.username;
+
     byId("profileBio").textContent = data.bio || "";
 
     if (avatarUrl) byId("avatarPreview").src = avatarUrl;
@@ -1320,7 +1308,8 @@ byId("saveProfileButton").addEventListener("click", async () => {
 ================================== */
 
 const preview = byId("profilePreview");
-  // UNKNOWN PROFILE STICKERS ♡
+
+// UNKNOWN PROFILE STICKERS ♡
 document.querySelectorAll(".sticker-choice").forEach(button => {
   button.addEventListener("click", () => {
     const sticker = document.createElement("span");
@@ -1344,7 +1333,8 @@ function updatePreview() {
 
   preview.style.color = byId("textColor").value;
 
-  preview.style.fontFamily = byId("fontFamily").value;
+  preview.style.fontFamily =
+    '"' + byId("fontFamily").value + '", sans-serif';
 
   const layout = byId("layoutStyle").value;
 
@@ -1361,7 +1351,7 @@ function updatePreview() {
 
 ["fontFamily", "layoutStyle"].forEach(id => {
   byId(id).addEventListener("change", updatePreview);
-}); 
+});
 
 // UNKNOWN THEME BUTTONS ♡
 document.querySelectorAll(".theme-choice").forEach(button => {
@@ -1388,7 +1378,7 @@ function loadProfileSettings(profile) {
     profile.text_color || "#514d4a";
 
   byId("fontFamily").value =
-    profile.font_family || "Georgia";
+    profile.font_family || "Quicksand";
 
   byId("layoutStyle").value =
     profile.layout_style || "classic";
@@ -1494,6 +1484,8 @@ byId("saveStudioButton").addEventListener("click", async () => {
       byId("profileBanner").src = bannerUrl;
       byId("profileBanner").style.display = "block";
     }
+
+    applyProfileTheme();
 
     showMessage("studioMessage", "Your appearance has been saved! ♡");
 
@@ -1684,11 +1676,6 @@ async function loadPosts() {
     feed.appendChild(article);
   });
 }
-
-
-/* ==================================
-   COMMUNITY SESSION
-================================== */
 
 /* ==================================
    UNKNOWN FRIEND SYSTEM 🐰
@@ -1940,6 +1927,10 @@ async function loadFriends() {
   }
 }
 
+/* ==================================
+   COMMUNITY SESSION
+================================== */
+
 async function showCommunity(user) {
   try {
     byId("authScreen").style.display = "none";
@@ -1949,17 +1940,18 @@ async function showCommunity(user) {
     await loadPosts();
 
     showSection("profile");
-const invitedFriend =
-  new URLSearchParams(window.location.search).get("friend");
 
-if (invitedFriend) {
-  byId("friendLinkInput").value = window.location.href;
-  showSection("friends");
-  showMessage(
-    "friendMessage",
-    "You've received a friend link! Send a request to connect. ♡"
-  );
-}
+    const invitedFriend =
+      new URLSearchParams(window.location.search).get("friend");
+
+    if (invitedFriend) {
+      byId("friendLinkInput").value = window.location.href;
+      showSection("friends");
+      showMessage(
+        "friendMessage",
+        "You've received a friend link! Send a request to connect. ♡"
+      );
+    }
   } catch (error) {
     byId("community").style.display = "none";
     byId("authScreen").style.display = "grid";
