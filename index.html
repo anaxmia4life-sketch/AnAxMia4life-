@@ -562,9 +562,21 @@ document.getElementById("saveProfile").addEventListener("click", async () => {
     error ? "Couldn't save: " + error.message : "Your UNKNOWN profile has been saved! ♥";
 });
 
+// Load saved profile banner
+if (data.banner_url) {
+  const banner = document.getElementById("preview-banner");
+  banner.src = data.banner_url;
+  banner.style.display = "block";
+}
 
+// Load saved profile background
+if (data.background_image_url) {
+  const background = document.getElementById("preview-background");
+  background.src = data.background_image_url;
+  background.style.display = "block";
+}
 updatePreview();
-</script
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 async function loadProfileSettings() {
@@ -600,31 +612,10 @@ async function loadProfileSettings() {
 }
 
 
-// Load saved profile banner
-if (data.banner_url) {
-  const banner = document.getElementById("preview-banner");
-  banner.src = data.banner_url;
-  banner.style.display = "block";
-}
 
-// Load saved profile background
-if (data.background_image_url) {
-  const background = document.getElementById("preview-background");
-  background.src = data.background_image_url;
-  background.style.display = "block";
-}
 ();
 
-<script>
-const SUPABASE_URL = "axroeufkhinxutgmceho";
-const SUPABASE_KEY = "sb_publishable_pOXd767HQdXxZJFE57WPdg_cyQTz6Nl
-";
 
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-</script>
 </body>
 >
 </html>
