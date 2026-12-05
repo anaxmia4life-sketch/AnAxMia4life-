@@ -2696,6 +2696,73 @@ try {
 } catch (err) {
   console.error("Social layout add-on failed:", err);
 }
+  /* ===== ADD-ON: social profile look ===== */
+try {
+  const socialCss = `
+.social-tabs, .handle { display: none; }
+.layout-social .glass { border-radius: 18px; box-shadow: none; border: 1px solid rgba(0,0,0,.08); }
+.layout-social .view-top { text-align: left; padding: 0 0 14px; overflow: hidden; border-radius: 18px 18px 0 0; margin-bottom: 0; border-bottom: 0; }
+.layout-social #viewBanner { display: block !important; width: 100%; margin: 0; border-radius: 0; background: linear-gradient(135deg, var(--accent), var(--card)); }
+.layout-social #viewAvatar { display: block; width: 96px !important; height: 96px !important; max-width: none; max-height: none; margin: -48px 0 0 20px; position: relative; border: 4px solid #fff; }
+.layout-social #viewName { font-family: inherit; font-weight: 700; font-size: 22px; margin: 10px 20px 0; }
+.layout-social .view-top > p { margin-left: 20px; margin-right: 20px; }
+.layout-social .handle { display: block; margin: 0 20px 8px; opacity: .6; font-size: 14px; }
+.layout-social .follow-line { display: none; }
+.layout-social .headline { font-size: 15px; opacity: 1; }
+.layout-social .bio { margin-top: 6px; margin-bottom: 4px; }
+.layout-social .stats-row { display: flex; justify-content: flex-start; gap: 20px; margin: 12px 20px; }
+.layout-social .stat-box { background: transparent; padding: 0; min-width: 0; border-radius: 0; border: 0; display: flex; gap: 5px; align-items: baseline; }
+.layout-social .stat-box strong { display: inline; font-size: 16px; }
+.layout-social .stat-box span { font-size: 14px; opacity: .65; }
+.layout-social .stat-box:nth-child(2), .layout-social .stat-box:nth-child(3) { display: none; }
+.layout-social .view-top > button.full { width: auto; display: inline-block; margin: 4px 0 0 20px; padding: 9px 22px; border-radius: 999px; font-weight: 700; }
+.layout-social #viewFollowButton { background: var(--ptext, var(--ink)); color: #fff; }
+.layout-social #viewFollowButton[data-following="1"] { background: transparent; color: var(--ptext, var(--ink)); border: 1px solid currentColor; }
+.layout-social .social-tabs { display: flex; background: var(--card, #fff); border: 1px solid rgba(0,0,0,.08); border-radius: 0 0 18px 18px; margin-bottom: 18px; }
+.layout-social .social-tabs button { flex: 1; background: none; border: 0; border-bottom: 3px solid transparent; padding: 14px 4px; color: var(--ptext, var(--ink)); opacity: .6; font-weight: 600; }
+.layout-social .social-tabs button.active { opacity: 1; border-bottom-color: var(--ptext, var(--ink)); }
+.layout-social[data-tab="posts"] :is(#viewStickersCard,#viewAboutCard,#viewCollageCard,.mock-wall) { display: none !important; }
+.layout-social[data-tab="about"] :is(.mock-blog,#viewCollageCard,.mock-wall) { display: none !important; }
+.layout-social[data-tab="photos"] :is(#viewStickersCard,#viewAboutCard,.mock-blog,.mock-wall) { display: none !important; }
+.layout-social[data-tab="wall"] :is(#viewStickersCard,#viewAboutCard,#viewCollageCard,.mock-blog) { display: none !important; }
+`;
+  const socialStyle = document.createElement("style");
+  socialStyle.textContent = socialCss;
+  document.head.appendChild(socialStyle);
+
+  /* @username under the display name */
+  const handle = document.createElement("p");
+  handle.className = "handle";
+  byId("viewName").after(handle);
+
+  /* cleaner labels (no emoji) */
+  const tabNames = { posts: "Posts", about: "About", photos: "Photos", wall: "Wall" };
+  document.querySelectorAll(".social-tabs button").forEach(b => {
+    b.textContent = tabNames[b.dataset.key] || b.textContent;
+  });
+  document.querySelectorAll(".stats-row span").forEach(s => {
+    const t = s.textContent.replace(/[^A-Za-z]/g, "");
+    s.textContent = t === "Blogs" ? "Posts" : t;
+  });
+
+  const previousRender = renderProfileView;
+  renderProfileView = async function (profile) {
+    handle.textContent = profile.username ? "@" + profile.username : "";
+
+    /* clear a stale banner left over from the previous profile */
+    const ban = byId("viewBanner");
+    if (!safeUrl(profile.banner_url)) { ban.removeAttribute("src"); ban.alt = ""; }
+
+    /* Social is the default for anyone on Classic */
+    const shown = (!profile.layout_style || profile.layout_style === "classic")
+      ? { ...profile, layout_style: "social" }
+      : profile;
+
+    return previousRender(shown);
+  };
+} catch (err) {
+  console.error("Social look add-on failed:", err);
+}
 /* START WEBSITE */
 checkSession();
 </script>
