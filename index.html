@@ -445,6 +445,35 @@ previewUpload("backgroundUpload", "preview-background");
 previewUpload("bannerUpload", "preview-banner");
 
 
+async function uploadProfileImage(file, userId, imageType) {
+  if (!file) return null;
+
+  if (!file.type.startsWith("image/")) {
+    throw new Error("Please select an image file.");
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error("Images must be smaller than 5 MB.");
+  }
+
+  const extension = file.name.split(".").pop().toLowerCase();
+  const filePath = `${userId}/${imageType}-${Date.now()}.${extension}`;
+
+  const { error } = await supabaseClient.storage
+    .from("profile-images")
+    .upload(filePath, file);
+
+  if (error) throw error;
+
+  const { data } = supabaseClient.storage
+    .from("profile-images")
+    .getPublicUrl(filePath);
+
+  return data.publicUrl;
+}
+
+// YOUR EXISTING SAVE BUTTON CODE GOES BELOW
+
 document.getElementById("saveProfile").addEventListener("click", async () => {
   const { data: { user }, error: authError } =
     await supabaseClient.auth.getUser();
