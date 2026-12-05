@@ -2,364 +2,671 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UNKNOWN ♡</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UNKNOWN ♡</title>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <style>
-    * {
-      box-sizing: border-box;
-    }
+<style>
+:root {
+  --blue: #dcecff;
+  --pink: #f8e2e9;
+  --cream: #fffaf1;
+  --yellow: #fff0bf;
+  --ink: #514d4a;
+  --muted: #968e88;
+  --white: #ffffff;
+}
 
-    body {
-      margin: 0;
-      font-family: Georgia, serif;
-      background: #f5eff8;
-      color: #292532;
-    }
+* { box-sizing: border-box; }
 
-    .auth-screen {
-      min-height: 100vh;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
-      background: linear-gradient(135deg, #f8dce9, #dceaff, #eeeeF2);
-    }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: Georgia, serif;
+}
 
-    .auth-card {
-      background: white;
-      width: 100%;
-      max-width: 420px;
-      padding: 35px;
-      border: 1px solid #d9cbdc;
-      border-radius: 18px;
-      box-shadow: 0 10px 35px #00000012;
-      text-align: center;
-    }
+button, input, textarea, select {
+  font: inherit;
+}
 
-    h1 {
-      font-size: 42px;
-      letter-spacing: 5px;
-      margin: 0 0 8px;
-    }
+button {
+  cursor: pointer;
+}
 
-    .subtitle {
-      color: #88798c;
-      margin-bottom: 25px;
-    }
+button:disabled {
+  opacity: .55;
+  cursor: wait;
+}
 
-    input {
-      display: block;
-      width: 100%;
-      padding: 14px;
-      margin: 12px 0;
-      border: 1px solid #d8cbdc;
-      border-radius: 9px;
-      font-size: 15px;
-    }
+header {
+  padding: 20px 6%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  background: white;
+  border-bottom: 1px solid #eee5dc;
+}
 
-    button {
-      width: 100%;
-      padding: 13px;
-      margin-top: 12px;
-      border: none;
-      border-radius: 9px;
-      background: #e9b9d0;
-      color: #292532;
-      font-size: 15px;
-      cursor: pointer;
-    }
+.logo {
+  font-size: 29px;
+  letter-spacing: 5px;
+}
 
-    button:hover {
-      opacity: .85;
-    }
+header small {
+  color: var(--muted);
+}
 
-    .discord {
-      background: #dce6ff;
-    }
+.page {
+  width: min(1100px, 94%);
+  margin: 30px auto;
+}
 
-    .switch {
-      background: transparent;
-      color: #86617c;
-      text-decoration: underline;
-    }
+.panel {
+  background: white;
+  border: 1px solid #eadfe0;
+  border-radius: 20px;
+  padding: 25px;
+  margin-bottom: 25px;
+  box-shadow: 0 10px 30px #8d829010;
+}
 
-    #message {
-      font-size: 14px;
-      color: #a13d67;
-      margin-top: 14px;
-      overflow-wrap: anywhere;
-    }
+.auth-wrap {
+  min-height: 80vh;
+  display: grid;
+  place-items: center;
+  padding: 25px;
+  background: linear-gradient(135deg, var(--pink), var(--blue), var(--cream));
+}
 
-    #community {
-      display: none;
-      padding: 30px;
-      text-align: center;
-    }
+.auth-panel {
+  width: min(100%, 440px);
+  padding: 35px;
+  text-align: center;
+}
 
-    .hidden {
-      display: none !important;
-    }
-  </style>
+h1, h2, h3 {
+  font-weight: normal;
+}
+
+.subtitle {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.tabs {
+  display: flex;
+  gap: 10px;
+  margin: 25px 0;
+}
+
+.tabs button {
+  flex: 1;
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--blue);
+  color: var(--ink);
+}
+
+.tabs button.active {
+  background: var(--pink);
+}
+
+input, textarea, select {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  margin: 9px 0 15px;
+  border: 1px solid #e7dfe0;
+  border-radius: 11px;
+  background: #fffdfb;
+  color: var(--ink);
+}
+
+input:focus, textarea:focus, select:focus {
+  outline: 2px solid var(--blue);
+}
+
+textarea {
+  resize: vertical;
+  min-height: 95px;
+}
+
+label {
+  display: block;
+  margin-top: 14px;
+  font-size: 14px;
+}
+
+.primary, .secondary, .discord, .logout {
+  border: 0;
+  border-radius: 12px;
+  padding: 13px 18px;
+  color: var(--ink);
+}
+
+.primary {
+  background: var(--blue);
+}
+
+.secondary {
+  background: var(--pink);
+}
+
+.discord {
+  background: #e5e9ff;
+}
+
+.logout {
+  background: var(--yellow);
+}
+
+.full {
+  width: 100%;
+  margin-top: 12px;
+}
+
+#message, .status {
+  min-height: 20px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+#community {
+  display: none;
+}
+
+.community-nav {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+
+.community-nav button {
+  border: 0;
+  background: var(--blue);
+  border-radius: 20px;
+  padding: 10px 17px;
+}
+
+.profile-top {
+  text-align: center;
+}
+
+.avatar {
+  width: 125px;
+  height: 125px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--blue);
+  border: 5px solid var(--pink);
+}
+
+.banner {
+  display: none;
+  width: 100%;
+  height: 170px;
+  object-fit: cover;
+  border-radius: 14px;
+  margin-bottom: 20px;
+}
+
+.profile-studio {
+  background: var(--pink);
+}
+
+.studio-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.studio-settings, .studio-preview {
+  background: white;
+  padding: 20px;
+  border-radius: 14px;
+  min-width: 0;
+}
+
+.studio-preview {
+  text-align: center;
+  min-height: 250px;
+  overflow-wrap: anywhere;
+}
+
+.studio-preview img {
+  max-width: 100%;
+}
+
+#previewBanner {
+  width: 100%;
+  height: 90px;
+  object-fit: cover;
+  display: none;
+  border-radius: 8px;
+}
+
+#previewBackground {
+  max-height: 130px;
+  object-fit: cover;
+  display: none;
+}
+
+.color-input {
+  height: 48px;
+  padding: 4px;
+}
+
+.post-card {
+  padding: 20px;
+  background: #fffdfb;
+  border: 1px solid #eee5dc;
+  border-radius: 15px;
+  margin: 16px 0;
+  text-align: left;
+}
+
+.post-card img {
+  display: block;
+  width: 100%;
+  max-height: 400px;
+  object-fit: contain;
+  border-radius: 10px;
+  margin-top: 12px;
+  background: var(--blue);
+}
+
+.post-meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.post-body {
+  white-space: pre-wrap;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media(max-width: 650px) {
+  .studio-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-panel {
+    padding: 23px;
+  }
+
+  .logo {
+    font-size: 23px;
+  }
+}
+</style>
 </head>
 
 <body>
 
-  <main id="authScreen" class="auth-screen">
-    <section class="auth-card">
-      <h1>UNKNOWN</h1>
-      <p class="subtitle">your world, your space ♡</p>
+<header>
+  <div class="logo">UNKNOWN ♡</div>
+  <small>a little place on the internet</small>
+</header>
 
-      <div id="authForms">
-        <input id="email" type="email" placeholder="Email address">
-        <input id="password" type="password" placeholder="Password">
+<!-- LOGIN AND SIGN UP -->
 
-        <button id="loginButton">LOG IN</button>
-        <button id="signupButton">CREATE ACCOUNT</button>
-        <button id="discordButton" class="discord">CONTINUE WITH DISCORD</button>
+<main id="authScreen" class="auth-wrap">
+  <section class="panel auth-panel" id="authPanel">
 
-        <p id="message"></p>
+    <h1>Welcome to UNKNOWN</h1>
+    <p class="subtitle">
+      Your corner of the internet. Make friends, share your thoughts,
+      and be yourself.
+    </p>
+
+    <div class="tabs">
+      <button id="loginTab" class="active" type="button">Log in</button>
+      <button id="signupTab" type="button">Sign up</button>
+    </div>
+
+    <form id="authForm">
+
+      <div id="usernameField" class="hidden">
+        <label for="signupUsername">Choose a username</label>
+        <input id="signupUsername" maxlength="25"
+          placeholder="yourusername">
       </div>
-    </section>
-  </main>
 
-  
-<main id="community">
-  <header>
-    <h1>UNKNOWN ♡</h1>
-    <p>Your world, your space.</p>
-    <button id="logoutButton">LOG OUT</button>
-  </header>
+      <div id="displayField" class="hidden">
+        <label for="signupDisplayName">Display name</label>
+        <input id="signupDisplayName" maxlength="40"
+          placeholder="What should we call you?">
+      </div>
 
-  <section id="profileCard">
-    <h2>MY PROFILE</h2>
-    <img id="avatarPreview" src="https://placehold.co/120x120?text=♡" alt="Profile picture" width="120">
-    <h3 id="profileName">Loading profile...</h3>
-    <p id="profileBio"></p>
+      <label for="email">Email address</label>
+      <input id="email" type="email" required
+        placeholder="you@example.com">
 
-    <input id="editDisplayName" placeholder="Your display name">
-    <input id="editUsername" placeholder="Your username">
-    <textarea id="editBio" placeholder="Write something about yourself"></textarea>
+      <label for="password">Password</label>
+      <input id="password" type="password" required
+        minlength="6" placeholder="At least 6 characters">
 
-    
-    <p id="profileMessage"></p>
-  </section>
+      <button class="primary full" id="submitButton" type="submit">
+        Log in ♡
+      </button>
+    </form>
 
-  <section id="blogSection">
-    <h2>THE UNKNOWN BLOG ♡</h2>
-    <p>Share your thoughts, pictures and moments.</p>
+    <button class="discord full" id="discordButton" type="button">
+      Continue with Discord
+    </button>
 
-    <div class="create-post">
-      <h3>CREATE A POST</h3>
-
-      <input
-        id="postTitle"
-        type="text"
-        placeholder="Give your post a title..."
-      >
-
-      <textarea
-        id="postContent"
-        placeholder="What's on your mind?"
-        rows="5"
-      ></textarea>
-
-      <button id="publishPostButton">PUBLISH POST ♡</button>
-      <p id="postMessage"></p>
-    </div>
-
-    <div id="blogFeed">
-      <h3>LATEST POSTS</h3>
-      <p>No posts yet. Be the first to share! ♡</p>
-    </div>
+    <p id="message" role="status"></p>
   </section>
 </main>
 
+<!-- MEMBERS ONLY COMMUNITY -->
 
+<main id="community" class="page">
+
+  <section class="panel profile-top">
+    <h1>UNKNOWN ♡</h1>
+    <p class="subtitle">Your world, your space.</p>
+    <button class="logout" id="logoutButton" type="button">
+      Log out
+    </button>
+  </section>
+
+  <nav class="community-nav">
+    <button type="button" id="profileNav">My Profile</button>
+    <button type="button" id="blogNav">Community Blog</button>
+    <button type="button" id="studioNav">Profile Studio</button>
+  </nav>
+
+  <!-- PROFILE -->
+
+  <section class="panel" id="profileSection">
+
+    <img id="profileBanner" class="banner" alt="Profile banner">
+
+    <div class="profile-top">
+      <img id="avatarPreview" class="avatar"
+        src="https://placehold.co/125x125?text=%E2%99%A1"
+        alt="Profile picture">
+
+      <h2 id="profileName">Loading profile...</h2>
+      <p id="profileBio"></p>
+    </div>
+
+    <h3>Edit your profile</h3>
+
+    <label for="avatarUpload">Profile picture</label>
+    <input id="avatarUpload" type="file" accept="image/*">
+
+    <label for="editDisplayName">Display name</label>
+    <input id="editDisplayName" maxlength="40">
+
+    <label for="editUsername">Username</label>
+    <input id="editUsername" maxlength="25">
+
+    <label for="editBio">About me</label>
+    <textarea id="editBio" maxlength="1000"></textarea>
+
+    <button class="primary full" id="saveProfileButton" type="button">
+      SAVE PROFILE ♡
+    </button>
+
+    <p id="profileMessage" class="status"></p>
+  </section>
+
+  <!-- PROFILE STUDIO -->
+
+  <section class="panel profile-studio hidden" id="studioSection">
+
+    <h2>PROFILE STUDIO ✦</h2>
+    <p class="subtitle">Customize your UNKNOWN space.</p>
+
+    <div class="studio-grid">
+
+      <div class="studio-settings">
+        <h3>Appearance settings</h3>
+
+        <label for="bgColor">Background color</label>
+        <input class="color-input" type="color"
+          id="bgColor" value="#fffaf1">
+
+        <label for="accentColor">Accent color</label>
+        <input class="color-input" type="color"
+          id="accentColor" value="#dcecff">
+
+        <label for="textColor">Text color</label>
+        <input class="color-input" type="color"
+          id="textColor" value="#514d4a">
+
+        <label for="fontFamily">Choose font</label>
+        <select id="fontFamily">
+          <option>Georgia</option>
+          <option>Arial</option>
+          <option>Verdana</option>
+          <option>Courier New</option>
+          <option>Times New Roman</option>
+        </select>
+
+        <label for="layoutStyle">Profile layout</label>
+        <select id="layoutStyle">
+          <option value="classic">Classic</option>
+          <option value="magazine">Magazine</option>
+          <option value="minimal">Minimal</option>
+        </select>
+
+        <label for="backgroundUpload">Background image</label>
+        <input type="file" id="backgroundUpload" accept="image/*">
+
+        <label for="bannerUpload">Profile banner</label>
+        <input type="file" id="bannerUpload" accept="image/*">
+
+        <button class="primary full" id="saveStudioButton" type="button">
+          Save appearance ♡
+        </button>
+
+        <p id="studioMessage" class="status"></p>
+      </div>
+
+      <div class="studio-preview" id="profilePreview">
+        <h3>LIVE PREVIEW</h3>
+        <img id="previewBanner" alt="Banner preview">
+        <h2 id="previewName">YOUR PROFILE</h2>
+        <p>Welcome to my UNKNOWN space ✦</p>
+        <img id="previewBackground" alt="Background preview">
+        <p>Make this space yours.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- BLOG -->
+
+  <section class="panel hidden" id="blogSection">
+
+    <h2>THE UNKNOWN BLOG ♡</h2>
+    <p class="subtitle">
+      Share your thoughts, pictures and moments.
+    </p>
+
+    <div class="panel">
+      <h3>CREATE A POST</h3>
+
+      <label for="postTitle">Post title</label>
+      <input id="postTitle" maxlength="120"
+        placeholder="Give your post a title...">
+
+      <label for="postContent">Your post</label>
+      <textarea id="postContent" maxlength="10000"
+        placeholder="What's on your mind?"></textarea>
+
+      <label for="postImage">Add a picture</label>
+      <input id="postImage" type="file" accept="image/*">
+
+      <img id="postImagePreview" class="hidden"
+        alt="Post image preview"
+        style="max-width:100%;max-height:250px;object-fit:contain">
+
+      <button class="primary full" id="publishPostButton" type="button">
+        PUBLISH POST ♡
+      </button>
+
+      <p id="postMessage" class="status"></p>
+    </div>
+
+    <h3>LATEST POSTS</h3>
+    <div id="blogFeed">
+      <p>Loading posts...</p>
+    </div>
+
+  </section>
+
+</main>
+
+<footer>UNKNOWN ♡ made for expressing yourself</footer>
 
 <script>
-const SUPABASE_URL = "https://axroeufkhinxutgmceho.supabase.co";
-const SUPABASE_KEY = "sb_publishable_pOXd767HQdXxZJFE57WPdg_cyQTz6Nl";
+/* ==================================
+   SUPABASE CONNECTION
+================================== */
+
+const SUPABASE_URL =
+  "https://axroeufkhinxutgmceho.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_pOXd767HQdXxZJFE57WPdg_cyQTz6Nl";
 
 const db = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
 
-const emailInput = document.getElementById("email");
-const passwordInput = document.getElementById("password");
-const message = document.getElementById("message");
+let mode = "login";
+let currentProfile = null;
 
-function showMessage(text) {
-  message.textContent = text;
+/* ==================================
+   GENERAL HELPERS
+================================== */
+
+function byId(id) {
+  return document.getElementById(id);
 }
 
-
-async function showCommunity() {
-  document.getElementById("authScreen").classList.add("hidden");
-  document.getElementById("community").style.display = "block";
-
-  await loadProfile();
-  await loadPosts();
+function showMessage(id, message, error = false) {
+  const element = byId(id);
+  element.textContent = message;
+  element.style.color = error ? "#b34c64" : "#557c66";
 }
 
-async function loadProfile() {
-  const { data: { user } } = await db.auth.getUser();
+function setMode(newMode) {
+  mode = newMode;
 
-  if (!user) return;
+  byId("loginTab").classList.toggle("active", mode === "login");
+  byId("signupTab").classList.toggle("active", mode === "signup");
 
-  const { data, error } = await db
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
+  byId("usernameField").classList.toggle("hidden", mode !== "signup");
+  byId("displayField").classList.toggle("hidden", mode !== "signup");
 
-  if (error) {
-    document.getElementById("profileMessage").textContent = error.message;
-    return;
-  }
+  byId("submitButton").textContent =
+    mode === "signup" ? "Create my account ♡" : "Log in ♡";
 
-  if (!data) {
-    const { error: createError } = await db
-      .from("profiles")
-      .insert({
-        id: user.id,
-        username: user.email.split("@")[0],
-        display_name: user.email.split("@")[0]
+  showMessage("message", "");
+}
+
+byId("loginTab").addEventListener("click", () => setMode("login"));
+byId("signupTab").addEventListener("click", () => setMode("signup"));
+
+/* ==================================
+   AUTHENTICATION
+================================== */
+
+byId("authForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const button = byId("submitButton");
+  button.disabled = true;
+
+  try {
+    const email = byId("email").value.trim();
+    const password = byId("password").value;
+
+    showMessage("message", "One moment...");
+
+    if (mode === "signup") {
+      const username =
+        byId("signupUsername").value.trim().toLowerCase();
+
+      const displayName =
+        byId("signupDisplayName").value.trim();
+
+      if (!/^[a-z0-9_]{3,25}$/.test(username)) {
+        throw new Error(
+          "Use 3–25 letters, numbers or underscores for your username."
+        );
+      }
+
+      const { data, error } = await db.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            username,
+            display_name: displayName || username
+          }
+        }
       });
 
-    if (createError) {
-      document.getElementById("profileMessage").textContent = createError.message;
-      return;
+      if (error) throw error;
+
+      if (data.session) {
+        await showCommunity(data.user);
+      } else {
+        showMessage(
+          "message",
+          "Account created! Check your email to confirm your account, then log in."
+        );
+      }
+
+    } else {
+      const { data, error } = await db.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (error) throw error;
+
+      await showCommunity(data.user);
     }
 
-    return loadProfile();
-  }
+  } catch (error) {
+    showMessage("message", error.message, true);
 
-  document.getElementById("profileName").textContent =
-    data.display_name || data.username || "UNKNOWN MEMBER";
-
-  document.getElementById("profileBio").textContent = data.bio || "";
-
-  document.getElementById("editDisplayName").value =
-    data.display_name || "";
-
-  document.getElementById("editUsername").value =
-    data.username || "";
-
-  document.getElementById("editBio").value =
-    data.bio || "";
-
-  if (data.avatar_url) {
-    document.getElementById("avatarPreview").src = data.avatar_url;
-  }
-}
-
-document.getElementById("saveProfileButton").addEventListener("click", async () => {
-  const { data: { user } } = await db.auth.getUser();
-
-  if (!user) return;
-
-  const updates = {
-    display_name: document.getElementById("editDisplayName").value.trim(),
-    username: document.getElementById("editUsername").value.trim(),
-    bio: document.getElementById("editBio").value.trim()
-  };
-
-  const { error } = await db
-    .from("profiles")
-    .update(updates)
-    .eq("id", user.id);
-
-  if (error) {
-    document.getElementById("profileMessage").textContent = error.message;
-    return;
-  }
-
-  document.getElementById("profileName").textContent =
-    updates.display_name || updates.username || "UNKNOWN MEMBER";
-
-  document.getElementById("profileBio").textContent = updates.bio;
-
-  document.getElementById("profileMessage").textContent =
-    "Profile saved! ♡";
-});
-
-
-async function checkSession() {
-  const { data, error } = await db.auth.getSession();
-
-  if (error) {
-    showMessage(error.message);
-    return;
-  }
-
-  if (data.session) {
-    showCommunity();
-  }
-}
-
-document.getElementById("signupButton").addEventListener("click", async () => {
-  const email = emailInput.value.trim();
-  const password = passwordInput.value;
-
-  if (!email || !password) {
-    showMessage("Please enter your email and password.");
-    return;
-  }
-
-  if (password.length < 6) {
-    showMessage("Your password must be at least 6 characters.");
-    return;
-  }
-
-  showMessage("Creating your account...");
-
-  const { data, error } = await db.auth.signUp({
-    email: email,
-    password: password
-  });
-
-  if (error) {
-    showMessage(error.message);
-    return;
-  }
-
-  if (data.session) {
-    showCommunity();
-  } else {
-    showMessage("Account created! Check your email to confirm your account, then log in.");
+  } finally {
+    button.disabled = false;
   }
 });
 
-document.getElementById("loginButton").addEventListener("click", async () => {
-  const email = emailInput.value.trim();
-  const password = passwordInput.value;
+byId("discordButton").addEventListener("click", async () => {
+  showMessage("message", "Opening Discord...");
 
-  if (!email || !password) {
-    showMessage("Please enter your email and password.");
-    return;
-  }
-
-  showMessage("Logging in...");
-
-  const { data, error } = await db.auth.signInWithPassword({
-    email: email,
-    password: password
-  });
-
-  if (error) {
-    showMessage(error.message);
-    return;
-  }
-
-  showCommunity();
-});
-
-document.getElementById("discordButton").addEventListener("click", async () => {
   const { error } = await db.auth.signInWithOAuth({
     provider: "discord",
     options: {
@@ -367,90 +674,606 @@ document.getElementById("discordButton").addEventListener("click", async () => {
     }
   });
 
-  if (error) {
-    showMessage(error.message);
+  if (error) showMessage("message", error.message, true);
+});
+
+/* ==================================
+   NAVIGATION
+================================== */
+
+function showSection(section) {
+  byId("profileSection").classList.toggle(
+    "hidden", section !== "profile"
+  );
+
+  byId("studioSection").classList.toggle(
+    "hidden", section !== "studio"
+  );
+
+  byId("blogSection").classList.toggle(
+    "hidden", section !== "blog"
+  );
+
+  if (section === "blog") loadPosts();
+}
+
+byId("profileNav").addEventListener("click", () => showSection("profile"));
+byId("studioNav").addEventListener("click", () => showSection("studio"));
+byId("blogNav").addEventListener("click", () => showSection("blog"));
+
+/* ==================================
+   IMAGE UPLOAD
+================================== */
+
+async function uploadImage(file, userId, type) {
+  if (!file) return null;
+
+  if (!file.type.startsWith("image/")) {
+    throw new Error("Please select an image.");
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error("Images must be smaller than 5 MB.");
+  }
+
+  const extension =
+    file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  const path =
+    userId + "/" + type + "-" + Date.now() + "." + extension;
+
+  const { error } = await db.storage
+    .from("profile-images")
+    .upload(path, file, {
+      contentType: file.type,
+      upsert: false
+    });
+
+  if (error) throw error;
+
+  const { data } = db.storage
+    .from("profile-images")
+    .getPublicUrl(path);
+
+  return data.publicUrl;
+}
+
+/* ==================================
+   PROFILE
+================================== */
+
+async function ensureProfile(user) {
+  const { data, error } = await db
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  if (data) return data;
+
+  const username =
+    user.user_metadata?.username ||
+    user.email?.split("@")[0] ||
+    "member";
+
+  const displayName =
+    user.user_metadata?.display_name || username;
+
+  const { data: created, error: createError } = await db
+    .from("profiles")
+    .insert({
+      id: user.id,
+      username,
+      display_name: displayName,
+      bio: ""
+    })
+    .select()
+    .single();
+
+  if (createError) throw createError;
+
+  return created;
+}
+
+async function loadProfile(user) {
+  const profile = await ensureProfile(user);
+  currentProfile = profile;
+
+  byId("profileName").textContent =
+    profile.display_name || profile.username || "UNKNOWN MEMBER";
+
+  byId("previewName").textContent =
+    profile.display_name || profile.username || "YOUR PROFILE";
+
+  byId("profileBio").textContent = profile.bio || "";
+
+  byId("editDisplayName").value = profile.display_name || "";
+  byId("editUsername").value = profile.username || "";
+  byId("editBio").value = profile.bio || "";
+
+  if (profile.avatar_url) {
+    byId("avatarPreview").src = profile.avatar_url;
+  }
+
+  if (profile.banner_url) {
+    byId("profileBanner").src = profile.banner_url;
+    byId("profileBanner").style.display = "block";
+    byId("previewBanner").src = profile.banner_url;
+    byId("previewBanner").style.display = "block";
+  }
+
+  loadProfileSettings(profile);
+}
+
+byId("saveProfileButton").addEventListener("click", async () => {
+  const button = byId("saveProfileButton");
+  button.disabled = true;
+
+  try {
+    const { data: { user }, error: authError } =
+      await db.auth.getUser();
+
+    if (authError || !user) {
+      throw new Error("Please log in first.");
+    }
+
+    const username = byId("editUsername").value.trim().toLowerCase();
+
+    if (!/^[a-z0-9_]{3,25}$/.test(username)) {
+      throw new Error(
+        "Username must contain 3–25 letters, numbers or underscores."
+      );
+    }
+
+    const avatarFile = byId("avatarUpload").files[0];
+
+    let avatarUrl = currentProfile?.avatar_url || null;
+
+    if (avatarFile) {
+      avatarUrl = await uploadImage(
+        avatarFile, user.id, "avatar"
+      );
+    }
+
+    const updates = {
+      id: user.id,
+      username,
+      display_name: byId("editDisplayName").value.trim(),
+      bio: byId("editBio").value.trim(),
+      avatar_url: avatarUrl
+    };
+
+    const { data, error } = await db
+      .from("profiles")
+      .upsert(updates, { onConflict: "id" })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    currentProfile = { ...currentProfile, ...data };
+
+    byId("profileName").textContent =
+      data.display_name || data.username;
+
+    byId("profileBio").textContent = data.bio || "";
+
+    if (avatarUrl) byId("avatarPreview").src = avatarUrl;
+
+    byId("avatarUpload").value = "";
+
+    showMessage("profileMessage", "Your profile has been saved! ♡");
+
+  } catch (error) {
+    showMessage("profileMessage", error.message, true);
+
+  } finally {
+    button.disabled = false;
   }
 });
 
-document.getElementById("logoutButton").addEventListener("click", async () => {
-  const { error } = await db.auth.signOut();
+/* ==================================
+   PROFILE STUDIO
+================================== */
 
-  if (error) {
-    showMessage(error.message);
+const preview = byId("profilePreview");
+
+function updatePreview() {
+  preview.style.backgroundColor = byId("bgColor").value;
+
+  preview.style.border =
+    "5px solid " + byId("accentColor").value;
+
+  preview.style.color = byId("textColor").value;
+
+  preview.style.fontFamily = byId("fontFamily").value;
+
+  const layout = byId("layoutStyle").value;
+
+  preview.style.textAlign =
+    layout === "minimal" ? "left" : "center";
+
+  preview.style.padding =
+    layout === "magazine" ? "35px" : "20px";
+}
+
+["bgColor", "accentColor", "textColor"].forEach(id => {
+  byId(id).addEventListener("input", updatePreview);
+});
+
+["fontFamily", "layoutStyle"].forEach(id => {
+  byId(id).addEventListener("change", updatePreview);
+});
+
+function loadProfileSettings(profile) {
+  byId("bgColor").value =
+    profile.background_color || "#fffaf1";
+
+  byId("accentColor").value =
+    profile.accent_color || "#dcecff";
+
+  byId("textColor").value =
+    profile.text_color || "#514d4a";
+
+  byId("fontFamily").value =
+    profile.font_family || "Georgia";
+
+  byId("layoutStyle").value =
+    profile.layout_style || "classic";
+
+  if (profile.background_image_url) {
+    byId("previewBackground").src =
+      profile.background_image_url;
+
+    byId("previewBackground").style.display = "block";
+  }
+
+  updatePreview();
+}
+
+function previewUpload(inputId, imageId) {
+  byId(inputId).addEventListener("change", event => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      showMessage("studioMessage", "Please select an image.", true);
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      showMessage("studioMessage", "Images must be under 5 MB.", true);
+      event.target.value = "";
+      return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      byId(imageId).src = reader.result;
+      byId(imageId).style.display = "block";
+    };
+
+    reader.readAsDataURL(file);
+  });
+}
+
+previewUpload("bannerUpload", "previewBanner");
+previewUpload("backgroundUpload", "previewBackground");
+
+byId("saveStudioButton").addEventListener("click", async () => {
+  const button = byId("saveStudioButton");
+  button.disabled = true;
+
+  try {
+    const { data: { user }, error: authError } =
+      await db.auth.getUser();
+
+    if (authError || !user) {
+      throw new Error("Please log in first.");
+    }
+
+    const bannerFile = byId("bannerUpload").files[0];
+    const backgroundFile = byId("backgroundUpload").files[0];
+
+    let bannerUrl = currentProfile?.banner_url || null;
+    let backgroundUrl =
+      currentProfile?.background_image_url || null;
+
+    if (bannerFile) {
+      bannerUrl = await uploadImage(
+        bannerFile, user.id, "banner"
+      );
+    }
+
+    if (backgroundFile) {
+      backgroundUrl = await uploadImage(
+        backgroundFile, user.id, "background"
+      );
+    }
+
+    const settings = {
+      id: user.id,
+      username: currentProfile.username,
+      display_name: currentProfile.display_name,
+      bio: currentProfile.bio || "",
+      background_color: byId("bgColor").value,
+      accent_color: byId("accentColor").value,
+      text_color: byId("textColor").value,
+      font_family: byId("fontFamily").value,
+      layout_style: byId("layoutStyle").value,
+      banner_url: bannerUrl,
+      background_image_url: backgroundUrl
+    };
+
+    const { error } = await db
+      .from("profiles")
+      .upsert(settings, { onConflict: "id" });
+
+    if (error) throw error;
+
+    currentProfile = { ...currentProfile, ...settings };
+
+    byId("bannerUpload").value = "";
+    byId("backgroundUpload").value = "";
+
+    if (bannerUrl) {
+      byId("profileBanner").src = bannerUrl;
+      byId("profileBanner").style.display = "block";
+    }
+
+    showMessage("studioMessage", "Your appearance has been saved! ♡");
+
+  } catch (error) {
+    showMessage("studioMessage", error.message, true);
+
+  } finally {
+    button.disabled = false;
+  }
+});
+
+/* ==================================
+   BLOG IMAGE PREVIEW
+================================== */
+
+byId("postImage").addEventListener("change", event => {
+  const file = event.target.files[0];
+
+  if (!file) {
+    byId("postImagePreview").classList.add("hidden");
     return;
   }
 
-  document.getElementById("community").style.display = "none";
-  document.getElementById("authScreen").classList.remove("hidden");
+  if (!file.type.startsWith("image/") ||
+      file.size > 5 * 1024 * 1024) {
+    showMessage(
+      "postMessage",
+      "Choose an image smaller than 5 MB.",
+      true
+    );
+
+    event.target.value = "";
+    byId("postImagePreview").classList.add("hidden");
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    byId("postImagePreview").src = reader.result;
+    byId("postImagePreview").classList.remove("hidden");
+  };
+
+  reader.readAsDataURL(file);
 });
+
+/* ==================================
+   CREATE AND LOAD BLOG POSTS
+================================== */
+
+byId("publishPostButton").addEventListener("click", async () => {
+  const button = byId("publishPostButton");
+  button.disabled = true;
+
+  try {
+    const title = byId("postTitle").value.trim();
+    const content = byId("postContent").value.trim();
+    const imageFile = byId("postImage").files[0];
+
+    if (!content) {
+      throw new Error("Write something before publishing! ♡");
+    }
+
+    const { data: { user }, error: authError } =
+      await db.auth.getUser();
+
+    if (authError || !user) {
+      throw new Error("Please log in first.");
+    }
+
+    showMessage("postMessage", "Publishing your post...");
+
+    let imageUrl = null;
+
+    if (imageFile) {
+      imageUrl = await uploadImage(
+        imageFile, user.id, "post"
+      );
+    }
+
+    const { error } = await db.from("posts").insert({
+      user_id: user.id,
+      title: title,
+      content: content,
+      image_url: imageUrl
+    });
+
+    if (error) throw error;
+
+    byId("postTitle").value = "";
+    byId("postContent").value = "";
+    byId("postImage").value = "";
+    byId("postImagePreview").classList.add("hidden");
+
+    showMessage("postMessage", "Your post is published! ♡");
+
+    await loadPosts();
+
+  } catch (error) {
+    showMessage("postMessage", error.message, true);
+
+  } finally {
+    button.disabled = false;
+  }
+});
+
 async function loadPosts() {
-  const { data, error } = await db
+  const feed = byId("blogFeed");
+  feed.replaceChildren();
+
+  const loading = document.createElement("p");
+  loading.textContent = "Loading posts...";
+  feed.appendChild(loading);
+
+  const { data: posts, error } = await db
     .from("posts")
     .select("*")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(50);
 
-  const feed = document.getElementById("blogFeed");
-  feed.innerHTML = "<h3>LATEST POSTS</h3>";
+  feed.replaceChildren();
 
   if (error) {
-    feed.textContent = error.message;
+    const message = document.createElement("p");
+    message.textContent = error.message;
+    feed.appendChild(message);
     return;
   }
 
-  if (!data || data.length === 0) {
-    feed.innerHTML += "<p>No posts yet. Be the first to share! ♡</p>";
+  if (!posts || posts.length === 0) {
+    const empty = document.createElement("p");
+    empty.textContent = "No posts yet. Be the first to share! ♡";
+    feed.appendChild(empty);
     return;
   }
 
-  data.forEach(post => {
+  const userIds = [...new Set(posts.map(post => post.user_id))];
+
+  const { data: profiles } = await db
+    .from("profiles")
+    .select("id, username, display_name, avatar_url")
+    .in("id", userIds);
+
+  const profileMap = new Map(
+    (profiles || []).map(profile => [profile.id, profile])
+  );
+
+  posts.forEach(post => {
+    const profile = profileMap.get(post.user_id);
+
     const article = document.createElement("article");
-    const title = document.createElement("h3");
-    const content = document.createElement("p");
+    article.className = "post-card";
 
-    title.textContent = post.title || "Untitled";
-    content.textContent = post.content;
+    const author = document.createElement("p");
+    author.className = "post-meta";
+    author.textContent =
+      "♡ " +
+      (profile?.display_name ||
+       profile?.username ||
+       "UNKNOWN member");
 
-    article.appendChild(title);
-    article.appendChild(content);
+    const heading = document.createElement("h3");
+    heading.textContent = post.title || "Untitled post";
+
+    const body = document.createElement("p");
+    body.className = "post-body";
+    body.textContent = post.content || "";
+
+    article.append(author, heading, body);
+
+    if (post.image_url) {
+      const image = document.createElement("img");
+      image.src = post.image_url;
+      image.alt = "Post picture";
+      image.loading = "lazy";
+      article.appendChild(image);
+    }
+
+    const date = document.createElement("p");
+    date.className = "post-meta";
+
+    if (post.created_at) {
+      date.textContent =
+        new Date(post.created_at).toLocaleString();
+    }
+
+    article.appendChild(date);
     feed.appendChild(article);
   });
 }
 
-document.getElementById("publishPostButton").addEventListener("click", async () => {
-  const title = document.getElementById("postTitle").value.trim();
-  const content = document.getElementById("postContent").value.trim();
-  const postMessage = document.getElementById("postMessage");
+/* ==================================
+   COMMUNITY SESSION
+================================== */
 
-  if (!content) {
-    postMessage.textContent = "Write something before publishing! ♡";
-    return;
+async function showCommunity(user) {
+  try {
+    byId("authScreen").style.display = "none";
+    byId("community").style.display = "block";
+
+    await loadProfile(user);
+    await loadPosts();
+
+    showSection("profile");
+
+  } catch (error) {
+    byId("community").style.display = "none";
+    byId("authScreen").style.display = "grid";
+    showMessage("message", error.message, true);
   }
+}
 
-  const { data: { user }, error: userError } = await db.auth.getUser();
-
-  if (userError || !user) {
-    postMessage.textContent = "Please log in first.";
-    return;
-  }
-
-  const { error } = await db.from("posts").insert({
-    user_id: user.id,
-    title: title,
-    content: content
-  });
+async function checkSession() {
+  const { data, error } = await db.auth.getSession();
 
   if (error) {
-    postMessage.textContent = error.message;
+    showMessage("message", error.message, true);
     return;
   }
 
-  document.getElementById("postTitle").value = "";
-  document.getElementById("postContent").value = "";
-  postMessage.textContent = "Your post has been published! ♡";
+  if (data.session) {
+    await showCommunity(data.session.user);
+  }
+}
 
-  await loadPosts();
+/* ==================================
+   LOG OUT
+================================== */
+
+byId("logoutButton").addEventListener("click", async () => {
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  currentProfile = null;
+
+  byId("community").style.display = "none";
+  byId("authScreen").style.display = "grid";
+
+  setMode("login");
 });
-checkSession();
-</script>
-</html>
 
+/* START WEBSITE */
+
+checkSession();
+
+</script>
+
+</body>
+</html>
