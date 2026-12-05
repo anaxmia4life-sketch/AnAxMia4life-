@@ -477,6 +477,40 @@ updatePreview();
 </script
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+async function loadProfileSettings() {
+  const { data: { user } } =
+    await supabaseClient.auth.getUser();
+
+  if (!user) return;
+
+  const { data, error } = await supabaseClient
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error || !data) return;
+
+  document.getElementById("bgColor").value =
+    data.background_color || "#fffaf1";
+
+  document.getElementById("accentColor").value =
+    data.accent_color || "#dcecff";
+
+  document.getElementById("textColor").value =
+    data.text_color || "#514d4a";
+
+  document.getElementById("fontFamily").value =
+    data.font_family || "Georgia";
+
+  document.getElementById("layoutStyle").value =
+    data.layout_style || "classic";
+
+  updatePreview();
+}
+
+loadProfileSettings();
+
 <script>
 const SUPABASE_URL = "axroeufkhinxutgmceho";
 const SUPABASE_KEY = "sb_publishable_pOXd767HQdXxZJFE57WPdg_cyQTz6Nl
