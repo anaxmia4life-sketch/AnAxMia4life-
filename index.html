@@ -599,7 +599,21 @@ async function loadProfileSettings() {
   updatePreview();
 }
 
-loadProfileSettings();
+
+// Load saved profile banner
+if (data.banner_url) {
+  const banner = document.getElementById("preview-banner");
+  banner.src = data.banner_url;
+  banner.style.display = "block";
+}
+
+// Load saved profile background
+if (data.background_image_url) {
+  const background = document.getElementById("preview-background");
+  background.src = data.background_image_url;
+  background.style.display = "block";
+}
+();
 
 <script>
 const SUPABASE_URL = "axroeufkhinxutgmceho";
