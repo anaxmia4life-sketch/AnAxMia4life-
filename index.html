@@ -4851,7 +4851,109 @@ try {
 }
 /* START WEBSITE */
 checkSession();
-</script>
+</// ===== MESSAGES FIX =====
+// If your Supabase client has a different name than "supabase", change it here:
+const sb = (typeof supabase !== 'undefined' && supabase.from) ? supabase : window.supabaseClient;
+
+let chatFriendId = null;
+let chatChannel = null;
+
+function buildChatModal() {
+  if (document.getElementById('chatModal')) return;
+  const el = document.createElement('div');
+  el.id = 'chatModal';
+  el.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99999;align-items:center;justify-content:center;';
+  el.innerHTML = `
+    <div style="background:#fff;color:#333;width:min(420px,92vw);height:min(560px,85vh);border-radius:18px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.3);">
+      <div style="padding:14px 16px;background:#ff8fc7;color:#fff;display:flex;justify-content:space-between;align-items:center;">
+        <b id="chatTitle">Messages ♡</b>
+        <button id="chatClose" style="background:none;border:none;color:#fff;font-size:22px;cursor:pointer;">×</button>
+      </div>
+      <div id="chatBody" style="flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#fff5fa;"></div>
+      <div style="display:flex;gap:8px;padding:10px;border-top:1px solid #eee;">
+        <input id="chatInput" placeholder="Type a message..." style="flex:1;padding:10px;border-radius:12px;border:1px solid #ddd;">
+        <button id="chatSend" style="padding:10px 16px;border:none;border-radius:12px;background:#ff8fc7;color:#fff;cursor:pointer;">Send</button>
+      </div>
+    </div>`;
+  document.body.appendChild(el);
+
+  document.getElementById('chatClose').onclick = closeChat;
+  el.addEventListener('click', e => { if (e.target === el) closeChat(); });
+  document.getElementById('chatSend').onclick = sendChatMessage;
+  document.getElementById('chatInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') sendChatMessage();
+  });
+}
+
+function addBubble(msg, myId) {
+  const body = document.getElementById('chatBody');
+  const mine = msg.sender_id === myId;
+  const div = document.createElement('div');
+  div.textContent = msg.content; // textContent = safe from HTML injection
+  div.style.cssText = `max-width:75%;padding:8px 12px;border-radius:14px;word-break:break-word;align-self:${mine ? 'flex-end' : 'flex-start'};background:${mine ? '#ff8fc7' : '#fff'};color:${mine ? '#fff' : '#333'};border:${mine ? 'none' : '1px solid #eee'};`;
+  body.appendChild(div);
+  body.scrollTop = body.scrollHeight;
+}
+
+async function openMessages(friendId, friendName) {
+  try {
+    buildChatModal();
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) { alert('Please log in first ♡'); return; }
+
+    chatFriendId = friendId;
+    document.getElementById('chatTitle').textContent = friendName ? `Chat with ${friendName} ♡` : 'Messages ♡';
+    document.getElementById('chatBody').innerHTML = '';
+    document.getElementById('chatModal').style.display = 'flex';
+
+    const { data, error } = await sb.from('messages')
+      .select('*')
+      .or(`and(sender_id.eq.${user.id},receiver_id.eq.${friendId}),and(sender_id.eq.${friendId},receiver_id.eq.${user.id})`)
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+    data.forEach(m => addBubble(m, user.id));
+
+    // live updates
+    if (chatChannel) sb.removeChannel(chatChannel);
+    chatChannel = sb.channel('chat-' + user.id + '-' + friendId)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
+        const m = payload.new;
+        if (m.sender_id === friendId && m.receiver_id === user.id) addBubble(m, user.id);
+      })
+      .subscribe();
+  } catch (err) {
+    console.error('Messages error:', err);
+    alert('Could not open messages: ' + (err.message || err));
+  }
+}
+
+async function sendChatMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text || !chatFriendId) return;
+  const { data: { user } } = await sb.auth.getUser();
+  const { data, error } = await sb.from('messages')
+    .insert({ sender_id: user.id, receiver_id: chatFriendId, content: text })
+    .select().single();
+  if (error) { console.error(error); alert('Send failed: ' + error.message); return; }
+  input.value = '';
+  addBubble(data, user.id);
+}
+
+function closeChat() {
+  document.getElementById('chatModal').style.display = 'none';
+  if (chatChannel) { sb.removeChannel(chatChannel); chatChannel = null; }
+}
+
+// Make it work from inline onclick even inside a module script
+window.openMessages = openMessages;
+
+// Also works with any button that has data-msg-user="FRIEND_ID" data-msg-name="NAME"
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-msg-user]');
+  if (btn) openMessages(btn.dataset.msgUser, btn.dataset.msgName);
+});
+// ===== END MESSAGES FIX =====>
 
 </body>
 </html>
