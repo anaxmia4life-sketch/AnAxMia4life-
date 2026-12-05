@@ -444,10 +444,34 @@ function previewUpload(inputId, imageId) {
 previewUpload("backgroundUpload", "preview-background");
 previewUpload("bannerUpload", "preview-banner");
 
-document.getElementById("saveProfile").addEventListener("click", () => {
+
+document.getElementById("saveProfile").addEventListener("click", async () => {
+  const { data: { user }, error: authError } =
+    await supabaseClient.auth.getUser();
+
+  if (authError || !user) {
+    document.getElementById("saveMessage").textContent =
+      "Please log in before saving your profile.";
+    return;
+  }
+
+  const profileSettings = {
+    id: user.id,
+    background_color: document.getElementById("bgColor").value,
+    accent_color: document.getElementById("accentColor").value,
+    text_color: document.getElementById("textColor").value,
+    font_family: document.getElementById("fontFamily").value,
+    layout_style: document.getElementById("layoutStyle").value
+  };
+
+  const { error } = await supabaseClient
+    .from("profiles")
+    .upsert(profileSettings, { onConflict: "id" });
+
   document.getElementById("saveMessage").textContent =
-    "Preview updated! Connect Supabase to save your profile permanently.";
+    error ? "Couldn't save: " + error.message : "Your UNKNOWN profile has been saved! ♥";
 });
+
 
 updatePreview();
 </script
