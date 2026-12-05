@@ -1,138 +1,417 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UNKNOWN ♡</title>
+<title>UNKNOWN — Your Little Corner</title>
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;
- background:#f6f1e7;
- color:#58634e;
- font-family:Georgia,serif;
+:root {
+  --cream:#fffaf0;
+  --pink:#f5dce2;
+  --yellow:#f5edc9;
+  --sage:#dce7d5;
+  --green:#63745d;
+  --ink:#514b43;
+  --white:#fffefa;
 }
-header{
- background:#e5eadc;
- padding:22px;
- text-align:center;
- border-bottom:1px solid #c5cfb9;
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--cream);
+  color:var(--ink);
+  font-family:Georgia,serif;
 }
-.logo{font-size:38px;letter-spacing:5px;color:#75876b}
-header p{font-style:italic}
-nav{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:15px}
-button{
- background:#dce5d2;color:#58634e;
- border:1px solid #bdcbb3;padding:11px 18px;
- border-radius:20px;cursor:pointer;font-family:Georgia;
+header {
+  background:var(--white);
+  border-bottom:1px solid #eee4d6;
+  padding:20px 6%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px;
 }
-button:hover{background:#efd9d8}
-main{max-width:850px;margin:25px auto;padding:15px}
-.hero{
- background:#fffdf7;text-align:center;padding:65px 20px;
- border:1px solid #ded5c4;border-radius:14px;
+.logo {
+  font-size:27px;
+  letter-spacing:5px;
+  font-weight:bold;
 }
-.hero h1{font-size:clamp(35px,8vw,60px);color:#89977a}
-.hero p{font-style:italic;line-height:1.8}
-.panel{
- background:#fffdf7;padding:25px;margin-top:20px;
- border:1px solid #ded5c4;border-radius:12px;
+nav {display:flex;gap:18px;flex-wrap:wrap}
+nav button,.btn {
+  border:0;
+  background:var(--pink);
+  color:var(--ink);
+  padding:10px 15px;
+  border-radius:20px;
+  cursor:pointer;
+  font-family:inherit;
 }
-h2{color:#849477}
-input,textarea{
- width:100%;padding:12px;margin:8px 0;
- border:1px solid #c8d0bd;border-radius:8px;
- background:#faf8f0;font-family:Georgia;
+nav button:hover,.btn:hover {background:var(--yellow)}
+main {max-width:1050px;margin:30px auto;padding:0 18px}
+.welcome {
+  background:var(--yellow);
+  padding:35px 20px;
+  text-align:center;
+  border-radius:18px;
+  margin-bottom:25px;
 }
-.hidden{display:none}
-footer{text-align:center;padding:30px;color:#89977a}
+h1 {font-size:35px;font-weight:normal}
+h2 {font-weight:normal}
+.layout {
+  display:grid;
+  grid-template-columns:260px 1fr;
+  gap:22px;
+}
+.panel,.post {
+  background:var(--white);
+  padding:22px;
+  border:1px solid #eee6d9;
+  border-radius:16px;
+  margin-bottom:18px;
+}
+.profile-pic {
+  width:110px;height:110px;
+  border-radius:50%;
+  object-fit:cover;
+  background:var(--pink);
+  display:block;
+  margin:0 auto 12px;
+}
+.profile {text-align:center}
+input,textarea {
+  width:100%;
+  padding:12px;
+  border:1px solid #e8ddce;
+  border-radius:10px;
+  background:#fffdf9;
+  color:var(--ink);
+  margin:7px 0;
+  font-family:inherit;
+}
+textarea {min-height:90px;resize:vertical}
+.upload {font-size:13px;margin:10px 0;display:block}
+.post img {
+  width:100%;
+  max-height:380px;
+  object-fit:cover;
+  border-radius:12px;
+  margin-top:12px;
+}
+.post-actions {
+  display:flex;gap:12px;
+  margin-top:15px;
+}
+.post-actions button {
+  background:var(--pink);
+  border:0;
+  border-radius:20px;
+  padding:9px 14px;
+  cursor:pointer;
+  color:var(--ink);
+}
+.comment {
+  background:#faf4e9;
+  padding:9px;
+  border-radius:10px;
+  margin-top:8px;
+  font-size:14px;
+}
+.friend {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:9px 0;
+  border-bottom:1px solid #eee6d9;
+}
+.small-pic {
+  width:38px;height:38px;
+  border-radius:50%;
+  object-fit:cover;
+  background:var(--sage);
+}
+.muted {color:#9b9083;font-size:13px}
+.section {display:none}
+.section.active {display:block}
+footer {
+  text-align:center;
+  padding:35px;
+  color:#9b9083;
+}
+@media(max-width:650px) {
+  .layout {grid-template-columns:1fr}
+  header {justify-content:center}
+  nav {justify-content:center}
+  h1 {font-size:27px}
+}
 </style>
 </head>
 <body>
+
 <header>
- <div class="logo">♡ UNKNOWN ♡</div>
- <p>a little corner of the internet</p>
+  <div class="logo">UNKNOWN</div>
+  <nav>
+    <button onclick="show('home')">Home</button>
+    <button onclick="show('blog')">Blog</button>
+    <button onclick="show('friends')">Friends</button>
+    <button onclick="show('profile')">My Profile</button>
+  </nav>
 </header>
-<nav>
- <button onclick="show('home')">Home</button>
- <button onclick="show('profile')">My Profile</button>
- <button onclick="show('diary')">Diary</button>
- <button onclick="show('messages')">Messages</button>
- <button onclick="show('join')">Join us</button>
-</nav>
+
 <main>
-<section id="home">
- <div class="hero">
-  <h1>Welcome to UNKNOWN</h1>
-  <p>Find your people, create your space,<br>
-  and let your little world bloom.</p>
-  <p>🌷 🍓 🌿 🕊️</p>
-  <button onclick="show('join')">Enter our little world</button>
- </div>
- <div class="panel">
-  <h2>✿ A place to call your own</h2>
-  <p>Make friends, decorate your profile,
-  share your thoughts and discover lovely people.</p>
- </div>
-</section>
+  <div class="welcome">
+    <h1>Your world, your little corner.</h1>
+    <p>A place to express yourself, make friends and share your life.</p>
+    <span class="muted">✿ Welcome to UNKNOWN ✿</span>
+  </div>
 
-<section id="join" class="panel hidden">
- <h2>Join UNKNOWN 🌷</h2>
- <input id="username" placeholder="Choose a username">
- <button onclick="join()">Create a demo profile</button>
- <p id="joinMessage"></p>
-</section>
+  <div class="layout">
+    <aside>
+      <div class="panel profile">
+        <img id="sidePic" class="profile-pic"
+        src="https://placehold.co/200x200/f5dce2/514b43?text=You">
+        <h2 id="sideName">Your Name</h2>
+        <p id="sideBio" class="muted">A little introduction...</p>
+        <button class="btn" onclick="show('profile')">Edit Profile</button>
+      </div>
 
-<section id="profile" class="panel hidden">
- <h2>My little profile</h2>
- <h3 id="profileName">Welcome, friend ♡</h3>
- <textarea id="bio" placeholder="Tell us a little about yourself..."></textarea>
- <button onclick="saveBio()">Save bio</button>
- <p id="bioMessage"></p>
-</section>
+      <div class="panel">
+        <h3>✿ Your friends</h3>
+        <div id="friendPreview" class="muted">No friends added yet.</div>
+        <button class="btn" onclick="show('friends')">View friends</button>
+      </div>
+    </aside>
 
-<section id="diary" class="panel hidden">
- <h2>My Diary 📖</h2>
- <textarea id="diaryText" placeholder="Write a little something..."></textarea>
- <button onclick="saveDiary()">Save entry</button>
- <div id="diaryEntries"></div>
-</section>
+    <div>
+      <section id="home" class="section active">
+        <div class="panel">
+          <h2>Welcome home ✿</h2>
+          <p>Your little space on the internet starts here.</p>
+          <button class="btn" onclick="show('blog')">Write a post</button>
+        </div>
+        <h2>Latest posts</h2>
+        <div id="homePosts"></div>
+      </section>
 
-<section id="messages" class="panel hidden">
- <h2>Letters & Messages 💌</h2>
- <p>Our little message space is coming soon!</p>
-</section>
+      <section id="blog" class="section">
+        <div class="panel">
+          <h2>Create a blog post ✿</h2>
+          <input id="postTitle" placeholder="Give your post a title">
+          <textarea id="postText" placeholder="What's on your mind?"></textarea>
+          <label class="upload">Add a picture
+            <input type="file" id="postImage" accept="image/*">
+          </label>
+          <button class="btn" onclick="createPost()">Publish post</button>
+        </div>
+        <h2>Your blog</h2>
+        <div id="blogPosts"></div>
+      </section>
+
+      <section id="friends" class="section">
+        <div class="panel">
+          <h2>Find your people ♡</h2>
+          <p>Share your invitation link with friends.</p>
+          <input id="inviteLink" readonly>
+          <button class="btn" onclick="copyInvite()">Copy invitation link</button>
+          <hr style="border:0;border-top:1px solid #eee6d9;margin:20px 0">
+          <h3>Add a friend</h3>
+          <input id="friendName" placeholder="Friend's username">
+          <button class="btn" onclick="addFriend()">Add friend</button>
+          <p class="muted">Friends added here are saved in this browser demo.</p>
+        </div>
+        <div class="panel">
+          <h2>My friends</h2>
+          <div id="friendList">No friends yet. ♡</div>
+        </div>
+      </section>
+
+      <section id="profile" class="section">
+        <div class="panel">
+          <h2>Your personal profile ✿</h2>
+          <img id="editPic" class="profile-pic"
+          src="https://placehold.co/200x200/f5dce2/514b43?text=You">
+          <label class="upload">Upload your own profile picture
+            <input type="file" id="profileImage" accept="image/*">
+          </label>
+          <input id="profileName" placeholder="Your display name">
+          <input id="profileUser" placeholder="Your username">
+          <textarea id="profileBio" placeholder="Tell everyone about yourself..."></textarea>
+          <button class="btn" onclick="saveProfile()">Save profile</button>
+        </div>
+      </section>
+    </div>
+  </div>
 </main>
-<footer>♡ UNKNOWN · let your little world bloom ♡</footer>
+
+<footer>UNKNOWN ✿ A little place to be yourself.</footer>
+
 <script>
-function show(id){
- document.querySelectorAll('main section')
- .forEach(s=>s.classList.add('hidden'));
- document.getElementById(id).classList.remove('hidden');
+const get = key => JSON.parse(localStorage.getItem(key) || 'null');
+const save = (key,value) =>
+  localStorage.setItem(key,JSON.stringify(value));
+
+let profile = get('unknownProfile') || {
+  name:'Your Name', user:'username', bio:'A little introduction...', pic:''
+};
+let posts = get('unknownPosts') || [];
+let friends = get('unknownFriends') || [];
+
+function show(section) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(section).classList.add('active');
 }
-function join(){
- let name=document.getElementById('username').value.trim();
- if(!name)return;
- localStorage.setItem('unknownName',name);
- document.getElementById('profileName').textContent='♡ '+name;
- document.getElementById('joinMessage').textContent='Welcome to UNKNOWN, '+name+'!';
- show('profile');
+
+function updateProfile() {
+  document.getElementById('sideName').textContent=profile.name;
+  document.getElementById('sideBio').textContent=profile.bio;
+  if(profile.pic) {
+    sidePic.src=profile.pic;
+    editPic.src=profile.pic;
+  }
+  profileName.value=profile.name;
+  profileUser.value=profile.user;
+  profileBio.value=profile.bio;
+  inviteLink.value=location.origin+location.pathname+
+    '?invite='+encodeURIComponent(profile.user);
 }
-function saveBio(){
- localStorage.setItem('unknownBio',document.getElementById('bio').value);
- document.getElementById('bioMessage').textContent='Saved ♡';
+
+function saveProfile() {
+  profile.name=profileName.value || 'Your Name';
+  profile.user=profileUser.value || 'username';
+  profile.bio=profileBio.value;
+  save('unknownProfile',profile);
+  updateProfile();
+  alert('Your profile has been saved!');
 }
-function saveDiary(){
- let value=document.getElementById('diaryText').value.trim();
- if(!value)return;
- let p=document.createElement('p');
- p.textContent='✿ '+value;
- document.getElementById('diaryEntries').appendChild(p);
- document.getElementById('diaryText').value='';
+
+function readImage(file,callback) {
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    callback(reader.result);
+    save('unknownProfile',profile);
+    updateProfile();
+  };
+  reader.readAsDataURL(file);
 }
-let savedName=localStorage.getItem('unknownName');
-if(savedName)document.getElementById('profileName').textContent='♡ '+savedName;
+
+profileImage.onchange=e=>readImage(e.target.files[0],data=>{
+  profile.pic=data;
+});
+ 
+function createPost() {
+  const title=postTitle.value.trim();
+  const content=postText.value.trim();
+  if(!title && !content) return alert('Write something first!');
+  const file=postImage.files[0];
+  const add=data=>{
+    posts.unshift({
+      id:Date.now(),title,content,image:data || '',
+      likes:[],comments:[]
+    });
+    save('unknownPosts',posts);
+    postTitle.value='';
+    postText.value='';
+    postImage.value='';
+    renderPosts();
+    show('home');
+  };
+  if(file) {
+    const reader=new FileReader();
+    reader.onload=()=>add(reader.result);
+    reader.readAsDataURL(file);
+  } else add('');
+}
+
+function renderPosts() {
+  const html=posts.map(p=>`
+    <article class="post">
+      <span class="muted">${escapeHTML(profile.name)} · UNKNOWN</span>
+      <h2>${escapeHTML(p.title)}</h2>
+      <p>${escapeHTML(p.content).replace(/\n/g,'<br>')}</p>
+      ${p.image?`<img src="${p.image}" alt="Blog picture">`:''}
+      <div class="post-actions">
+        <button onclick="likePost(${p.id})">♡ ${p.likes.length} Likes</button>
+        <button onclick="document.getElementById('comment${p.id}').focus()">Comment</button>
+      </div>
+      <div>
+        ${p.comments.map(c=>`<div class="comment"><b>${escapeHTML(c.name)}</b>: ${escapeHTML(c.text)}</div>`).join('')}
+      </div>
+      <input id="comment${p.id}" placeholder="Write a comment...">
+      <button class="btn" onclick="commentPost(${p.id})">Send</button>
+    </article>
+  `).join('') || '<p class="muted">No posts yet. Write your first one! ✿</p>';
+  blogPosts.innerHTML=html;
+  homePosts.innerHTML=html;
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g,c=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;',
+    '"':'&quot;',"'":'&#39;'
+  })[c]);
+}
+
+function likePost(id) {
+  const p=posts.find(p=>p.id===id);
+  const user=profile.user;
+  p.likes=p.likes.includes(user)
+    ?p.likes.filter(x=>x!==user):[...p.likes,user];
+  save('unknownPosts',posts);
+  renderPosts();
+}
+
+function commentPost(id) {
+  const input=document.getElementById('comment'+id);
+  if(!input.value.trim())return;
+  posts.find(p=>p.id===id).comments.push({
+    name:profile.name,text:input.value.trim()
+  });
+  save('unknownPosts',posts);
+  renderPosts();
+}
+
+function addFriend() {
+  const name=friendName.value.trim();
+  if(!name)return;
+  if(name.toLowerCase()===profile.user.toLowerCase())
+    return alert("You can't add yourself!");
+  if(friends.some(f=>f.toLowerCase()===name.toLowerCase()))
+    return alert('Already added!');
+  friends.push(name);
+  save('unknownFriends',friends);
+  friendName.value='';
+  renderFriends();
+}
+
+function renderFriends() {
+  friendList.innerHTML=friends.map(f=>
+    `<div class="friend">♡ ${escapeHTML(f)}</div>`
+  ).join('') || 'No friends yet. ♡';
+  friendPreview.innerHTML=friends.length
+    ?friends.map(f=>escapeHTML(f)).join('<br>')
+    :'No friends added yet.';
+}
+
+function copyInvite() {
+  navigator.clipboard.writeText(inviteLink.value)
+    .then(()=>alert('Invitation link copied!'))
+    .catch(()=>alert('Copy the link from the box above.'));
+}
+
+profileImage.onchange=e=>readImage(e.target.files[0],data=>{
+  profile.pic=data;
+});
+
+updateProfile();
+renderPosts();
+renderFriends();
+
+if(new URLSearchParams(location.search).has('invite')) {
+  friendName.value=new URLSearchParams(location.search).get('invite');
+  show('friends');
+}
 </script>
 </body>
 </html>
