@@ -10,7 +10,60 @@
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&family=DM+Serif+Display&family=Quicksand:wght@400;500;600;700&family=Sacramento&display=swap" rel="stylesheet">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+/* ===== ADD-ON: social layout (neat social-media profile) ===== */
+.social-tabs{display:none}
 
+.layout-social{max-width:760px;margin-left:auto;margin-right:auto}
+
+.layout-social .view-top{padding:0 0 6px;overflow:hidden;text-align:left;position:relative}
+.layout-social .view-top>*:not(#viewBanner):not(#viewAvatar){margin-left:20px;margin-right:20px}
+
+/* banner */
+.layout-social #viewBanner{display:block!important;width:100%;margin:0;border-radius:0;
+  background:linear-gradient(135deg,var(--accent),var(--card))}
+
+/* profile picture overlapping the banner */
+.layout-social #viewAvatar{position:relative;z-index:2;display:block;
+  margin:-48px 0 0 20px;border:5px solid var(--card,#fff);
+  box-shadow:0 4px 14px rgba(0,0,0,.12)}
+
+/* name + text */
+.layout-social #viewName{margin-top:10px;margin-bottom:0;font-size:clamp(22px,5vw,30px)}
+.layout-social .headline{margin:2px 20px}
+.layout-social .online-line{margin:2px 20px}
+.layout-social .mood-chip{margin:6px 20px}
+.layout-social .bio{margin:10px 20px 4px}
+.layout-social #viewFollowLine{display:none}
+
+/* compact stats like a social profile */
+.layout-social .stats-row{display:flex;justify-content:flex-start;gap:20px;flex-wrap:wrap;margin:14px 20px 8px}
+.layout-social .stat-box{background:transparent;border:0;border-radius:0;min-width:0;padding:0;
+  display:flex;gap:5px;align-items:baseline;text-align:left}
+.layout-social .stat-box strong{display:inline;font-size:17px}
+.layout-social .stat-box span{font-size:14px;opacity:.8}
+.layout-social .stat-box:nth-child(2),
+.layout-social .stat-box:nth-child(3){display:none}
+
+/* buttons sit side by side instead of full width */
+.layout-social .view-top .full{width:auto;display:inline-block;margin:8px 8px 6px 20px;padding:10px 22px;border-radius:20px}
+.layout-social .view-top .full+.full{margin-left:0}
+
+/* tab bar */
+.layout-social .social-tabs{display:flex;order:1;gap:4px;margin:0 0 18px;
+  background:var(--card,rgba(255,255,255,.9));border-radius:16px;padding:6px}
+.social-tabs button{flex:1;border:0;background:transparent;color:inherit;padding:10px 6px;
+  border-radius:12px;font-weight:700;opacity:.65}
+.social-tabs button.active{background:var(--accent,#dcebfa);opacity:1}
+
+/* only show the card that belongs to the chosen tab */
+.layout-social:not([data-tab="about"]) #viewStickersCard,
+.layout-social:not([data-tab="about"]) #viewAboutCard{display:none!important}
+.layout-social:not([data-tab="photos"]) #viewCollageCard{display:none!important}
+.layout-social:not([data-tab="posts"]) .mock-blog{display:none!important}
+.layout-social:not([data-tab="wall"]) .mock-wall{display:none!important}
+
+.layout-social .glass{border-radius:18px}
+.layout-social .collage-grid img{border-radius:12px}
 <style>
 :root {
   --blue: #DCEBFA; --pink: #F5E5EF; --cream: #FAFCFF; --yellow: #E8E4F5;
@@ -2653,6 +2706,48 @@ try {
   };
 } catch (err) {
   console.error("Add-on failed:", err);
+}
+  /* ===== ADD-ON: social layout ===== */
+try {
+  LAYOUTS.push("social");
+  const socialOpt = document.createElement("option");
+  socialOpt.value = "social";
+  socialOpt.textContent = "Social ♡";
+  byId("layoutStyle").prepend(socialOpt);
+
+  const socialSec = byId("viewProfileSection");
+  socialSec.dataset.tab = "posts";
+
+  const tabBar = document.createElement("div");
+  tabBar.className = "social-tabs";
+
+  [["posts", "📝 Posts"], ["about", "✧ About"], ["photos", "📷 Photos"], ["wall", "💬 Wall"]]
+    .forEach(([key, label]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.key = key;
+      b.textContent = label;
+      if (key === "posts") b.classList.add("active");
+      b.addEventListener("click", () => setSocialTab(key));
+      tabBar.appendChild(b);
+    });
+
+  socialSec.children[0].after(tabBar);
+
+  function setSocialTab(key) {
+    socialSec.dataset.tab = key;
+    tabBar.querySelectorAll("button").forEach(b =>
+      b.classList.toggle("active", b.dataset.key === key));
+  }
+
+  /* always start on the Posts tab when opening a profile */
+  const originalRenderProfileView = renderProfileView;
+  renderProfileView = async function (profile) {
+    setSocialTab("posts");
+    return originalRenderProfileView(profile);
+  };
+} catch (err) {
+  console.error("Social layout add-on failed:", err);
 }
 /* START WEBSITE */
 checkSession();
