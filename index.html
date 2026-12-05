@@ -342,4 +342,290 @@ function renderCalendar(){
   const d=new Date(),y=d.getFullYear(),m=d.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
   const box=$("cal");box.replaceChildren(el("b",null,d.toLocaleString([],{month:"long"})+" 🗝️"));
   const g=el("div","cal-g");for(let i=0;i<first;i++)g.appendChild(el("i"));
-  for(let i=1;i
+  for(let i=1;i<=days;i++)g.appendChild(el("i",i===d.getDate()?"today":"",i));box.appendChild(g);
+}
+async function openProfile(id){
+  try{
+    const{data:p,error}=await db.from("profiles").select("*").eq("id",id).maybeSingle();
+    if(error)throw error;if(!p)throw new Error("We couldn't find that profile.");
+    cache.set(p.id,p);viewing=p.id;
+    const pv=$("pv");
+    pv.style.setProperty("--bg",safeColor(p.background_color,"#fbf8fb"));pv.style.setProperty("--ac",safeColor(p.accent_color,"#e4c3d6"));
+    pv.style.setProperty("--tx",safeColor(p.text_color,"#4a4452"));
+    pv.style.setProperty("--av",Math.min(140,Math.max(60,Number(p.avatar_size)||96))+"px");
+    pv.style.setProperty("--bh",Math.min(260,Math.max(100,Number(p.banner_height)||170))+"px");
+    pv.style.fontFamily='"'+(FONTS.includes(p.font_family)?p.font_family:"Lato")+'",sans-serif';
+    const bgi=safeUrl(p.background_image_url);pv.style.backgroundImage=bgi?'url("'+bgi+'")':"none";
+    const ban=safeUrl(p.banner_url);$("pvBanner").style.backgroundImage=ban?'url("'+ban+'")':"";
+    $("pvAvatar").src=safeUrl(p.avatar_url)||PH;$("pvName").textContent=nm(p);
+    $("pvOnline").classList.toggle("hidden",!online(p));
+    const set=(i,v)=>{$(i).textContent=v||""};
+    set("vHead",p.headline);set("vBio",p.bio);set("vInt",p.interests);set("vFav",p.favorites);
+    $("vIntB").classList.toggle("hidden",!(p.interests||"").trim());$("vFavB").classList.toggle("hidden",!(p.favorites||"").trim());
+    $("vMood").textContent=p.mood?"Mood: "+p.mood:"";$("vMood").classList.toggle("hidden",!p.mood);
+    renderCalendar();msg("vMsg","");msg("wallMsg","");$("wallInput").value="";
+    show("view");setTab("posts");window.scrollTo({top:0,behavior:"smooth"});
+    await Promise.all([loadStats(p.id),loadProfileFriends(p.id),loadWall(p.id),buttons(p.id)]);
+  }catch(err){alert(err.message)}
+}
+function setTab(t){
+  ["posts","friends","wall"].forEach(k=>$("tab-"+k).classList.toggle("hidden",k!==t));
+  document.querySelectorAll("#ptabs button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+}
+document.querySelectorAll("#ptabs button,.pv-links button").forEach(b=>b.onclick=()=>{
+  const t=b.dataset.t;if(t==="about")$("about").scrollIntoView({behavior:"smooth",block:"center"});else setTab(t)});
+
+async function loadStats(uid){
+  const box=$("tab-posts");box.textContent="Loading...";
+  try{
+    const{data:posts,error}=await db.from("posts").select("id,title,content,image_url,created_at").eq("user_id",uid).order("created_at",{ascending:false});
+    if(error)throw error;
+    const ids=(posts||[]).map(p=>String(p.id));let likes=[],comments=[];
+    if(ids.length){
+      const[l,c]=await Promise.all([db.from("post_likes").select("post_id").in("post_id",ids),db.from("post_comments").select("post_id").in("post_id",ids)]);
+      likes=l.data||[];comments=c.data||[];
+    }
+    const cnt=(arr)=>{const m=new Map();arr.forEach(r=>m.set(r.post_id,(m.get(r.post_id)||0)+1));return m};
+    const lc=cnt(likes),cc=cnt(comments);
+    const[fr,fo,fg]=await Promise.all([
+      db.from("friendships").select("id",{count:"exact",head:true}).or("requester_id.eq."+uid+",addressee_id.eq."+uid).eq("status","accepted"),
+      db.from("follows").select("id",{count:"exact",head:true}).eq("following_id",uid),
+      db.from("follows").select("id",{count:"exact",head:true}).eq("follower_id",uid)]);
+    const friends=fr.count||0,followers=fo.count||0,following=fg.count||0;
+    $("sPosts").textContent=ids.length;$("sLikes").textContent=likes.length;$("sComments").textContent=comments.length;
+    $("sFollowers").textContent=followers;$("sFollowing").textContent=following;$("sFriends").textContent=friends;
+    $("vFollowLine").textContent=followers+" followers · "+following+" following";
+    box.replaceChildren();
+    if(!ids.length){box.textContent="No posts yet ♡";return}
+    const p0=cache.get(uid);
+    posts.forEach(p=>{
+      const row=el("div","mini");const im=el("img");im.src=safeUrl(p0?.avatar_url)||PH;im.alt="";
+      const c=el("div");c.style.flex="1";
+      c.append(el("small",null,new Date(p.created_at).toLocaleString()),el("div","t",p.title||"Untitled post"),el("small",null,"♡ "+(lc.get(String(p.id))||0)+"   💬 "+(cc.get(String(p.id))||0)));
+      row.append(im,c);
+      if(me&&uid===me.id){
+        const d=el("button","btn danger","🗑");d.type="button";d.onclick=async()=>{
+          if(!confirm("Delete this post?"))return;
+          const{error:de}=await db.from("posts").delete().eq("id",p.id).eq("user_id",me.id);
+          if(de)return msg("vMsg",de.message,true);loadStats(uid)};row.appendChild(d);
+      }
+      box.appendChild(row);
+    });
+  }catch(err){box.textContent=err.message}
+}
+async function loadProfileFriends(uid){
+  const box=$("tab-friends");box.textContent="Loading...";
+  const{data}=await db.from("friendships").select("requester_id,addressee_id").or("requester_id.eq."+uid+",addressee_id.eq."+uid).eq("status","accepted");
+  const ids=(data||[]).map(r=>r.requester_id===uid?r.addressee_id:r.requester_id);
+  await ensureProfiles(ids);box.replaceChildren();
+  if(!ids.length){box.textContent="No friends yet 🐰";return}
+  const g=el("div","mgrid");
+  ids.forEach(i=>{const p=cache.get(i),c=el("button","mc");c.type="button";const im=el("img");im.src=safeUrl(p?.avatar_url)||PH;im.alt="";
+    c.append(im,el("b",null,nm(p)),el("small",null,p?.username?"@"+p.username:""));c.onclick=()=>openProfile(i);g.appendChild(c)});
+  box.appendChild(g);
+}
+
+/* follow + friend buttons */
+let friendAct=null;
+async function buttons(uid){
+  const fb=$("vFriend"),fl=$("vFollow"),ed=$("vEdit");friendAct=null;
+  if(!me)return;
+  if(uid===me.id){ed.classList.remove("hidden");fb.classList.add("hidden");fl.classList.add("hidden");return}
+  ed.classList.add("hidden");fb.classList.remove("hidden");fl.classList.remove("hidden");fb.disabled=true;
+  const{data:f}=await db.from("follows").select("id").eq("follower_id",me.id).eq("following_id",uid).maybeSingle();
+  fl.dataset.on=f?"1":"";fl.textContent=f?"✓ Following":"♡ Follow";
+  const{data}=await db.from("friendships").select("*").or("and(requester_id.eq."+me.id+",addressee_id.eq."+uid+"),and(requester_id.eq."+uid+",addressee_id.eq."+me.id+")");
+  const r=(data||[]).find(x=>x.status!=="declined");
+  if(r&&r.status==="accepted")fb.textContent="🐰 You're friends";
+  else if(r&&r.requester_id===me.id)fb.textContent="Request sent ♡";
+  else if(r){fb.textContent="Accept friend request ♡";fb.disabled=false;friendAct=()=>db.from("friendships").update({status:"accepted"}).eq("id",r.id)}
+  else{fb.textContent="Add friend 🐰";fb.disabled=false;friendAct=()=>db.from("friendships").insert({requester_id:me.id,addressee_id:uid,status:"pending"})}
+}
+$("vFriend").onclick=async()=>{if(!friendAct)return;const{error}=await friendAct();msg("vMsg",error?error.message:"Done! ♡",!!error);await buttons(viewing);loadProfileFriends(viewing);loadStats(viewing)};
+$("vFollow").onclick=async()=>{
+  const b=$("vFollow");b.disabled=true;
+  try{
+    const q=b.dataset.on?db.from("follows").delete().eq("follower_id",me.id).eq("following_id",viewing):db.from("follows").insert({follower_id:me.id,following_id:viewing});
+    const{error}=await q;if(error)throw error;await loadStats(viewing);await buttons(viewing);
+  }catch(err){msg("vMsg",err.message,true)}finally{b.disabled=false}
+};
+
+/* wall */
+async function loadWall(pid){
+  const box=$("wallList");box.textContent="Loading...";
+  const{data,error}=await db.from("profile_comments").select("*").eq("profile_id",pid).order("created_at",{ascending:false}).limit(50);
+  if(error){box.textContent=error.message;return}
+  await ensureProfiles((data||[]).map(r=>r.user_id));box.replaceChildren();
+  if(!data.length){box.textContent="No comments yet. Be the first ♡";return}
+  data.forEach(r=>{
+    const it=el("div","mini");const c=el("div");const h=el("div","meta");h.appendChild(plink(r.user_id,nm(cache.get(r.user_id))));
+    if(r.created_at)h.append(" · "+new Date(r.created_at).toLocaleString());c.append(h,el("div","body",r.content));it.appendChild(c);
+    if(me&&(r.user_id===me.id||r.profile_id===me.id)){const d=el("button","lnk","delete");d.type="button";d.onclick=async()=>{const{error:e}=await db.from("profile_comments").delete().eq("id",r.id);if(e)return msg("wallMsg",e.message,true);loadWall(pid)};it.appendChild(d)}
+    box.appendChild(it);
+  });
+}
+async function sendWall(){
+  const content=$("wallInput").value.trim();if(!content||!me||!viewing)return;
+  const{error}=await db.from("profile_comments").insert({profile_id:viewing,user_id:me.id,content});
+  if(error)return msg("wallMsg",error.message,true);$("wallInput").value="";loadWall(viewing);
+}
+$("wallSend").onclick=sendWall;$("wallInput").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();sendWall()}};
+
+/* ===== LIVE CHAT (realtime + presence) ===== */
+function appendMsg(m){
+  if(seen.has(m.id)||m.room!==room)return;seen.add(m.id);
+  const box=$("chatBox");$("chatEmpty")?.remove();
+  const near=box.scrollHeight-box.scrollTop-box.clientHeight<100,mine=me&&m.user_id===me.id,p=cache.get(m.user_id);
+  const row=el("div","msg"+(mine?" mine":""));row.dataset.id=m.id;
+  const im=el("img");im.src=safeUrl(p?.avatar_url)||PH;im.alt="";
+  const bub=el("div","bub"),h=el("div","h");h.appendChild(plink(m.user_id,nm(p)));
+  h.appendChild(el("span",null,m.created_at?new Date(m.created_at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"}):""));
+  if(mine){const d=el("button","lnk","delete");d.type="button";d.onclick=async()=>{const{error}=await db.from("chat_messages").delete().eq("id",m.id);if(error)return msg("chatMsg",error.message,true);row.remove()};h.appendChild(d)}
+  bub.append(h,el("p",null,m.content));row.append(im,bub);box.appendChild(row);
+  if(near||mine)box.scrollTop=box.scrollHeight;
+}
+async function loadChat(){
+  const box=$("chatBox"),r=room;box.replaceChildren();seen.clear();
+  const ld=el("p","sub","Loading messages...");ld.id="chatEmpty";box.appendChild(ld);
+  const{data,error}=await db.from("chat_messages").select("*").eq("room",r).order("created_at",{ascending:false}).limit(80);
+  if(r!==room)return;if(error)return msg("chatMsg",error.message,true);
+  const list=(data||[]).reverse();await ensureProfiles(list.map(m=>m.user_id));if(r!==room)return;
+  ld.remove();
+  if(!list.length){const e=el("p","sub","No messages yet. Say hi! ♡");e.id="chatEmpty";box.appendChild(e)}
+  list.forEach(appendMsg);box.scrollTop=box.scrollHeight;
+}
+function enterChat(){
+  loadChat();if(chan)return;
+  chan=db.channel("unknown-live",{config:{presence:{key:me.id}}})
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"chat_messages"},async pl=>{
+      const m=pl.new;if(m.room!==room)return;await ensureProfiles([m.user_id]);appendMsg(m)})
+    .on("postgres_changes",{event:"DELETE",schema:"public",table:"chat_messages"},pl=>{
+      const id=pl.old&&pl.old.id;if(id)document.querySelector('.msg[data-id="'+id+'"]')?.remove()})
+    .on("presence",{event:"sync"},()=>{const n=Object.keys(chan.presenceState()).length;$("liveCount").textContent="● "+n+" here now"})
+    .subscribe(async s=>{if(s==="SUBSCRIBED")await chan.track({at:Date.now()})});
+}
+function leaveChat(){if(chan){db.removeChannel(chan);chan=null;$("liveCount").textContent=""}}
+async function sendChat(){
+  const input=$("chatInput"),content=input.value.trim();if(!content||!me)return;
+  if(Date.now()-lastSend<1000)return msg("chatMsg","Slow down a little ♡",true);
+  lastSend=Date.now();
+  const{data,error}=await db.from("chat_messages").insert({room,user_id:me.id,content}).select().single();
+  if(error)return msg("chatMsg",error.message,true);
+  input.value="";msg("chatMsg","");appendMsg(data);
+}
+$("chatSend").onclick=sendChat;$("chatInput").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();sendChat()}};
+$("rooms").addEventListener("click",e=>{const r=e.target.dataset?.room;if(!r)return;room=r;
+  document.querySelectorAll("#rooms button").forEach(b=>b.classList.toggle("on",b===e.target));loadChat()});
+
+/* members */
+function renderMembers(){
+  const g=$("mgrid"),q=$("memberSearch").value.trim().toLowerCase();g.replaceChildren();
+  const list=members.filter(p=>!q||(nm(p)+" "+(p.username||"")).toLowerCase().includes(q));
+  if(!list.length){g.textContent="No members found.";return}
+  list.forEach(p=>{const c=el("button","mc");c.type="button";const im=el("img");im.src=safeUrl(p.avatar_url)||PH;im.alt="";
+    c.append(im,el("b",null,nm(p)),el("small",null,(online(p)?"● online ":"")+(p.username?"@"+p.username:"")));c.onclick=()=>openProfile(p.id);g.appendChild(c)});
+}
+async function loadMembers(){
+  const{data,error}=await db.from("profiles").select("id,username,display_name,avatar_url,last_seen").limit(200);
+  if(error){$("mgrid").textContent=error.message;return}
+  members=(data||[]).sort((a,b)=>nm(a).localeCompare(nm(b)));members.forEach(p=>cache.set(p.id,{...cache.get(p.id),...p}));renderMembers();
+}
+$("memberSearch").oninput=renderMembers;
+
+/* blog */
+$("publishBtn").onclick=async()=>{
+  const b=$("publishBtn");b.disabled=true;
+  try{
+    const title=$("postTitle").value.trim(),content=$("postContent").value.trim(),f=$("postImage").files[0];
+    if(!content)throw new Error("Write something first ♡");
+    msg("postMsg","Publishing...");
+    const img=f?await upload(f,me.id,"post",1400):null;
+    const{error}=await db.from("posts").insert({user_id:me.id,title,content,image_url:img});if(error)throw error;
+    $("postTitle").value="";$("postContent").value="";$("postImage").value="";msg("postMsg","Published! ♡");loadPosts();
+  }catch(err){msg("postMsg",err.message,true)}finally{b.disabled=false}
+};
+async function loadPosts(){
+  const feed=$("feed");feed.textContent="Loading...";
+  const{data:posts,error}=await db.from("posts").select("*").order("created_at",{ascending:false}).limit(50);
+  if(error){feed.textContent=error.message;return}
+  if(!posts.length){feed.textContent="No posts yet. Be the first ♡";return}
+  const ids=posts.map(p=>String(p.id));
+  const[l,c]=await Promise.all([db.from("post_likes").select("post_id,user_id").in("post_id",ids),db.from("post_comments").select("*").in("post_id",ids).order("created_at",{ascending:true})]);
+  const likes=l.data||[],comments=c.data||[];
+  await ensureProfiles([...posts.map(p=>p.user_id),...comments.map(x=>x.user_id)]);
+  feed.replaceChildren();
+  posts.forEach(p=>{
+    const key=String(p.id),lk=likes.filter(x=>x.post_id===key),cm=comments.filter(x=>x.post_id===key),liked=me&&lk.some(x=>x.user_id===me.id);
+    const a=el("article","post"),au=el("p","meta");au.append("♡ ");au.appendChild(plink(p.user_id,nm(cache.get(p.user_id))));
+    a.append(au,el("h3",null,p.title||"Untitled post"),el("p","body",p.content||""));
+    if(safeUrl(p.image_url)){const im=el("img","pic");im.src=p.image_url;im.alt="Post picture";im.loading="lazy";a.appendChild(im)}
+    a.appendChild(el("p","meta",p.created_at?new Date(p.created_at).toLocaleString():""));
+    const act=el("div","pact"),lb=el("button",liked?"liked":"",(liked?"♥ ":"♡ ")+lk.length);lb.type="button";
+    lb.onclick=async()=>{const q=liked?db.from("post_likes").delete().eq("post_id",key).eq("user_id",me.id):db.from("post_likes").insert({post_id:key,user_id:me.id});
+      const{error:e}=await q;if(e)return msg("postMsg",e.message,true);loadPosts()};
+    const cb=el("button",null,"💬 "+cm.length);cb.type="button";act.append(lb,cb);
+    if(me&&p.user_id===me.id){const d=el("button","danger","🗑 Delete");d.type="button";d.onclick=async()=>{
+      if(!confirm("Delete this post?"))return;const{error:e}=await db.from("posts").delete().eq("id",p.id).eq("user_id",me.id);if(e)return msg("postMsg",e.message,true);loadPosts()};act.appendChild(d)}
+    a.appendChild(act);
+    const box=el("div");if(!openC.has(key))box.classList.add("hidden");
+    cm.forEach(x=>{const r=el("div","cm"),w=el("strong");w.appendChild(plink(x.user_id,nm(cache.get(x.user_id))));r.append(w,": "+x.content);box.appendChild(r)});
+    const f=el("div","cform"),inp=el("input");inp.maxLength=500;inp.placeholder="Write a comment...";
+    const go=async()=>{const t=inp.value.trim();if(!t)return;const{error:e}=await db.from("post_comments").insert({post_id:key,user_id:me.id,content:t});
+      if(e)return msg("postMsg",e.message,true);openC.add(key);loadPosts()};
+    const sb=el("button","btn","Send");sb.type="button";sb.onclick=go;inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();go()}};
+    f.append(inp,sb);box.appendChild(f);a.appendChild(box);
+    cb.onclick=()=>{box.classList.toggle("hidden");box.classList.contains("hidden")?openC.delete(key):openC.add(key)};
+    feed.appendChild(a);
+  });
+}
+
+/* friends page */
+const linkFor=id=>location.origin+location.pathname+"?friend="+encodeURIComponent(id);
+$("copyLink").onclick=async()=>{try{const l=linkFor(me.id);$("myLink").value=l;await navigator.clipboard.writeText(l);msg("fMsg","Link copied! ♡")}catch(e){msg("fMsg",e.message,true)}};
+$("addFriend").onclick=async()=>{
+  try{
+    const v=$("linkIn").value.trim();if(!v)throw new Error("Paste a friend's link first.");
+    let id=v;try{id=new URL(v).searchParams.get("friend")||v}catch(_){}
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))throw new Error("That doesn't look like a valid friend link.");
+    if(id===me.id)throw new Error("You can't add yourself!");
+    const{data:f}=await db.from("profiles").select("id").eq("id",id).maybeSingle();if(!f)throw new Error("We couldn't find that member.");
+    const{error}=await db.from("friendships").insert({requester_id:me.id,addressee_id:id,status:"pending"});if(error)throw error;
+    $("linkIn").value="";msg("fMsg","Request sent! ♡");loadFriends();
+  }catch(err){msg("fMsg",err.message,true)}
+};
+async function answer(id,status){const{error}=await db.from("friendships").update({status}).eq("id",id).eq("status","pending");
+  if(error)return msg("fMsg",error.message,true);msg("fMsg",status==="accepted"?"Accepted! ♡":"Declined.");loadFriends()}
+async function loadFriends(){
+  $("myLink").value=linkFor(me.id);
+  const{data,error}=await db.from("friendships").select("*").or("requester_id.eq."+me.id+",addressee_id.eq."+me.id);
+  if(error){$("fReq").textContent=error.message;return}
+  const rows=data||[],other=r=>r.requester_id===me.id?r.addressee_id:r.requester_id;
+  await ensureProfiles(rows.map(other));$("fReq").replaceChildren();$("fList").replaceChildren();
+  const inc=rows.filter(r=>r.addressee_id===me.id&&r.status==="pending"),out=rows.filter(r=>r.requester_id===me.id&&r.status==="pending"),acc=rows.filter(r=>r.status==="accepted");
+  if(!inc.length&&!out.length)$("fReq").textContent="No requests right now ♡";
+  inc.forEach(r=>{const c=el("div","post");c.append("🐰 ");c.appendChild(plink(r.requester_id,nm(cache.get(r.requester_id))));c.append(" wants to be your friend! ");
+    const a=el("button","btn alt","Accept");a.onclick=()=>answer(r.id,"accepted");const d=el("button","btn","Decline");d.style.marginLeft="8px";d.onclick=()=>answer(r.id,"declined");c.append(a,d);$("fReq").appendChild(c)});
+  out.forEach(r=>{const p=el("p");p.append("♡ Request sent to ");p.appendChild(plink(r.addressee_id,nm(cache.get(r.addressee_id))));$("fReq").appendChild(p)});
+  if(!acc.length)$("fList").textContent="Your friends will appear here ♡";
+  acc.forEach(r=>{const p=el("p");p.append("🐰 ");p.appendChild(plink(other(r),nm(cache.get(other(r)))));$("fList").appendChild(p)});
+}
+
+/* session */
+async function enter(user){
+  try{
+    $("authScreen").style.display="none";$("community").style.display="block";
+    me=await ensureProfile(user);cache.set(me.id,me);fillEdit(me);
+    ping();beat=setInterval(ping,120000);show("edit");
+    const f=new URLSearchParams(location.search).get("friend");
+    if(f){$("linkIn").value=location.href;show("friends");msg("fMsg","You got a friend link! Send a request ♡")}
+  }catch(err){$("community").style.display="none";$("authScreen").style.display="grid";msg("message",err.message,true)}
+}
+$("logoutButton").onclick=async()=>{
+  const{error}=await db.auth.signOut();if(error)return alert(error.message);
+  leaveChat();clearInterval(beat);me=null;viewing=null;cache.clear();seen.clear();
+  $("community").style.display="none";$("authScreen").style.display="grid";setMode("login");
+};
+(async()=>{const{data,error}=await db.auth.getSession();if(error)return msg("message",error.message,true);if(data.session)await enter(data.session.user)})();
+</script>
+</body>
+</html>
