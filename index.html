@@ -144,10 +144,40 @@
     <input id="editUsername" placeholder="Your username">
     <textarea id="editBio" placeholder="Write something about yourself"></textarea>
 
-    <button id="saveProfileButton">SAVE PROFILE</button>
+    
     <p id="profileMessage"></p>
   </section>
+
+  <section id="blogSection">
+    <h2>THE UNKNOWN BLOG ♡</h2>
+    <p>Share your thoughts, pictures and moments.</p>
+
+    <div class="create-post">
+      <h3>CREATE A POST</h3>
+
+      <input
+        id="postTitle"
+        type="text"
+        placeholder="Give your post a title..."
+      >
+
+      <textarea
+        id="postContent"
+        placeholder="What's on your mind?"
+        rows="5"
+      ></textarea>
+
+      <button id="publishPostButton">PUBLISH POST ♡</button>
+      <p id="postMessage"></p>
+    </div>
+
+    <div id="blogFeed">
+      <h3>LATEST POSTS</h3>
+      <p>No posts yet. Be the first to share! ♡</p>
+    </div>
+  </section>
 </main>
+
 
 
 <script>
@@ -173,6 +203,7 @@ async function showCommunity() {
   document.getElementById("community").style.display = "block";
 
   await loadProfile();
+  await loadPosts();
 }
 
 async function loadProfile() {
@@ -352,7 +383,73 @@ document.getElementById("logoutButton").addEventListener("click", async () => {
   document.getElementById("community").style.display = "none";
   document.getElementById("authScreen").classList.remove("hidden");
 });
+async function loadPosts() {
+  const { data, error } = await db
+    .from("posts")
+    .select("*")
+    .order("created_at", { ascending: false });
 
+  const feed = document.getElementById("blogFeed");
+  feed.innerHTML = "<h3>LATEST POSTS</h3>";
+
+  if (error) {
+    feed.textContent = error.message;
+    return;
+  }
+
+  if (!data || data.length === 0) {
+    feed.innerHTML += "<p>No posts yet. Be the first to share! ♡</p>";
+    return;
+  }
+
+  data.forEach(post => {
+    const article = document.createElement("article");
+    const title = document.createElement("h3");
+    const content = document.createElement("p");
+
+    title.textContent = post.title || "Untitled";
+    content.textContent = post.content;
+
+    article.appendChild(title);
+    article.appendChild(content);
+    feed.appendChild(article);
+  });
+}
+
+document.getElementById("publishPostButton").addEventListener("click", async () => {
+  const title = document.getElementById("postTitle").value.trim();
+  const content = document.getElementById("postContent").value.trim();
+  const postMessage = document.getElementById("postMessage");
+
+  if (!content) {
+    postMessage.textContent = "Write something before publishing! ♡";
+    return;
+  }
+
+  const { data: { user }, error: userError } = await db.auth.getUser();
+
+  if (userError || !user) {
+    postMessage.textContent = "Please log in first.";
+    return;
+  }
+
+  const { error } = await db.from("posts").insert({
+    user_id: user.id,
+    title: title,
+    content: content
+  });
+
+  if (error) {
+    postMessage.textContent = error.message;
+    return;
+  }
+
+  document.getElementById("postTitle").value = "";
+  document.getElementById("postContent").value = "";
+  postMessage.textContent = "Your post has been published! ♡";
+
+  await loadPosts();
+});
 checkSession();
 </script>
 </html>
