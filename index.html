@@ -117,7 +117,7 @@
   cursor: pointer;
 }
 
-#saveProfileButton {
+#saveStudioButton {
   border-radius: 18px;
   padding: 15px;
   font-family: "Quicksand", sans-serif;
@@ -390,26 +390,8 @@ label {
   margin-bottom: 20px;
 }
 
-/* NEW: soft white cards so text is readable over any background photo */
-.glass,
-.finished-profile {
-  background: rgba(255, 255, 255, .9);
-  color: var(--ink);
-  border-radius: 18px;
-  padding: 20px;
-  margin-bottom: 18px;
-}
-
-.glass h2,
-.glass h3 {
-  margin-top: 4px;
-}
-
-.section-title {
-  font-family: "DM Serif Display", serif;
-  color: #8295b8;
-  letter-spacing: 1px;
-  margin: 0 0 4px;
+.profile-studio {
+  background: var(--pink);
 }
 
 .studio-grid {
@@ -484,7 +466,7 @@ label {
   overflow-wrap: anywhere;
 }
 
-/* likes, comments and profile stats */
+/* NEW: likes, comments and profile stats */
 
 .profile-stats,
 .stats-row {
@@ -678,10 +660,10 @@ footer {
     </button>
   </section>
 
-  <!-- Profile Studio button removed: it's now part of My Profile -->
   <nav class="community-nav">
     <button type="button" id="profileNav">My Profile ♡</button>
     <button type="button" id="blogNav">Community Blog</button>
+    <button type="button" id="studioNav">Profile Studio</button>
     <button type="button" id="friendsNav">My Friends 🐰</button>
   </nav>
 
@@ -723,189 +705,48 @@ footer {
 
   </section>
 
-  <!-- MY PROFILE (profile + studio, all in one place) -->
+  <!-- PROFILE (EDIT VIEW) -->
   <section class="panel" id="profileSection">
 
     <img id="profileBanner" class="banner" alt="Profile banner">
 
-    <div class="glass profile-top">
+    <div class="profile-decorations">
       <h3>My decorations 🎀</h3>
       <div id="savedProfileStickers"></div>
+    </div>
 
+    <div class="profile-top">
       <img id="avatarPreview" class="avatar"
         src="https://placehold.co/125x125?text=%E2%99%A1"
         alt="Profile picture">
 
       <h2 id="profileName">Loading profile...</h2>
       <p id="profileBio"></p>
-
-      <button type="button" class="primary full" id="viewMyProfileButton">
-        VIEW MY PROFILE ♡
-      </button>
     </div>
 
-    <!-- BASIC INFO -->
-    <div class="glass">
-      <h3 class="section-title">Edit your profile ♡</h3>
+    <button type="button" class="primary full" id="viewMyProfileButton">
+      VIEW MY PROFILE ♡
+    </button>
 
-      <label for="avatarUpload">Profile picture</label>
-      <input id="avatarUpload" type="file" accept="image/*">
+    <h3>Edit your profile</h3>
 
-      <label for="editDisplayName">Display name</label>
-      <input id="editDisplayName" maxlength="40">
+    <label for="avatarUpload">Profile picture</label>
+    <input id="avatarUpload" type="file" accept="image/*">
 
-      <label for="editUsername">Username</label>
-      <input id="editUsername" maxlength="25">
+    <label for="editDisplayName">Display name</label>
+    <input id="editDisplayName" maxlength="40">
 
-      <label for="editBio">About me</label>
-      <textarea id="editBio" maxlength="1000"></textarea>
-    </div>
+    <label for="editUsername">Username</label>
+    <input id="editUsername" maxlength="25">
 
-    <!-- LOOK & STYLE (this used to be the separate Profile Studio page) -->
-    <div class="glass">
-      <h3 class="section-title">Look &amp; style ✦</h3>
-      <p class="subtitle">Customize your UNKNOWN space.</p>
+    <label for="editBio">About me</label>
+    <textarea id="editBio" maxlength="1000"></textarea>
 
-      <div class="studio-grid">
+    <button class="primary full" id="saveProfileButton" type="button">
+      SAVE PROFILE ♡
+    </button>
 
-        <div class="studio-settings">
-          <h3>Appearance settings</h3>
-
-          <h3>Choose your aesthetic ♡</h3>
-
-          <div class="theme-options">
-            <button type="button" class="theme-choice"
-              data-bg="#EAF4FF" data-accent="#BFC7E8"
-              data-text="#34445D">❄️ Winter</button>
-
-            <button type="button" class="theme-choice"
-              data-bg="#FCEAF2" data-accent="#E9B9CE"
-              data-text="#704C60">🎀 Coquette</button>
-
-            <button type="button" class="theme-choice"
-              data-bg="#EDE5FF" data-accent="#C5B2F0"
-              data-text="#51436E">🦋 Dreamy</button>
-
-            <button type="button" class="theme-choice"
-              data-bg="#FFF0D9" data-accent="#E9C28C"
-              data-text="#72583D">☀️ Vintage</button>
-          </div>
-
-          <hr>
-
-          <h3>More profile layouts</h3>
-          <select id="extraLayoutStyle">
-            <option value="classic">Classic</option>
-            <option value="magazine">Magazine</option>
-            <option value="minimal">Minimal</option>
-            <option value="scrapbook">Scrapbook</option>
-            <option value="y2k">Y2K</option>
-            <option value="dreamy">Dreamy</option>
-          </select>
-
-          <hr>
-
-          <h3>Profile stickers ♡</h3>
-          <div id="stickerChoices">
-            <button type="button" class="sticker-choice">🪽</button>
-            <button type="button" class="sticker-choice">🐰</button>
-            <button type="button" class="sticker-choice">❄️</button>
-            <button type="button" class="sticker-choice">♡</button>
-            <button type="button" class="sticker-choice">⭐</button>
-            <button type="button" class="sticker-choice">🦴</button>
-            <button type="button" class="sticker-choice">🌸</button>
-            <button type="button" class="sticker-choice">🍀</button>
-            <button type="button" class="sticker-choice">🫩</button>
-            <button type="button" class="sticker-choice">☺️</button>
-            <button type="button" class="sticker-choice">🍪</button>
-            <button type="button" class="sticker-choice">😋</button>
-          </div>
-
-          <div id="stickerCanvas"
-            style="position:relative;min-height:130px;border:2px dashed #bfc7e8;border-radius:15px;padding:10px;margin:10px 0;">
-            Place your stickers here ♡
-          </div>
-
-          <button type="button" id="clearStickersButton">
-            Clear stickers
-          </button>
-
-          <hr>
-
-          <h3>Photo collage ♡</h3>
-          <label for="collageUpload">Choose multiple pictures</label>
-          <input type="file" id="collageUpload" accept="image/*" multiple>
-          <div id="collagePreview"
-            style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;">
-          </div>
-
-          <hr>
-
-          <h3>Custom cursor</h3>
-          <select id="cursorChoice">
-            <option value="default">Classic</option>
-            <option value="pointer">Cute pointer</option>
-            <option value="crosshair">Crosshair</option>
-            <option value="help">Star-style help cursor</option>
-          </select>
-
-          <label for="bgColor">Background color</label>
-          <input class="color-input" type="color"
-            id="bgColor" value="#fffaf1">
-
-          <label for="accentColor">Accent color</label>
-          <input class="color-input" type="color"
-            id="accentColor" value="#dcecff">
-
-          <label for="textColor">Text color</label>
-          <input class="color-input" type="color"
-            id="textColor" value="#514d4a">
-
-          <label for="fontFamily">Choose font</label>
-          <select id="fontFamily">
-            <option value="Quicksand">Quicksand ♡</option>
-            <option value="Comfortaa">Comfortaa</option>
-            <option value="Georgia">Georgia</option>
-            <option value="DM Serif Display">DM Serif</option>
-            <option value="Sacramento">Handwritten</option>
-            <option value="Arial">Arial</option>
-            <option value="Courier New">Typewriter</option>
-          </select>
-
-          <label for="layoutStyle">Profile layout</label>
-          <select id="layoutStyle">
-            <option value="classic">Classic</option>
-            <option value="magazine">Magazine</option>
-            <option value="minimal">Minimal</option>
-          </select>
-
-          <label for="backgroundUpload">Background image</label>
-          <input type="file" id="backgroundUpload" accept="image/*">
-
-          <label for="bannerUpload">Profile banner</label>
-          <input type="file" id="bannerUpload" accept="image/*">
-        </div>
-
-        <div class="studio-preview" id="profilePreview">
-          <h3>HERE NOW</h3>
-          <img id="previewBanner" alt="Banner preview">
-          <h2 id="previewName">YOUR PROFILE</h2>
-          <p>Welcome to my UNKNOWN space ✦</p>
-          <img id="previewBackground" alt="Background preview">
-          <p>Make this space yours.</p>
-        </div>
-
-      </div>
-    </div>
-
-    <!-- ONE SAVE BUTTON FOR EVERYTHING -->
-    <div class="glass">
-      <button class="primary full" id="saveProfileButton" type="button">
-        SAVE PROFILE ♡
-      </button>
-
-      <p id="profileMessage" class="status"></p>
-    </div>
+    <p id="profileMessage" class="status"></p>
   </section>
 
   <!-- FINISHED PROFILE -->
@@ -921,6 +762,7 @@ footer {
         <p id="finishedBio"></p>
       </div>
 
+      <!-- NEW: profile stats -->
       <div class="stats-row">
         <div class="stat-box">
           <strong id="statBlogs">0</strong>
@@ -951,6 +793,152 @@ footer {
       </button>
     </div>
 
+  </section>
+
+  <!-- PROFILE STUDIO -->
+
+  <section class="panel profile-studio hidden" id="studioSection">
+
+    <h2>PROFILE STUDIO ✦</h2>
+    <p class="subtitle">Customize your UNKNOWN space.</p>
+
+    <div class="studio-grid">
+
+      <div class="studio-settings">
+        <h3>Appearance settings</h3>
+
+        <!-- UNKNOWN PROFILE THEMES -->
+        <h3>Choose your aesthetic ♡</h3>
+
+        <div class="theme-options">
+          <button type="button" class="theme-choice"
+            data-bg="#EAF4FF" data-accent="#BFC7E8"
+            data-text="#34445D">❄️ Winter</button>
+
+          <button type="button" class="theme-choice"
+            data-bg="#FCEAF2" data-accent="#E9B9CE"
+            data-text="#704C60">🎀 Coquette</button>
+
+          <button type="button" class="theme-choice"
+            data-bg="#EDE5FF" data-accent="#C5B2F0"
+            data-text="#51436E">🦋 Dreamy</button>
+
+          <button type="button" class="theme-choice"
+            data-bg="#FFF0D9" data-accent="#E9C28C"
+            data-text="#72583D">☀️ Vintage</button>
+        </div>
+
+        <hr>
+
+        <h3>More profile layouts</h3>
+        <select id="extraLayoutStyle">
+          <option value="classic">Classic</option>
+          <option value="magazine">Magazine</option>
+          <option value="minimal">Minimal</option>
+          <option value="scrapbook">Scrapbook</option>
+          <option value="y2k">Y2K</option>
+          <option value="dreamy">Dreamy</option>
+        </select>
+
+        <hr>
+
+        <h3>Profile stickers ♡</h3>
+        <div id="stickerChoices">
+          <button type="button" class="sticker-choice">🪽</button>
+          <button type="button" class="sticker-choice">🐰</button>
+          <button type="button" class="sticker-choice">❄️</button>
+          <button type="button" class="sticker-choice">♡</button>
+          <button type="button" class="sticker-choice">⭐</button>
+          <button type="button" class="sticker-choice">🦴</button>
+          <button type="button" class="sticker-choice">🌸</button>
+          <button type="button" class="sticker-choice">🍀</button>
+          <button type="button" class="sticker-choice">🫩</button>
+          <button type="button" class="sticker-choice">☺️</button>
+          <button type="button" class="sticker-choice">🍪</button>
+          <button type="button" class="sticker-choice">😋</button>
+        </div>
+
+        <div id="stickerCanvas"
+          style="position:relative;min-height:130px;border:2px dashed #bfc7e8;border-radius:15px;padding:10px;margin:10px 0;">
+          Place your stickers here ♡
+        </div>
+
+        <button type="button" id="clearStickersButton">
+          Clear stickers
+        </button>
+
+        <hr>
+
+        <h3>Photo collage ♡</h3>
+        <label for="collageUpload">Choose multiple pictures</label>
+        <input type="file" id="collageUpload" accept="image/*" multiple>
+        <div id="collagePreview"
+          style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;">
+        </div>
+
+        <hr>
+
+        <h3>Custom cursor</h3>
+        <select id="cursorChoice">
+          <option value="default">Classic</option>
+          <option value="pointer">Cute pointer</option>
+          <option value="crosshair">Crosshair</option>
+          <option value="help">Star-style help cursor</option>
+        </select>
+
+        <label for="bgColor">Background color</label>
+        <input class="color-input" type="color"
+          id="bgColor" value="#fffaf1">
+
+        <label for="accentColor">Accent color</label>
+        <input class="color-input" type="color"
+          id="accentColor" value="#dcecff">
+
+        <label for="textColor">Text color</label>
+        <input class="color-input" type="color"
+          id="textColor" value="#514d4a">
+
+        <label for="fontFamily">Choose font</label>
+        <select id="fontFamily">
+          <option value="Quicksand">Quicksand ♡</option>
+          <option value="Comfortaa">Comfortaa</option>
+          <option value="Georgia">Georgia</option>
+          <option value="DM Serif Display">DM Serif</option>
+          <option value="Sacramento">Handwritten</option>
+          <option value="Arial">Arial</option>
+          <option value="Courier New">Typewriter</option>
+        </select>
+
+        <label for="layoutStyle">Profile layout</label>
+        <select id="layoutStyle">
+          <option value="classic">Classic</option>
+          <option value="magazine">Magazine</option>
+          <option value="minimal">Minimal</option>
+        </select>
+
+        <label for="backgroundUpload">Background image</label>
+        <input type="file" id="backgroundUpload" accept="image/*">
+
+        <label for="bannerUpload">Profile banner</label>
+        <input type="file" id="bannerUpload" accept="image/*">
+
+        <button class="primary full" id="saveStudioButton" type="button">
+          Save appearance ♡
+        </button>
+
+        <p id="studioMessage" class="status"></p>
+      </div>
+
+      <div class="studio-preview" id="profilePreview">
+        <h3>HERE NOW</h3>
+        <img id="previewBanner" alt="Banner preview">
+        <h2 id="previewName">YOUR PROFILE</h2>
+        <p>Welcome to my UNKNOWN space ✦</p>
+        <img id="previewBackground" alt="Background preview">
+        <p>Make this space yours.</p>
+      </div>
+
+    </div>
   </section>
 
   <!-- BLOG -->
@@ -1184,6 +1172,10 @@ function showSection(section) {
     "hidden", section !== "public"
   );
 
+  byId("studioSection").classList.toggle(
+    "hidden", section !== "studio"
+  );
+
   byId("blogSection").classList.toggle(
     "hidden", section !== "blog"
   );
@@ -1226,6 +1218,7 @@ byId("backToEditButton").addEventListener("click", () => {
 });
 
 byId("profileNav").addEventListener("click", () => showSection("profile"));
+byId("studioNav").addEventListener("click", () => showSection("studio"));
 byId("blogNav").addEventListener("click", () => showSection("blog"));
 byId("friendsNav").addEventListener("click", () => showSection("friends"));
 
@@ -1305,7 +1298,7 @@ async function ensureProfile(user) {
   return created;
 }
 
-/* Applies saved colors + font + background to the real profile pages */
+/* Applies saved colors + font to the real profile pages */
 function applyProfileTheme() {
   const p = currentProfile || {};
   const bg = p.background_color || "#fffaf1";
@@ -1319,11 +1312,12 @@ function applyProfileTheme() {
     el.style.color = text;
     el.style.borderColor = accent;
     el.style.fontFamily = '"' + font + '", sans-serif';
-    el.style.backgroundImage =
-      p.background_image_url
-        ? 'url("' + p.background_image_url + '")'
-        : "";
   });
+
+  byId("profileSection").style.backgroundImage =
+    p.background_image_url ? 'url("' + p.background_image_url + '")' : "";
+  byId("finishedProfileSection").style.backgroundImage =
+    p.background_image_url ? 'url("' + p.background_image_url + '")' : "";
 }
 
 async function loadProfile(user) {
@@ -1357,14 +1351,11 @@ async function loadProfile(user) {
   applyProfileTheme();
 }
 
-/* ONE SAVE BUTTON: saves profile info + look & style together */
 byId("saveProfileButton").addEventListener("click", async () => {
   const button = byId("saveProfileButton");
   button.disabled = true;
 
   try {
-    showMessage("profileMessage", "Saving...");
-
     const { data: { user }, error: authError } =
       await db.auth.getUser();
 
@@ -1381,24 +1372,12 @@ byId("saveProfileButton").addEventListener("click", async () => {
     }
 
     const avatarFile = byId("avatarUpload").files[0];
-    const bannerFile = byId("bannerUpload").files[0];
-    const backgroundFile = byId("backgroundUpload").files[0];
 
     let avatarUrl = currentProfile?.avatar_url || null;
-    let bannerUrl = currentProfile?.banner_url || null;
-    let backgroundUrl = currentProfile?.background_image_url || null;
 
     if (avatarFile) {
-      avatarUrl = await uploadImage(avatarFile, user.id, "avatar");
-    }
-
-    if (bannerFile) {
-      bannerUrl = await uploadImage(bannerFile, user.id, "banner");
-    }
-
-    if (backgroundFile) {
-      backgroundUrl = await uploadImage(
-        backgroundFile, user.id, "background"
+      avatarUrl = await uploadImage(
+        avatarFile, user.id, "avatar"
       );
     }
 
@@ -1407,14 +1386,7 @@ byId("saveProfileButton").addEventListener("click", async () => {
       username,
       display_name: byId("editDisplayName").value.trim(),
       bio: byId("editBio").value.trim(),
-      avatar_url: avatarUrl,
-      background_color: byId("bgColor").value,
-      accent_color: byId("accentColor").value,
-      text_color: byId("textColor").value,
-      font_family: byId("fontFamily").value,
-      layout_style: byId("layoutStyle").value,
-      banner_url: bannerUrl,
-      background_image_url: backgroundUrl
+      avatar_url: avatarUrl
     };
 
     const { data, error } = await db
@@ -1437,16 +1409,7 @@ byId("saveProfileButton").addEventListener("click", async () => {
 
     if (avatarUrl) byId("avatarPreview").src = avatarUrl;
 
-    if (bannerUrl) {
-      byId("profileBanner").src = bannerUrl;
-      byId("profileBanner").style.display = "block";
-    }
-
     byId("avatarUpload").value = "";
-    byId("bannerUpload").value = "";
-    byId("backgroundUpload").value = "";
-
-    applyProfileTheme();
 
     showMessage("profileMessage", "Your profile has been saved! ♡");
 
@@ -1556,7 +1519,7 @@ async function loadMyProfileStats() {
 }
 
 /* ==================================
-   LOOK & STYLE (formerly Profile Studio)
+   PROFILE STUDIO
 ================================== */
 
 const preview = byId("profilePreview");
@@ -1605,12 +1568,6 @@ function updatePreview() {
   byId(id).addEventListener("change", updatePreview);
 });
 
-// live preview of the name while typing
-byId("editDisplayName").addEventListener("input", () => {
-  byId("previewName").textContent =
-    byId("editDisplayName").value.trim() || "YOUR PROFILE";
-});
-
 // UNKNOWN THEME BUTTONS ♡
 document.querySelectorAll(".theme-choice").forEach(button => {
   button.addEventListener("click", () => {
@@ -1620,10 +1577,8 @@ document.querySelectorAll(".theme-choice").forEach(button => {
 
     updatePreview();
 
-    showMessage(
-      "profileMessage",
-      "Your new theme is ready! Press SAVE PROFILE ♡"
-    );
+    byId("studioMessage").textContent =
+      "Your new theme is ready! Save your appearance ♡";
   });
 });
 
@@ -1659,13 +1614,13 @@ function previewUpload(inputId, imageId) {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      showMessage("profileMessage", "Please select an image.", true);
+      showMessage("studioMessage", "Please select an image.", true);
       event.target.value = "";
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      showMessage("profileMessage", "Images must be under 5 MB.", true);
+      showMessage("studioMessage", "Images must be under 5 MB.", true);
       event.target.value = "";
       return;
     }
@@ -1683,6 +1638,79 @@ function previewUpload(inputId, imageId) {
 
 previewUpload("bannerUpload", "previewBanner");
 previewUpload("backgroundUpload", "previewBackground");
+
+byId("saveStudioButton").addEventListener("click", async () => {
+  const button = byId("saveStudioButton");
+  button.disabled = true;
+
+  try {
+    const { data: { user }, error: authError } =
+      await db.auth.getUser();
+
+    if (authError || !user) {
+      throw new Error("Please log in first.");
+    }
+
+    const bannerFile = byId("bannerUpload").files[0];
+    const backgroundFile = byId("backgroundUpload").files[0];
+
+    let bannerUrl = currentProfile?.banner_url || null;
+    let backgroundUrl =
+      currentProfile?.background_image_url || null;
+
+    if (bannerFile) {
+      bannerUrl = await uploadImage(
+        bannerFile, user.id, "banner"
+      );
+    }
+
+    if (backgroundFile) {
+      backgroundUrl = await uploadImage(
+        backgroundFile, user.id, "background"
+      );
+    }
+
+    const settings = {
+      id: user.id,
+      username: currentProfile.username,
+      display_name: currentProfile.display_name,
+      bio: currentProfile.bio || "",
+      background_color: byId("bgColor").value,
+      accent_color: byId("accentColor").value,
+      text_color: byId("textColor").value,
+      font_family: byId("fontFamily").value,
+      layout_style: byId("layoutStyle").value,
+      banner_url: bannerUrl,
+      background_image_url: backgroundUrl
+    };
+
+    const { error } = await db
+      .from("profiles")
+      .upsert(settings, { onConflict: "id" });
+
+    if (error) throw error;
+
+    currentProfile = { ...currentProfile, ...settings };
+
+    byId("bannerUpload").value = "";
+    byId("backgroundUpload").value = "";
+
+    if (bannerUrl) {
+      byId("profileBanner").src = bannerUrl;
+      byId("profileBanner").style.display = "block";
+    }
+
+    applyProfileTheme();
+
+    showMessage("studioMessage", "Your appearance has been saved! ♡");
+
+  } catch (error) {
+    showMessage("studioMessage", error.message, true);
+
+  } finally {
+    button.disabled = false;
+  }
+});
 
 /* ==================================
    BLOG IMAGE PREVIEW
@@ -1779,7 +1807,7 @@ byId("publishPostButton").addEventListener("click", async () => {
   }
 });
 
-/* likes + comments */
+/* NEW: likes + comments */
 
 const openComments = new Set();
 
@@ -1956,6 +1984,7 @@ async function loadPosts() {
 
     article.appendChild(date);
 
+    /* Like + comment buttons */
     const likes = likesByPost.get(key) || [];
     const comments = commentsByPost.get(key) || [];
     const liked = !!currentProfile &&
@@ -1980,6 +2009,7 @@ async function loadPosts() {
     actions.append(likeButton, commentButton);
     article.appendChild(actions);
 
+    /* Comment section */
     const commentBox = document.createElement("div");
     commentBox.className = "comment-box";
 
