@@ -4207,6 +4207,377 @@ try {
 } catch (err) {
   console.error("Sticker packs add-on failed:", err);
 }
+  /* ===== ADD-ON: home feed (For You + Following) ===== */
+try {
+  const homeCss = document.createElement("style");
+  homeCss.textContent = `
+.home-tabs { display: flex; gap: 8px; margin: 16px 0 10px; }
+.home-tabs button { flex: 1; border: 0; border-radius: 14px; padding: 12px; background: var(--blue); color: var(--ink); font-weight: 700; }
+.home-tabs button.active { background: var(--pink); }
+.home-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.home-actions .small-btn { margin: 0; }
+.home-head { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+.home-avatar { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; background: var(--blue); border: 2px solid var(--pink); cursor: pointer; flex: none; }
+.home-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px; background: var(--pink); font-size: 11px; color: var(--ink); }
+.home-empty { text-align: center; padding: 30px 10px; color: var(--muted); line-height: 1.7; }
+`;
+  document.head.appendChild(homeCss);
+
+  /* nav button */
+  const homeBtn = document.createElement("button");
+  homeBtn.type = "button";
+  homeBtn.id = "homeNav";
+  homeBtn.textContent = "Home 🏠";
+  byId("profileNav").before(homeBtn);
+  homeBtn.addEventListener("click", () => showSection("home"));
+
+  /* home section */
+  const home = document.createElement("section");
+  home.className = "panel hidden";
+  home.id = "homeSection";
+  home.innerHTML = `
+    <h2>HOME ♡</h2>
+    <p class="subtitle">Your feed. See what everyone is sharing.</p>
+    <div class="home-tabs">
+      <button type="button" class="active" data-tab="foryou">✨ For You</button>
+      <button type="button" data-tab="following">♡ Following</button>
+    </div>
+    <div class="home-actions">
+      <button type="button" class="small-btn" id="homeWrite">✏️ Write a post</button>
+      <button type="button" class="small-btn" id="homeRefresh">↻ Refresh</button>
+    </div>
+    <p id="homeMessage" class="status"></p>
+    <div id="homeFeed"></div>`;
+  byId("profileSection").before(home);
+  SECTIONS.home = "homeSection";
+
+  let homeTab = "foryou";
+  let homeToken = 0;
+
+  const timeAgo = iso => {
+    const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    if (s < 60) return "just now";
+    if (s < 3600) return Math.floor(s / 60) + "m ago";
+    if (s < 86400) return Math.floor(s / 3600) + "h ago";
+    if (s < 604800) return Math.floor(s / 86400) + "d ago";
+    return new Date(iso).toLocaleDateString();
+  };
+
+  const emptyNote = (box, lines) => {
+    box.replaceChildren();
+    const d = document.createElement("div");
+    d.className = "home-empty";
+    lines.forEach((t, i) => {
+      if (i) d.appendChild(document.createElement("br"));
+      d.append(t);
+    });
+    box.appendChild(d);
+  };
+
+  function homePostCard(post, likes, comments, followed) {
+    const me = currentProfile.id;
+    const author = profileCache.get(post.user_id);
+
+    const card = document.createElement("article");
+    card.className = "post-card";
+
+    /* header */
+    const head = document.createElement("div");
+    head.className = "home-head";
+
+    const av = document.createElement("img");
+    av.className = "home-avatar";
+    av.src = safeUrl(author?.avatar_url) || PLACEHOLDER_AVATAR;
+    av.alt = "";
+    av.addEventListener("click", () => openProfile(post.user_id));
+
+    const who = document.createElement("div");
+    const nameLine = document.createElement("div");
+    nameLine.appendChild(profileLink(post.user_id, nameOfProfile(author)));
+    if (followed.has(post.user_id)) {
+      const tag = document.createElement("span");
+      tag.className = "home-tag";
+      tag.textContent = "following";
+      nameLine.appendChild(tag);
+    }
+    const when = document.createElement("div");
+    when.className = "post-meta";
+    when.textContent = post.created_at ? timeAgo(post.created_at) : "";
+    who.append(nameLine, when);
+    head.append(av, who);
+    card.appendChild(head);
+
+    /* title + body */
+    const title = document.createElement("h3");
+    title.textContent = post.title || "Untitled post";
+    card.appendChild(title);
+
+    const full = post.content || "";
+    const body = document.createElement("p");
+    body.className = "post-body";
+    card.appendChild(body);
+
+    if (full.length > 400) {
+      const short = full.slice(0, 400) + "…";
+      body.textContent = short;
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "link-btn";
+      more.textContent = "Read more";
+      let open = false;
+      more.addEventListener("click", () => {
+        open = !open;
+        body.textContent = open ? full : short;
+        more.textContent = open ? "Show less" : "Read more";
+      });
+      card.appendChild(more);
+    } else {
+      body.textContent = full;
+    }
+
+    if (safeUrl(post.image_url)) {
+      const img = document.createElement("img");
+      img.src = post.image_url;
+      img.alt = "Post picture";
+      img.loading = "lazy";
+      card.appendChild(img);
+    }
+
+    /* actions */
+    let liked = likes.some(l => l.user_id === me);
+    let likeCount = likes.length;
+    let commentCount = comments.length;
+
+    const actions = document.createElement("div");
+    actions.className = "post-actions";
+
+    const likeBtn = document.createElement("button");
+    likeBtn.type = "button";
+    const paintLike = () => {
+      likeBtn.className = liked ? "liked" : "";
+      likeBtn.textContent = (liked ? "♥ " : "♡ ") + likeCount;
+    };
+    paintLike();
+
+    likeBtn.addEventListener("click", async () => {
+      likeBtn.disabled = true;
+      try {
+        if (liked) {
+          const { error } = await db.from("post_likes").delete()
+            .eq("post_id", String(post.id)).eq("user_id", me);
+          if (error) throw error;
+        } else {
+          const { error } = await db.from("post_likes")
+            .insert({ post_id: String(post.id), user_id: me });
+          if (error) throw error;
+        }
+        liked = !liked;
+        likeCount += liked ? 1 : -1;
+        paintLike();
+      } catch (err) {
+        showMessage("homeMessage", err.message, true);
+      } finally {
+        likeBtn.disabled = false;
+      }
+    });
+
+    const commentBtn = document.createElement("button");
+    commentBtn.type = "button";
+    const paintComments = () => { commentBtn.textContent = "💬 " + commentCount; };
+    paintComments();
+
+    actions.append(likeBtn, commentBtn);
+    card.appendChild(actions);
+
+    /* comments */
+    const box = document.createElement("div");
+    box.className = "comment-box hidden";
+
+    const addLine = (userId, text) => {
+      const line = document.createElement("div");
+      line.className = "comment";
+      const strong = document.createElement("strong");
+      strong.appendChild(profileLink(userId, nameOfProfile(profileCache.get(userId))));
+      const span = document.createElement("span");
+      span.textContent = ": " + text;
+      line.append(strong, span);
+      return line;
+    };
+
+    const list = document.createElement("div");
+    comments.forEach(c => list.appendChild(addLine(c.user_id, c.content)));
+    box.appendChild(list);
+
+    const form = document.createElement("div");
+    form.className = "comment-form";
+    const input = document.createElement("input");
+    input.maxLength = 500;
+    input.placeholder = "Write a comment...";
+    input.autocomplete = "off";
+    const send = document.createElement("button");
+    send.type = "button";
+    send.textContent = "Send ♡";
+
+    const sendComment = async () => {
+      const text = input.value.trim();
+      if (!text) return;
+      send.disabled = true;
+      try {
+        const { error } = await db.from("post_comments")
+          .insert({ post_id: String(post.id), user_id: me, content: text });
+        if (error) throw error;
+        list.appendChild(addLine(me, text));
+        commentCount += 1;
+        paintComments();
+        input.value = "";
+        showMessage("homeMessage", "");
+      } catch (err) {
+        showMessage("homeMessage", err.message, true);
+      } finally {
+        send.disabled = false;
+      }
+    };
+
+    send.addEventListener("click", sendComment);
+    input.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); sendComment(); }
+    });
+
+    form.append(input, send);
+    box.appendChild(form);
+    card.appendChild(box);
+
+    commentBtn.addEventListener("click", () => box.classList.toggle("hidden"));
+
+    return card;
+  }
+
+  async function loadHome() {
+    if (!currentProfile) return;
+    const feed = byId("homeFeed");
+    const token = ++homeToken;
+    const me = currentProfile.id;
+
+    showMessage("homeMessage", "");
+    feed.textContent = "Loading your feed...";
+
+    try {
+      const fr = await db.from("follows").select("following_id").eq("follower_id", me);
+      if (fr.error) throw fr.error;
+      const followed = new Set((fr.data || []).map(r => r.following_id));
+
+      let posts = [];
+
+      if (homeTab === "following") {
+        if (!followed.size) {
+          if (token !== homeToken) return;
+          emptyNote(feed, [
+            "You're not following anyone yet ♡",
+            "Visit Members, open a profile and tap Follow. Their posts will show up here."
+          ]);
+          return;
+        }
+        const { data, error } = await db.from("posts").select("*")
+          .in("user_id", [...followed])
+          .order("created_at", { ascending: false })
+          .limit(50);
+        if (error) throw error;
+        posts = data || [];
+      } else {
+        const { data, error } = await db.from("posts").select("*")
+          .order("created_at", { ascending: false })
+          .limit(60);
+        if (error) throw error;
+        posts = data || [];
+      }
+
+      if (token !== homeToken) return;
+
+      if (!posts.length) {
+        emptyNote(feed, homeTab === "following"
+          ? ["The people you follow haven't posted yet ♡"]
+          : ["No posts yet. Be the first to share something ♡"]);
+        return;
+      }
+
+      const ids = posts.map(p => String(p.id));
+      const [lr, cr] = await Promise.all([
+        db.from("post_likes").select("post_id, user_id").in("post_id", ids),
+        db.from("post_comments").select("*").in("post_id", ids).order("created_at", { ascending: true })
+      ]);
+
+      const likesBy = new Map(), commentsBy = new Map();
+      (lr.data || []).forEach(l => {
+        if (!likesBy.has(l.post_id)) likesBy.set(l.post_id, []);
+        likesBy.get(l.post_id).push(l);
+      });
+      (cr.data || []).forEach(c => {
+        if (!commentsBy.has(c.post_id)) commentsBy.set(c.post_id, []);
+        commentsBy.get(c.post_id).push(c);
+      });
+
+      await ensureProfiles([...posts.map(p => p.user_id), ...(cr.data || []).map(c => c.user_id)]);
+      if (token !== homeToken) return;
+
+      /* For You: a mix of fresh + popular, with people you follow boosted */
+      if (homeTab === "foryou") {
+        const now = Date.now();
+        const score = p => {
+          const key = String(p.id);
+          const hrs = Math.max(0, (now - new Date(p.created_at).getTime()) / 36e5);
+          const eng = (likesBy.get(key) || []).length * 2 + (commentsBy.get(key) || []).length * 3 + 1;
+          let s = eng / Math.pow(hrs + 2, 1.2);
+          if (followed.has(p.user_id)) s *= 2;
+          return s;
+        };
+        posts.sort((a, b) => score(b) - score(a));
+      }
+
+      feed.replaceChildren();
+      posts.forEach(p => {
+        const key = String(p.id);
+        feed.appendChild(homePostCard(p, likesBy.get(key) || [], commentsBy.get(key) || [], followed));
+      });
+    } catch (err) {
+      if (token === homeToken) feed.textContent = err.message;
+    }
+  }
+
+  home.querySelectorAll(".home-tabs button").forEach(b => {
+    b.addEventListener("click", () => {
+      homeTab = b.dataset.tab;
+      home.querySelectorAll(".home-tabs button").forEach(x => x.classList.toggle("active", x === b));
+      loadHome();
+    });
+  });
+
+  byId("homeRefresh").addEventListener("click", loadHome);
+  byId("homeWrite").addEventListener("click", () => showSection("blog"));
+
+  /* load the feed whenever Home is opened */
+  const baseShowSection = showSection;
+  showSection = function (section) {
+    baseShowSection(section);
+    if (section === "home") loadHome();
+  };
+
+  /* land on Home after logging in (friend links still go to Friends) */
+  const baseShowCommunity = showCommunity;
+  showCommunity = async function (user) {
+    await baseShowCommunity(user);
+    if (!currentProfile) return;
+    if (new URLSearchParams(window.location.search).get("friend")) return;
+    showSection("home");
+  };
+
+  /* clear the feed on log out */
+  byId("logoutButton").addEventListener("click", () => {
+    homeToken++;
+    byId("homeFeed").replaceChildren();
+  });
+} catch (err) {
+  console.error("Home feed add-on failed:", err);
+}
 /* START WEBSITE */
 checkSession();
 </script>
