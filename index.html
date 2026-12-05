@@ -2827,6 +2827,55 @@ try {
 } catch (err) {
   console.error("Corner stats add-on failed:", err);
 }
+  /* ===== ADD-ON: stats in a small corner box (all layouts) ===== */
+try {
+  const allStyle = document.createElement("style");
+  allStyle.textContent = `
+#viewProfileSection .view-top { position: relative !important; }
+
+#viewProfileSection .stats-row {
+  position: absolute !important;
+  top: 14px !important;
+  right: 14px !important;
+  z-index: 3;
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 4px 2px !important;
+  width: 200px !important;
+  margin: 0 !important;
+  padding: 8px 6px !important;
+  background: var(--card, rgba(255,255,255,.9)) !important;
+  border: 2px solid var(--accent, #dcecff) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 3px 10px rgba(0,0,0,.12) !important;
+}
+#viewProfileSection .stat-box {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 2px 0 !important;
+  min-width: 0 !important;
+  line-height: 1.15;
+  display: block !important;
+}
+#viewProfileSection .stat-box strong { font-size: 14px !important; display: block !important; }
+#viewProfileSection .stat-box span { font-size: 9.5px !important; opacity: .85; }
+
+#viewProfileSection .follow-line { display: none !important; }
+
+@media (max-width: 700px) {
+  #viewProfileSection .stats-row {
+    position: static !important;
+    width: auto !important;
+    margin: 10px 18px 0 !important;
+  }
+}
+`;
+  document.head.appendChild(allStyle);
+} catch (err) {
+  console.error("Stats corner box add-on failed:", err);
+}
 /* START WEBSITE */
 checkSession();
 </script>
