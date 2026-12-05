@@ -4784,6 +4784,20 @@ try {
 } catch (err) {
   console.error("Home posting add-on failed:", err);
 }
+  /* ===== ADD-ON: camera buttons for posting ===== */
+try {
+  const photoInput = byId("homePhotoInput");
+  const videoInput = byId("homeVideoInput");
+  if (!photoInput || !videoInput) throw new Error("Paste the Home posting block first.");
+
+  photoInput.setAttribute("capture", "environment");
+  videoInput.setAttribute("capture", "environment");
+
+  byId("homePhotoBtn").textContent = "📸 Take photo";
+  byId("homeVideoBtn").textContent = "🎥 Record video";
+} catch (err) {
+  console.error("Camera buttons add-on failed:", err);
+}
 /* START WEBSITE */
 checkSession();
 </script>
