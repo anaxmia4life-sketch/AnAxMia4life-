@@ -1,45 +1,138 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>UNKNOWN</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UNKNOWN ♡</title>
 <style>
-body {
-  background: #09070b;
-  color: white;
-  font-family: Arial;
-  text-align: center;
-  padding: 40px 15px;
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#f6f1e7;
+ color:#58634e;
+ font-family:Georgia,serif;
 }
-h1 {
-  color: #ff91d1;
-  font-size: 65px;
-  letter-spacing: 10px;
+header{
+ background:#e5eadc;
+ padding:22px;
+ text-align:center;
+ border-bottom:1px solid #c5cfb9;
 }
-.box {
-  background: #211525;
-  border: 1px solid #ff91d1;
-  border-radius: 15px;
-  padding: 30px;
-  max-width: 500px;
-  margin: 30px auto;
+.logo{font-size:38px;letter-spacing:5px;color:#75876b}
+header p{font-style:italic}
+nav{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:15px}
+button{
+ background:#dce5d2;color:#58634e;
+ border:1px solid #bdcbb3;padding:11px 18px;
+ border-radius:20px;cursor:pointer;font-family:Georgia;
 }
-button {
-  background: #ff91d1;
-  border: none;
-  padding: 13px 25px;
-  border-radius: 8px;
-  cursor: pointer;
+button:hover{background:#efd9d8}
+main{max-width:850px;margin:25px auto;padding:15px}
+.hero{
+ background:#fffdf7;text-align:center;padding:65px 20px;
+ border:1px solid #ded5c4;border-radius:14px;
 }
+.hero h1{font-size:clamp(35px,8vw,60px);color:#89977a}
+.hero p{font-style:italic;line-height:1.8}
+.panel{
+ background:#fffdf7;padding:25px;margin-top:20px;
+ border:1px solid #ded5c4;border-radius:12px;
+}
+h2{color:#849477}
+input,textarea{
+ width:100%;padding:12px;margin:8px 0;
+ border:1px solid #c8d0bd;border-radius:8px;
+ background:#faf8f0;font-family:Georgia;
+}
+.hidden{display:none}
+footer{text-align:center;padding:30px;color:#89977a}
 </style>
 </head>
 <body>
-<h1>UNKNOWN</h1>
-<p>YOUR WORLD. YOUR IDENTITY.</p>
-<div class="box">
-<h2>WELCOME TO UNKNOWN ♡</h2>
-<p>Meet people. Make friends. Create your own world.</p>
-<button onclick="alert('Welcome to UNKNOWN!')">ENTER UNKNOWN</button>
-</div>
+<header>
+ <div class="logo">♡ UNKNOWN ♡</div>
+ <p>a little corner of the internet</p>
+</header>
+<nav>
+ <button onclick="show('home')">Home</button>
+ <button onclick="show('profile')">My Profile</button>
+ <button onclick="show('diary')">Diary</button>
+ <button onclick="show('messages')">Messages</button>
+ <button onclick="show('join')">Join us</button>
+</nav>
+<main>
+<section id="home">
+ <div class="hero">
+  <h1>Welcome to UNKNOWN</h1>
+  <p>Find your people, create your space,<br>
+  and let your little world bloom.</p>
+  <p>🌷 🍓 🌿 🕊️</p>
+  <button onclick="show('join')">Enter our little world</button>
+ </div>
+ <div class="panel">
+  <h2>✿ A place to call your own</h2>
+  <p>Make friends, decorate your profile,
+  share your thoughts and discover lovely people.</p>
+ </div>
+</section>
+
+<section id="join" class="panel hidden">
+ <h2>Join UNKNOWN 🌷</h2>
+ <input id="username" placeholder="Choose a username">
+ <button onclick="join()">Create a demo profile</button>
+ <p id="joinMessage"></p>
+</section>
+
+<section id="profile" class="panel hidden">
+ <h2>My little profile</h2>
+ <h3 id="profileName">Welcome, friend ♡</h3>
+ <textarea id="bio" placeholder="Tell us a little about yourself..."></textarea>
+ <button onclick="saveBio()">Save bio</button>
+ <p id="bioMessage"></p>
+</section>
+
+<section id="diary" class="panel hidden">
+ <h2>My Diary 📖</h2>
+ <textarea id="diaryText" placeholder="Write a little something..."></textarea>
+ <button onclick="saveDiary()">Save entry</button>
+ <div id="diaryEntries"></div>
+</section>
+
+<section id="messages" class="panel hidden">
+ <h2>Letters & Messages 💌</h2>
+ <p>Our little message space is coming soon!</p>
+</section>
+</main>
+<footer>♡ UNKNOWN · let your little world bloom ♡</footer>
+<script>
+function show(id){
+ document.querySelectorAll('main section')
+ .forEach(s=>s.classList.add('hidden'));
+ document.getElementById(id).classList.remove('hidden');
+}
+function join(){
+ let name=document.getElementById('username').value.trim();
+ if(!name)return;
+ localStorage.setItem('unknownName',name);
+ document.getElementById('profileName').textContent='♡ '+name;
+ document.getElementById('joinMessage').textContent='Welcome to UNKNOWN, '+name+'!';
+ show('profile');
+}
+function saveBio(){
+ localStorage.setItem('unknownBio',document.getElementById('bio').value);
+ document.getElementById('bioMessage').textContent='Saved ♡';
+}
+function saveDiary(){
+ let value=document.getElementById('diaryText').value.trim();
+ if(!value)return;
+ let p=document.createElement('p');
+ p.textContent='✿ '+value;
+ document.getElementById('diaryEntries').appendChild(p);
+ document.getElementById('diaryText').value='';
+}
+let savedName=localStorage.getItem('unknownName');
+if(savedName)document.getElementById('profileName').textContent='♡ '+savedName;
+</script>
 </body>
 </html>
