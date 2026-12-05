@@ -8,16 +8,56 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<style>
-:root {
-  --blue: #dcecff;
-  --pink: #f8e2e9;
-  --cream: #fffaf1;
-  --yellow: #fff0bf;
-  --ink: #514d4a;
-  --muted: #968e88;
-  --white: #ffffff;
+/* UNKNOWN WINTER WONDERLAND DECORATIONS ❄️ */
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background:
+    radial-gradient(circle, #a9c9e9 2px, transparent 3px)
+      left top / 18px 18px repeat-y,
+    radial-gradient(circle, #c8ced8 2px, transparent 3px)
+      right top / 18px 18px repeat-y,
+    radial-gradient(circle, #c8ced8 2px, transparent 3px)
+      left top / 18px 18px repeat-x,
+    radial-gradient(circle, #a9c9e9 2px, transparent 3px)
+      left bottom / 18px 18px repeat-x;
 }
+
+body::after {
+  content: "❄️  🐰  ❄️";
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  font-size: 27px;
+  letter-spacing: 2px;
+  pointer-events: none;
+  z-index: 9999;
+  filter: drop-shadow(0 2px 3px #b8c8df);
+}
+
+@media (max-width: 600px) {
+  body::after {
+    font-size: 21px;
+  }
+}
+
+<style>
+
+:root {
+  --blue: #DCEBFA;
+  --pink: #F5E5EF;
+  --cream: #FAFCFF;
+  --yellow: #E8E4F5;
+  --ink: #34445D;
+  --muted: #8996AA;
+  --silver: #C8CED8;
+  --purple: #BFC7E8;
+}
+
 
 * { box-sizing: border-box; }
 
@@ -156,7 +196,7 @@ label {
 }
 
 .secondary {
-  background: var(--pink);
+  background: var(--cream);
 }
 
 .discord {
