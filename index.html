@@ -4798,6 +4798,31 @@ try {
 } catch (err) {
   console.error("Camera buttons add-on failed:", err);
 }
+  /* ===== FIX: home feed avatar + header layout ===== */
+try {
+  const fix = document.createElement("style");
+  fix.textContent = `
+html body .post-card .home-head { display: flex !important; align-items: center; gap: 10px; margin-bottom: 8px; }
+html body .post-card img.home-avatar {
+  display: block !important;
+  width: 42px !important;
+  height: 42px !important;
+  min-width: 42px;
+  max-width: 42px !important;
+  max-height: 42px !important;
+  margin: 0 !important;
+  flex: none;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  border: 2px solid var(--pink);
+}
+html body .post-card .home-head > div { min-width: 0; text-align: left; }
+html body .post-card .home-head .post-meta { margin: 2px 0 0; white-space: nowrap; }
+`;
+  document.head.appendChild(fix);
+} catch (err) {
+  console.error("Home avatar fix failed:", err);
+}
 /* START WEBSITE */
 checkSession();
 </script>
