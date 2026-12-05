@@ -5,9 +5,146 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>UNKNOWN ♡</title>
+ 
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&family=DM+Serif+Display&family=Quicksand:wght@400;500;600;700&family=Sacramento&display=swap" rel="stylesheet">
+ 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
+
+/* UNKNOWN CUTE PROFILE STUDIO 🎀 */
+
+.studio-settings,
+.studio-preview {
+  background: #fafdff;
+  border: 2px solid #dce7f5;
+  border-radius: 22px;
+  padding: 22px;
+  box-shadow: 0 6px 18px rgba(150,170,205,.12);
+}
+
+.studio-settings h3,
+.studio-preview h3 {
+  font-family: "DM Serif Display", serif;
+  color: #8295b8;
+  letter-spacing: 1px;
+}
+
+.studio-settings label {
+  display: block;
+  margin: 15px 0 7px;
+  color: #687b9c;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+}
+
+.studio-settings select,
+.studio-settings input:not([type="file"]):not([type="color"]) {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d7e1f0;
+  border-radius: 13px;
+  background: #fff;
+  font-family: "Quicksand", sans-serif;
+}
+
+.theme-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.theme-choice,
+.sticker-choice {
+  border: 1px solid #d7e1f0;
+  border-radius: 15px;
+  padding: 11px 14px;
+  background: #f0f6ff;
+  color: #607493;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .2s ease;
+}
+
+.theme-choice:hover,
+.sticker-choice:hover {
+  transform: translateY(-3px);
+  background: #fceaf2;
+  border-color: #e9b9ce;
+}
+
+.sticker-choice {
+  font-size: 24px;
+  min-width: 50px;
+}
+
+#stickerChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+#stickerCanvas {
+  background:
+    radial-gradient(#dce7f5 1px, transparent 1px);
+  background-size: 15px 15px;
+  background-color: #fff;
+  border-radius: 18px;
+}
+
+#collagePreview img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 15px;
+  border: 3px solid white;
+  box-shadow: 0 3px 10px #dce7f5;
+}
+
+#backgroundUpload,
+#bannerUpload,
+#collageUpload {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  border: 2px dashed #c6d5ea;
+  border-radius: 16px;
+  background: #f3f8ff;
+  color: #687b9c;
+  font-family: "Quicksand", sans-serif;
+  cursor: pointer;
+}
+
+#saveStudioButton {
+  border-radius: 18px;
+  padding: 15px;
+  font-family: "Quicksand", sans-serif;
+  font-weight: 700;
+  letter-spacing: .5px;
+}
+
+#profilePreview {
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 8px 25px rgba(150,170,205,.16);
+}
+
+.studio-settings hr {
+  border: 0;
+  border-top: 1px dashed #cbd8eb;
+  margin: 22px 0;
+}
+
+body {
+  font-family: "Quicksand", sans-serif;
+}
+
+h1, h2 {
+  font-family: "DM Serif Display", serif;
+}
 
 <style>
 /* UNKNOWN WINTER WONDERLAND DECORATIONS ❄️ */
@@ -30,7 +167,7 @@ body::before {
 }
 
 body::after {
-  content: "❄️  🐰  ❄️";
+  content: "🦴  ⭐️  🪽";
   position: fixed;
   right: 12px;
   bottom: 12px;
@@ -576,11 +713,13 @@ footer {
 
         <label for="fontFamily">Choose font</label>
         <select id="fontFamily">
-          <option>Georgia</option>
-          <option>Arial</option>
-          <option>Verdana</option>
-          <option>Courier New</option>
-          <option>Times New Roman</option>
+          <option value="Quicksand">Quicksand ♡</option>
+<option value="Comfortaa">Comfortaa</option>
+<option value="Georgia">Georgia</option>
+<option value="DM Serif Display">DM Serif</option>
+<option value="Sacramento">Handwritten</option>
+<option value="Arial">Arial</option>
+<option value="Courier New">Typewriter</option>
         </select>
 
         <label for="layoutStyle">Profile layout</label>
