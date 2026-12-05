@@ -4578,6 +4578,212 @@ try {
 } catch (err) {
   console.error("Home feed add-on failed:", err);
 }
+  /* ===== ADD-ON: post photos + videos from Home ===== */
+try {
+  const home = byId("homeSection");
+  if (!home) throw new Error("Home section not found. Paste the Home feed block first.");
+
+  const css = document.createElement("style");
+  css.textContent = `
+.composer { margin: 12px 0 16px; }
+.composer input, .composer textarea { margin: 6px 0; }
+.composer textarea { min-height: 70px; }
+.composer-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.composer-bar .small-btn { margin: 0; }
+.composer-bar .primary { margin-left: auto; padding: 10px 22px; border-radius: 20px; font-weight: 700; }
+.composer-preview { position: relative; margin-top: 8px; }
+.composer-preview img, .composer-preview video { display: block; width: 100%; max-height: 320px; object-fit: contain; border-radius: 12px; background: var(--blue); }
+.composer-preview .small-btn { position: absolute; top: 8px; right: 8px; margin: 0; }
+.post-card video { display: block; width: 100%; max-height: 480px; border-radius: 10px; margin-top: 12px; background: #000; }
+`;
+  document.head.appendChild(css);
+
+  /* the posting box */
+  const box = document.createElement("div");
+  box.className = "post-card composer";
+  box.innerHTML = `
+    <input id="homeTitle" maxlength="120" placeholder="Title (optional)" autocomplete="off">
+    <textarea id="homeText" maxlength="2000" placeholder="What's on your mind?"></textarea>
+    <div id="homePreview" class="composer-preview hidden"></div>
+    <div class="composer-bar">
+      <button type="button" class="small-btn" id="homePhotoBtn">📷 Photo</button>
+      <button type="button" class="small-btn" id="homeVideoBtn">🎬 Video</button>
+      <button type="button" class="primary" id="homePostBtn">Post ♡</button>
+    </div>
+    <input id="homePhotoInput" class="hidden" type="file" accept="image/*">
+    <input id="homeVideoInput" class="hidden" type="file" accept="video/*">
+    <p id="homePostMsg" class="status"></p>`;
+  home.querySelector(".subtitle").after(box);
+
+  const MAX_VIDEO = 45 * 1024 * 1024;
+  const MAX_IMAGE = 5 * 1024 * 1024;
+  let media = null; /* { file, kind, url } */
+
+  const preview = byId("homePreview");
+
+  function clearMedia() {
+    if (media) URL.revokeObjectURL(media.url);
+    media = null;
+    preview.replaceChildren();
+    preview.classList.add("hidden");
+  }
+
+  function setMedia(file, kind) {
+    clearMedia();
+    const url = URL.createObjectURL(file);
+    media = { file, kind, url };
+
+    const el = kind === "video" ? document.createElement("video") : document.createElement("img");
+    el.src = url;
+    if (kind === "video") { el.controls = true; el.muted = true; el.playsInline = true; el.preload = "metadata"; }
+    else el.alt = "Preview";
+
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "small-btn";
+    x.textContent = "✕ Remove";
+    x.addEventListener("click", clearMedia);
+
+    preview.append(el, x);
+    preview.classList.remove("hidden");
+  }
+
+  function pick(inputId, kind) {
+    byId(inputId).addEventListener("change", ev => {
+      const file = ev.target.files[0];
+      ev.target.value = "";
+      if (!file) return;
+      if (!file.type.startsWith(kind + "/")) {
+        showMessage("homePostMsg", "Please choose a " + (kind === "video" ? "video" : "picture") + ".", true);
+        return;
+      }
+      if (file.size > (kind === "video" ? MAX_VIDEO : 30 * 1024 * 1024)) {
+        showMessage("homePostMsg", kind === "video"
+          ? "Videos must be under 45 MB. Try a shorter clip."
+          : "That picture is too large.", true);
+        return;
+      }
+      showMessage("homePostMsg", "");
+      setMedia(file, kind);
+    });
+  }
+
+  byId("homePhotoBtn").addEventListener("click", () => byId("homePhotoInput").click());
+  byId("homeVideoBtn").addEventListener("click", () => byId("homeVideoInput").click());
+  pick("homePhotoInput", "image");
+  pick("homeVideoInput", "video");
+
+  const randomId = () => Date.now() + "-" + Math.floor(Math.random() * 100000);
+
+  async function uploadMedia(file, kind) {
+    let blob = file;
+    let ext;
+
+    if (kind === "video") {
+      ext = (file.name.split(".").pop() || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (!/^(mp4|webm|mov|m4v|ogv)$/.test(ext)) {
+        ext = file.type === "video/webm" ? "webm" : file.type === "video/quicktime" ? "mov" : "mp4";
+      }
+    } else {
+      ext = "jpg";
+      if (file.type === "image/gif") {
+        ext = "gif";
+      } else {
+        try {
+          const bmp = await createImageBitmap(file);
+          const s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+          const c = document.createElement("canvas");
+          c.width = Math.round(bmp.width * s);
+          c.height = Math.round(bmp.height * s);
+          c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+          blob = await new Promise(r => c.toBlob(r, "image/jpeg", .86));
+        } catch (_) {
+          if (file.size > MAX_IMAGE) throw new Error("Pictures must be smaller than 5 MB.");
+          ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+        }
+      }
+    }
+
+    const path = currentProfile.id + "/post-" + randomId() + "." + ext;
+    const { error } = await db.storage.from("profile-images")
+      .upload(path, blob, { contentType: blob.type || file.type, upsert: false });
+    if (error) throw error;
+    return db.storage.from("profile-images").getPublicUrl(path).data.publicUrl;
+  }
+
+  byId("homePostBtn").addEventListener("click", async () => {
+    const btn = byId("homePostBtn");
+    const text = byId("homeText").value.trim();
+    const title = byId("homeTitle").value.trim();
+
+    try {
+      if (!currentProfile) throw new Error("Please log in first.");
+      if (!text && !media) throw new Error("Add some text, a picture, or a video first ♡");
+
+      btn.disabled = true;
+      showMessage("homePostMsg", media && media.kind === "video"
+        ? "Uploading your video... this can take a minute."
+        : "Posting...");
+
+      let url = null;
+      if (media) url = await uploadMedia(media.file, media.kind);
+
+      const { error } = await db.from("posts").insert({
+        user_id: currentProfile.id,
+        title,
+        content: text || "\u200b",
+        image_url: url
+      });
+      if (error) throw error;
+
+      byId("homeText").value = "";
+      byId("homeTitle").value = "";
+      clearMedia();
+      showMessage("homePostMsg", "Posted! ♡");
+
+      /* show the new post in the feed */
+      const forYou = home.querySelector('.home-tabs [data-tab="foryou"]');
+      if (forYou) forYou.click();
+    } catch (err) {
+      showMessage("homePostMsg", err.message, true);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  /* anywhere a post picture is a video link, swap it for a video player */
+  const VIDEO_RE = /\.(mp4|webm|mov|m4v|ogv)(\?[^#]*)?(#.*)?$/i;
+
+  function swapVideo(img) {
+    if (img.tagName !== "IMG" || !img.parentNode) return;
+    const src = img.getAttribute("src") || "";
+    if (!VIDEO_RE.test(src) || !safeUrl(src)) return;
+    const v = document.createElement("video");
+    v.src = src;
+    v.controls = true;
+    v.playsInline = true;
+    v.preload = "metadata";
+    img.replaceWith(v);
+  }
+
+  new MutationObserver(list => {
+    list.forEach(m => m.addedNodes.forEach(n => {
+      if (n.nodeType !== 1) return;
+      if (n.tagName === "IMG") swapVideo(n);
+      else n.querySelectorAll && n.querySelectorAll("img").forEach(swapVideo);
+    }));
+  }).observe(document.body, { childList: true, subtree: true });
+
+  /* clear the box on log out */
+  byId("logoutButton").addEventListener("click", () => {
+    clearMedia();
+    byId("homeText").value = "";
+    byId("homeTitle").value = "";
+    showMessage("homePostMsg", "");
+  });
+} catch (err) {
+  console.error("Home posting add-on failed:", err);
+}
 /* START WEBSITE */
 checkSession();
 </script>
