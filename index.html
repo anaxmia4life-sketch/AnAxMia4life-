@@ -126,12 +126,29 @@
     </section>
   </main>
 
-  <main id="community">
+  
+<main id="community">
+  <header>
     <h1>UNKNOWN ♡</h1>
-    <p>Welcome to your community.</p>
+    <p>Your world, your space.</p>
     <button id="logoutButton">LOG OUT</button>
-  </main>
-</body>
+  </header>
+
+  <section id="profileCard">
+    <h2>MY PROFILE</h2>
+    <img id="avatarPreview" src="https://placehold.co/120x120?text=♡" alt="Profile picture" width="120">
+    <h3 id="profileName">Loading profile...</h3>
+    <p id="profileBio"></p>
+
+    <input id="editDisplayName" placeholder="Your display name">
+    <input id="editUsername" placeholder="Your username">
+    <textarea id="editBio" placeholder="Write something about yourself"></textarea>
+
+    <button id="saveProfileButton">SAVE PROFILE</button>
+    <p id="profileMessage"></p>
+  </section>
+</main>
+
 
 <script>
 const SUPABASE_URL = "https://axroeufkhinxutgmceho.supabase.co";
@@ -150,10 +167,96 @@ function showMessage(text) {
   message.textContent = text;
 }
 
-function showCommunity() {
+
+async function showCommunity() {
   document.getElementById("authScreen").classList.add("hidden");
   document.getElementById("community").style.display = "block";
+
+  await loadProfile();
 }
+
+async function loadProfile() {
+  const { data: { user } } = await db.auth.getUser();
+
+  if (!user) return;
+
+  const { data, error } = await db
+    .from("profiles")
+    .select("*")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    document.getElementById("profileMessage").textContent = error.message;
+    return;
+  }
+
+  if (!data) {
+    const { error: createError } = await db
+      .from("profiles")
+      .insert({
+        id: user.id,
+        username: user.email.split("@")[0],
+        display_name: user.email.split("@")[0]
+      });
+
+    if (createError) {
+      document.getElementById("profileMessage").textContent = createError.message;
+      return;
+    }
+
+    return loadProfile();
+  }
+
+  document.getElementById("profileName").textContent =
+    data.display_name || data.username || "UNKNOWN MEMBER";
+
+  document.getElementById("profileBio").textContent = data.bio || "";
+
+  document.getElementById("editDisplayName").value =
+    data.display_name || "";
+
+  document.getElementById("editUsername").value =
+    data.username || "";
+
+  document.getElementById("editBio").value =
+    data.bio || "";
+
+  if (data.avatar_url) {
+    document.getElementById("avatarPreview").src = data.avatar_url;
+  }
+}
+
+document.getElementById("saveProfileButton").addEventListener("click", async () => {
+  const { data: { user } } = await db.auth.getUser();
+
+  if (!user) return;
+
+  const updates = {
+    display_name: document.getElementById("editDisplayName").value.trim(),
+    username: document.getElementById("editUsername").value.trim(),
+    bio: document.getElementById("editBio").value.trim()
+  };
+
+  const { error } = await db
+    .from("profiles")
+    .update(updates)
+    .eq("id", user.id);
+
+  if (error) {
+    document.getElementById("profileMessage").textContent = error.message;
+    return;
+  }
+
+  document.getElementById("profileName").textContent =
+    updates.display_name || updates.username || "UNKNOWN MEMBER";
+
+  document.getElementById("profileBio").textContent = updates.bio;
+
+  document.getElementById("profileMessage").textContent =
+    "Profile saved! ♡";
+});
+
 
 async function checkSession() {
   const { data, error } = await db.auth.getSession();
