@@ -2876,6 +2876,266 @@ try {
 } catch (err) {
   console.error("Stats corner box add-on failed:", err);
 }
+  /* ===== ADD-ON: fun sticker pack ===== */
+try {
+  const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+  const face = y => `<circle cx="38" cy="${y}" r="3.6" fill="#4a3b4f"/><circle cx="62" cy="${y}" r="3.6" fill="#4a3b4f"/><path d="M44 ${y + 8} Q50 ${y + 14} 56 ${y + 8}" stroke="#4a3b4f" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="29" cy="${y + 7}" rx="5" ry="3" fill="#ff9fb8" opacity=".7"/><ellipse cx="71" cy="${y + 7}" rx="5" ry="3" fill="#ff9fb8" opacity=".7"/>`;
+  const badge = (t, bg, fg) => `<rect x="4" y="28" width="92" height="44" rx="22" fill="${bg}"/><text x="50" y="58" text-anchor="middle" font-family="Quicksand,Arial,sans-serif" font-weight="700" font-size="24" fill="${fg}">${t}</text>`;
+
+  const STK = {
+    star: `<polygon points="50,8 61,36 92,38 68,57 76,88 50,70 24,88 32,57 8,38 39,36" fill="#ffd95a"/>` + face(50),
+    heart: `<path d="M50 88 C10 58 6 30 28 20 C40 15 48 22 50 30 C52 22 60 15 72 20 C94 30 90 58 50 88Z" fill="#ff8fb1"/><ellipse cx="30" cy="31" rx="6" ry="4" fill="#fff" opacity=".6" transform="rotate(-30 30 31)"/>` + face(46),
+    sparkle: `<path d="M50 6 C54 34 66 46 94 50 C66 54 54 66 50 94 C46 66 34 54 6 50 C34 46 46 34 50 6Z" fill="#c9b6ff"/>`,
+    cloud: `<g fill="#cfe6ff"><circle cx="32" cy="58" r="20"/><circle cx="56" cy="46" r="24"/><circle cx="74" cy="60" r="18"/><rect x="28" y="58" width="48" height="20" rx="10"/></g>` + face(58),
+    bow: `<path d="M50 50 L12 28 Q4 50 12 72Z" fill="#ff9ec4"/><path d="M50 50 L88 28 Q96 50 88 72Z" fill="#ff9ec4"/><path d="M44 58 L34 90 L48 82Z" fill="#ff7bad"/><path d="M56 58 L66 90 L52 82Z" fill="#ff7bad"/><circle cx="50" cy="50" r="11" fill="#ff7bad"/>`,
+    smile: `<circle cx="50" cy="50" r="40" fill="#ffe27a"/>` + face(50),
+    flower: `<g fill="#ffb3d1"><circle cx="50" cy="24" r="17"/><circle cx="76" cy="43" r="17"/><circle cx="66" cy="74" r="17"/><circle cx="34" cy="74" r="17"/><circle cx="24" cy="43" r="17"/></g><circle cx="50" cy="52" r="15" fill="#ffd95a"/>`,
+    butterfly: `<g fill="#b9a4ff"><ellipse cx="30" cy="36" rx="22" ry="20" transform="rotate(-20 30 36)"/><ellipse cx="70" cy="36" rx="22" ry="20" transform="rotate(20 70 36)"/></g><g fill="#ffb3d9"><ellipse cx="34" cy="68" rx="15" ry="14"/><ellipse cx="66" cy="68" rx="15" ry="14"/></g><rect x="46" y="26" width="8" height="52" rx="4" fill="#4a3b4f"/><path d="M48 28 Q40 12 34 10 M52 28 Q60 12 66 10" stroke="#4a3b4f" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
+    moon: `<path d="M64 10 A42 42 0 1 0 90 64 A34 34 0 1 1 64 10Z" fill="#ffe9a8"/><circle cx="72" cy="40" r="4" fill="#ffd95a"/>`,
+    donut: `<path fill-rule="evenodd" d="M10 50 a40 40 0 1 0 80 0 a40 40 0 1 0 -80 0Z M38 50 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0Z" fill="#e8b36b"/><path fill-rule="evenodd" d="M16 50 a34 34 0 1 0 68 0 a34 34 0 1 0 -68 0Z M38 50 a12 12 0 1 0 24 0 a12 12 0 1 0 -24 0Z" fill="#ff9ec4"/><g stroke-width="4" stroke-linecap="round"><path d="M30 34l6-3" stroke="#fff"/><path d="M62 24l6 3" stroke="#8ad0ff"/><path d="M74 46l6-2" stroke="#ffe27a"/><path d="M26 58l6 3" stroke="#b9a4ff"/><path d="M70 70l5-4" stroke="#fff"/><path d="M44 78l6 1" stroke="#8ad0ff"/></g>`,
+    cherry: `<path d="M34 64 Q40 30 62 14 M68 66 Q66 34 62 14" stroke="#5aa86b" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M62 14 Q78 6 86 18 Q72 24 62 14Z" fill="#7bc47f"/><circle cx="32" cy="70" r="18" fill="#ff5a7a"/><circle cx="68" cy="72" r="18" fill="#ff5a7a"/><ellipse cx="26" cy="64" rx="4" ry="3" fill="#fff" opacity=".6"/><ellipse cx="62" cy="66" rx="4" ry="3" fill="#fff" opacity=".6"/>`,
+    berry: `<path d="M50 90 C20 70 12 40 24 32 C38 24 62 24 76 32 C88 40 80 70 50 90Z" fill="#ff6b8b"/><path d="M26 30 L50 20 L74 30 L62 34 L50 28 L38 34Z" fill="#6cc47c"/><g fill="#ffe9a8"><ellipse cx="38" cy="46" rx="2.5" ry="4"/><ellipse cx="62" cy="46" rx="2.5" ry="4"/><ellipse cx="50" cy="60" rx="2.5" ry="4"/><ellipse cx="36" cy="66" rx="2.5" ry="4"/><ellipse cx="64" cy="66" rx="2.5" ry="4"/></g>`,
+    tape: `<g transform="rotate(-10 50 50)"><rect x="4" y="32" width="92" height="36" rx="3" fill="#ffc9de"/><g fill="#fff" opacity=".75"><circle cx="20" cy="50" r="4"/><circle cx="40" cy="50" r="4"/><circle cx="60" cy="50" r="4"/><circle cx="80" cy="50" r="4"/></g></g>`,
+    bunny: `<ellipse cx="34" cy="28" rx="10" ry="24" fill="#f3e9ff"/><ellipse cx="66" cy="28" rx="10" ry="24" fill="#f3e9ff"/><ellipse cx="34" cy="30" rx="5" ry="16" fill="#ffc4dc"/><ellipse cx="66" cy="30" rx="5" ry="16" fill="#ffc4dc"/><circle cx="50" cy="62" r="30" fill="#f3e9ff"/>` + face(62),
+    cat: `<path d="M16 46 L22 10 L46 30Z M84 46 L78 10 L54 30Z" fill="#ffd2a8"/><circle cx="50" cy="58" r="34" fill="#ffd2a8"/>` + face(58) + `<path d="M14 58 L28 60 M14 68 L28 64 M86 58 L72 60 M86 68 L72 64" stroke="#4a3b4f" stroke-width="2" stroke-linecap="round"/>`,
+    ghost: `<path d="M18 88 V48 C18 12 82 12 82 48 V88 L70 78 L60 88 L50 78 L40 88 L30 78Z" fill="#f1ecff"/>` + face(48),
+    snow: `<g stroke="#8fc3f0" stroke-width="7" stroke-linecap="round"><path d="M50 10 V90 M15 30 L85 70 M85 30 L15 70"/></g><circle cx="50" cy="50" r="9" fill="#e8f4ff" stroke="#8fc3f0" stroke-width="4"/>`,
+    bubble: `<path d="M14 18 H86 Q94 18 94 26 V58 Q94 66 86 66 H58 L40 84 L42 66 H14 Q6 66 6 58 V26 Q6 18 14 18Z" fill="#d9f0ff"/><circle cx="30" cy="42" r="5" fill="#4a3b4f"/><circle cx="50" cy="42" r="5" fill="#4a3b4f"/><circle cx="70" cy="42" r="5" fill="#4a3b4f"/>`,
+    hi: badge("hi!", "#ffd95a", "#4a3b4f"),
+    cutie: badge("cutie", "#ff9ec4", "#ffffff"),
+    vibes: badge("vibes", "#b9a4ff", "#ffffff"),
+    soft: badge("soft", "#cfe6ff", "#4a3b4f"),
+    xoxo: badge("xoxo", "#ff7bad", "#ffffff")
+  };
+  const hasSticker = id => Object.prototype.hasOwnProperty.call(STK, id);
+  const svgFor = id => '<svg viewBox="0 0 100 100" aria-hidden="true">' + STK[id] + '</svg>';
+
+  const css = document.createElement("style");
+  css.textContent = `
+#stickerChoices { display: none !important; }
+.sticker-board { height: 260px !important; }
+.sticker { transform-origin: center; line-height: 1; }
+.sticker svg, .sticker img {
+  display: block; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none;
+  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 3px 4px rgba(0,0,0,.22));
+}
+.sticker img { object-fit: contain; border-radius: 10px; }
+.sticker.selected { outline: 2px dashed var(--accent, #bfc7e8); outline-offset: 5px; border-radius: 10px; }
+.sticker-pack { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; margin: 10px 0; }
+.sticker-pack button { border: 1px solid #d7e1f0; background: #f0f6ff; border-radius: 14px; padding: 6px; transition: .2s ease; }
+.sticker-pack button:hover { transform: translateY(-3px); background: #fceaf2; border-color: #e9b9ce; }
+.sticker-pack svg { display: block; width: 100%; height: auto; }
+.sticker-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.sticker-tools .small-btn { margin: 0; }
+#stickerPhoto { display: block; width: 100%; padding: 13px; border: 2px dashed #c6d5ea; border-radius: 16px; background: #f3f8ff; color: #687b9c; cursor: pointer; }
+@keyframes stickerFloat { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+@media (prefers-reduced-motion: no-preference) {
+  #viewStickerBoard .sticker { animation: stickerFloat 3.2s ease-in-out infinite; }
+  #viewStickerBoard .sticker:nth-child(2n) { animation-delay: -1s; }
+  #viewStickerBoard .sticker:nth-child(3n) { animation-delay: -2s; }
+}
+`;
+  document.head.appendChild(css);
+
+  let selected = null;
+
+  /* load saved stickers: drawn ids, uploaded picture links, or old emoji */
+  parseStickers = function (raw) {
+    try {
+      const list = JSON.parse(raw || "[]");
+      if (!Array.isArray(list)) return [];
+      return list.slice(0, 20).map(item => {
+        const e = String(item.e || "").slice(0, 400);
+        const ok = hasSticker(e) || !!safeUrl(e) || e.length <= 8;
+        return {
+          e: ok ? e : "",
+          x: clamp(Number(item.x) || 0, 0, 100),
+          y: clamp(Number(item.y) || 0, 0, 100),
+          s: item.s ? clamp(Number(item.s) || 0, 24, 220) : 0,
+          r: clamp(Number(item.r) || 0, -180, 180)
+        };
+      }).filter(item => item.e);
+    } catch (_) { return []; }
+  };
+
+  renderStickerBoard = function (board, list, editable) {
+    board.replaceChildren();
+
+    if (editable && !list.length) {
+      const hint = document.createElement("div");
+      hint.className = "board-hint";
+      hint.textContent = "Tap a sticker above, then drag it here ♡";
+      board.appendChild(hint);
+    }
+
+    const els = [];
+
+    list.forEach(item => {
+      const el = document.createElement("span");
+      el.className = "sticker";
+      els.push(el);
+
+      const isSvg = hasSticker(item.e);
+      const isImg = !isSvg && !!safeUrl(item.e);
+      const size = item.s || (isSvg || isImg ? 64 : 36);
+
+      if (isSvg) {
+        el.innerHTML = svgFor(item.e);
+        el.style.width = el.style.height = size + "px";
+      } else if (isImg) {
+        const img = new Image();
+        img.src = item.e;
+        img.alt = "";
+        img.draggable = false;
+        el.appendChild(img);
+        el.style.width = el.style.height = size + "px";
+      } else {
+        el.textContent = item.e.slice(0, 8);
+        el.style.fontSize = size + "px";
+      }
+
+      el.style.left = item.x + "%";
+      el.style.top = item.y + "%";
+      el.style.transform = "rotate(" + (item.r || 0) + "deg)";
+
+      if (editable) {
+        if (item === selected) el.classList.add("selected");
+        el.style.cursor = "grab";
+
+        el.addEventListener("pointerdown", ev => {
+          ev.preventDefault();
+          selected = item;
+          els.forEach(x => x.classList.toggle("selected", x === el));
+          el.setPointerCapture(ev.pointerId);
+          const rect = board.getBoundingClientRect();
+
+          const move = m => {
+            const w = el.offsetWidth, h = el.offsetHeight;
+            item.x = clamp(((m.clientX - rect.left - w / 2) / rect.width) * 100, 0, Math.max(0, 100 - (w / rect.width) * 100));
+            item.y = clamp(((m.clientY - rect.top - h / 2) / rect.height) * 100, 0, Math.max(0, 100 - (h / rect.height) * 100));
+            el.style.left = item.x + "%";
+            el.style.top = item.y + "%";
+          };
+          const up = () => {
+            el.removeEventListener("pointermove", move);
+            el.removeEventListener("pointerup", up);
+            el.removeEventListener("pointercancel", up);
+          };
+          el.addEventListener("pointermove", move);
+          el.addEventListener("pointerup", up);
+          el.addEventListener("pointercancel", up);
+        });
+      }
+
+      board.appendChild(el);
+    });
+  };
+
+  const redraw = () => renderStickerBoard(byId("stickerCanvas"), stickerList, true);
+
+  function addSticker(id, size) {
+    if (stickerList.length >= 20) {
+      showMessage("profileMessage", "You can use up to 20 stickers.", true);
+      return;
+    }
+    const item = { e: id, x: 10 + Math.random() * 55, y: 10 + Math.random() * 40, s: size || 64, r: 0 };
+    stickerList.push(item);
+    selected = item;
+    redraw();
+  }
+
+  /* the sticker pack */
+  const pack = document.createElement("div");
+  pack.className = "sticker-pack";
+  Object.keys(STK).forEach(id => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.title = id;
+    b.innerHTML = svgFor(id);
+    b.addEventListener("click", () => addSticker(id));
+    pack.appendChild(b);
+  });
+  byId("stickerChoices").after(pack);
+
+  /* upload your own sticker */
+  const photoLabel = document.createElement("label");
+  photoLabel.setAttribute("for", "stickerPhoto");
+  photoLabel.textContent = "Make a sticker from your own picture";
+  const photoInput = document.createElement("input");
+  photoInput.type = "file";
+  photoInput.id = "stickerPhoto";
+  photoInput.accept = "image/*";
+  pack.after(photoLabel, photoInput);
+
+  photoInput.addEventListener("change", async ev => {
+    const file = ev.target.files[0];
+    ev.target.value = "";
+    if (!file) return;
+    try {
+      if (!currentProfile) throw new Error("Please log in first.");
+      if (!file.type.startsWith("image/")) throw new Error("Please choose an image.");
+      if (stickerList.length >= 20) throw new Error("You can use up to 20 stickers.");
+      showMessage("profileMessage", "Making your sticker...");
+
+      let bmp;
+      try { bmp = await createImageBitmap(file); }
+      catch (_) { throw new Error("Couldn't read that picture. Try a different one."); }
+
+      const sc = Math.min(1, 360 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(bmp.width * sc));
+      c.height = Math.max(1, Math.round(bmp.height * sc));
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      const blob = await new Promise(r => c.toBlob(r, "image/png"));
+
+      const path = currentProfile.id + "/sticker-" + Date.now() + "-" + Math.floor(Math.random() * 10000) + ".png";
+      const { error } = await db.storage.from("profile-images")
+        .upload(path, blob, { contentType: "image/png", upsert: false });
+      if (error) throw error;
+
+      const url = db.storage.from("profile-images").getPublicUrl(path).data.publicUrl;
+      addSticker(url, 90);
+      showMessage("profileMessage", "Sticker added! Press SAVE PROFILE ♡");
+    } catch (err) {
+      showMessage("profileMessage", err.message, true);
+    }
+  });
+
+  /* tools under the board */
+  function change(fn) {
+    if (!selected || !stickerList.includes(selected)) {
+      showMessage("profileMessage", "Tap a sticker on the board first ♡", true);
+      return;
+    }
+    fn(selected);
+    redraw();
+  }
+
+  const tools = document.createElement("div");
+  tools.className = "sticker-tools";
+  const sizeOf = s => s.s || (hasSticker(s.e) || safeUrl(s.e) ? 64 : 36);
+  [
+    ["➖ Smaller", s => { s.s = clamp(sizeOf(s) - 10, 24, 220); }],
+    ["➕ Bigger", s => { s.s = clamp(sizeOf(s) + 10, 24, 220); }],
+    ["↺ Tilt left", s => { s.r = clamp((s.r || 0) - 15, -180, 180); }],
+    ["↻ Tilt right", s => { s.r = clamp((s.r || 0) + 15, -180, 180); }],
+    ["⬆ Bring to front", s => { stickerList = stickerList.filter(x => x !== s).concat(s); }],
+    ["🗑 Delete this one", s => { stickerList = stickerList.filter(x => x !== s); selected = null; }]
+  ].forEach(([label, fn]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "small-btn";
+    b.textContent = label;
+    b.addEventListener("click", () => change(fn));
+    tools.appendChild(b);
+  });
+  byId("stickerCanvas").after(tools);
+
+  redraw();
+} catch (err) {
+  console.error("Sticker pack add-on failed:", err);
+}
 /* START WEBSITE */
 checkSession();
 </script>
