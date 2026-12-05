@@ -1042,6 +1042,7 @@ byId("saveProfileButton").addEventListener("click", async () => {
 ================================== */
 
 const preview = byId("profilePreview");
+  
 
 function updatePreview() {
   preview.style.backgroundColor = byId("bgColor").value;
@@ -1068,6 +1069,20 @@ function updatePreview() {
 
 ["fontFamily", "layoutStyle"].forEach(id => {
   byId(id).addEventListener("change", updatePreview);
+}); 
+
+// UNKNOWN THEME BUTTONS ♡
+document.querySelectorAll(".theme-choice").forEach(button => {
+  button.addEventListener("click", () => {
+    byId("bgColor").value = button.dataset.bg;
+    byId("accentColor").value = button.dataset.accent;
+    byId("textColor").value = button.dataset.text;
+
+    updatePreview();
+
+    byId("studioMessage").textContent =
+      "Your new theme is ready! Save your appearance ♡";
+  });
 });
 
 function loadProfileSettings(profile) {
