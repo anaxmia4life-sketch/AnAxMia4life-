@@ -475,6 +475,67 @@ async function uploadProfileImage(file, userId, imageType) {
 // YOUR EXISTING SAVE BUTTON CODE GOES BELOW
 
 document.getElementById("saveProfile").addEventListener("click", async () => {
+  const message = document.getElementById("saveMessage");
+  const button = document.getElementById("saveProfile");
+
+  button.disabled = true;
+  message.textContent = "Saving your profile...";
+
+  try {
+    const { data: { user }, error: authError } =
+      await supabaseClient.auth.getUser();
+
+    if (authError || !user) {
+      throw new Error("Please log in first.");
+    }
+
+    const bannerFile =
+      document.getElementById("bannerUpload").files[0];
+
+    const backgroundFile =
+      document.getElementById("backgroundUpload").files[0];
+
+    const { data: existing } = await supabaseClient
+      .from("profiles")
+      .select("banner_url, background_image_url")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    const bannerUrl = bannerFile
+      ? await uploadProfileImage(bannerFile, user.id, "banner")
+      : existing?.banner_url || null;
+
+    const backgroundUrl = backgroundFile
+      ? await uploadProfileImage(backgroundFile, user.id, "background")
+      : existing?.background_image_url || null;
+
+    const profileSettings = {
+      id: user.id,
+      background_color: document.getElementById("bgColor").value,
+      accent_color: document.getElementById("accentColor").value,
+      text_color: document.getElementById("textColor").value,
+      font_family: document.getElementById("fontFamily").value,
+      layout_style: document.getElementById("layoutStyle").value,
+      banner_url: bannerUrl,
+      background_image_url: backgroundUrl
+    };
+
+    const { error } = await supabaseClient
+      .from("profiles")
+      .upsert(profileSettings, { onConflict: "id" });
+
+    if (error) throw error;
+
+    message.textContent = "Your profile has been saved! ♥";
+
+  } catch (error) {
+    message.textContent = "Error: " + error.message;
+  } finally {
+    button.disabled = false;
+  }
+});
+
+document.getElementById("saveProfile").addEventListener("click", async () => {
   const { data: { user }, error: authError } =
     await supabaseClient.auth.getUser();
 
