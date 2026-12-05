@@ -743,7 +743,7 @@ footer {
       </div>
 
       <div class="studio-preview" id="profilePreview">
-        <h3>LIVE PREVIEW</h3>
+        <h3>HERE NOW</h3>
         <img id="previewBanner" alt="Banner preview">
         <h2 id="previewName">YOUR PROFILE</h2>
         <p>Welcome to my UNKNOWN space ✦</p>
@@ -1181,7 +1181,21 @@ byId("saveProfileButton").addEventListener("click", async () => {
 ================================== */
 
 const preview = byId("profilePreview");
-  
+  // UNKNOWN PROFILE STICKERS ♡
+document.querySelectorAll(".sticker-choice").forEach(button => {
+  button.addEventListener("click", () => {
+    const sticker = document.createElement("span");
+    sticker.textContent = button.textContent;
+    sticker.style.cssText =
+      "display:inline-block;font-size:30px;margin:8px;cursor:grab;";
+
+    byId("stickerCanvas").appendChild(sticker);
+  });
+});
+
+byId("clearStickersButton").addEventListener("click", () => {
+  byId("stickerCanvas").innerHTML = "Place your stickers here ♡";
+});
 
 function updatePreview() {
   preview.style.backgroundColor = byId("bgColor").value;
