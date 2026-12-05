@@ -9,960 +9,205 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&family=DM+Serif+Display&family=Quicksand:wght@400;500;600;700&family=Sacramento&display=swap" rel="stylesheet">
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 
 <style>
-
-/* UNKNOWN CUTE PROFILE STUDIO 🎀 */
-
-.studio-settings,
-.studio-preview {
-  background: #fafdff;
-  border: 2px solid #dce7f5;
-  border-radius: 22px;
-  padding: 22px;
-  box-shadow: 0 6px 18px rgba(150,170,205,.12);
+:root {
+  --blue: #DCEBFA; --pink: #F5E5EF; --cream: #FAFCFF; --yellow: #E8E4F5;
+  --ink: #34445D; --muted: #8996AA; --silver: #C8CED8; --purple: #BFC7E8;
 }
 
-.studio-settings h3,
-.studio-preview h3 {
-  font-family: "DM Serif Display", serif;
-  color: #8295b8;
-  letter-spacing: 1px;
-}
-
-.studio-settings label {
-  display: block;
-  margin: 15px 0 7px;
-  color: #687b9c;
-  font-family: "Quicksand", sans-serif;
-  font-weight: 700;
-}
-
-.studio-settings select,
-.studio-settings input:not([type="file"]):not([type="color"]) {
-  width: 100%;
-  padding: 12px;
-  border: 1px solid #d7e1f0;
-  border-radius: 13px;
-  background: #fff;
-  font-family: "Quicksand", sans-serif;
-}
-
-.theme-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-}
-
-.theme-choice,
-.sticker-choice {
-  border: 1px solid #d7e1f0;
-  border-radius: 15px;
-  padding: 11px 14px;
-  background: #f0f6ff;
-  color: #607493;
-  font-family: "Quicksand", sans-serif;
-  font-weight: 700;
-  cursor: pointer;
-  transition: .2s ease;
-}
-
-.theme-choice:hover,
-.sticker-choice:hover {
-  transform: translateY(-3px);
-  background: #fceaf2;
-  border-color: #e9b9ce;
-}
-
-.sticker-choice {
-  font-size: 24px;
-  min-width: 50px;
-}
-
-#stickerChoices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-}
-
-#stickerCanvas {
-  background: radial-gradient(#dce7f5 1px, transparent 1px);
-  background-size: 15px 15px;
-  background-color: #fff;
-  border: 2px dashed #bfc7e8;
-  border-radius: 18px;
-  margin: 12px 0;
-}
-
-#collagePreview img {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: 15px;
-  border: 3px solid white;
-  box-shadow: 0 3px 10px #dce7f5;
-}
-
-#backgroundUpload,
-#bannerUpload,
-#collageUpload {
-  display: block;
-  width: 100%;
-  padding: 13px;
-  border: 2px dashed #c6d5ea;
-  border-radius: 16px;
-  background: #f3f8ff;
-  color: #687b9c;
-  font-family: "Quicksand", sans-serif;
-  cursor: pointer;
-}
-
-#saveProfileButton {
-  border-radius: 18px;
-  padding: 15px;
-  font-family: "Quicksand", sans-serif;
-  font-weight: 700;
-  letter-spacing: .5px;
-}
-
-#profilePreview {
-  border-radius: 24px;
-  overflow: hidden;
-  box-shadow: 0 8px 25px rgba(150,170,205,.16);
-}
-
-.studio-settings hr {
-  border: 0;
-  border-top: 1px dashed #cbd8eb;
-  margin: 22px 0;
-}
-
-h1, h2 {
-  font-family: "DM Serif Display", serif;
-}
-</style>
-
-<style>
-/* UNKNOWN WINTER WONDERLAND DECORATIONS ❄️ */
-
+/* winter decorations */
 body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 9999;
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9999;
   background:
-    radial-gradient(circle, #a9c9e9 2px, transparent 3px)
-      left top / 18px 18px repeat-y,
-    radial-gradient(circle, #c8ced8 2px, transparent 3px)
-      right top / 18px 18px repeat-y,
-    radial-gradient(circle, #c8ced8 2px, transparent 3px)
-      left top / 18px 18px repeat-x,
-    radial-gradient(circle, #a9c9e9 2px, transparent 3px)
-      left bottom / 18px 18px repeat-x;
+    radial-gradient(circle, #a9c9e9 2px, transparent 3px) left top / 18px 18px repeat-y,
+    radial-gradient(circle, #c8ced8 2px, transparent 3px) right top / 18px 18px repeat-y,
+    radial-gradient(circle, #c8ced8 2px, transparent 3px) left top / 18px 18px repeat-x,
+    radial-gradient(circle, #a9c9e9 2px, transparent 3px) left bottom / 18px 18px repeat-x;
 }
-
 body::after {
-  content: "🦴  ⭐️  🪽";
-  position: fixed;
-  right: 12px;
-  bottom: 12px;
-  font-size: 27px;
-  letter-spacing: 2px;
-  pointer-events: none;
-  z-index: 9999;
+  content: "🦴  ⭐️  🪽"; position: fixed; right: 12px; bottom: 12px; font-size: 27px;
+  letter-spacing: 2px; pointer-events: none; z-index: 9999;
   filter: drop-shadow(0 2px 3px #b8c8df);
 }
-
-@media (max-width: 600px) {
-  body::after {
-    font-size: 21px;
-  }
-}
-
-:root {
-  --blue: #DCEBFA;
-  --pink: #F5E5EF;
-  --cream: #FAFCFF;
-  --yellow: #E8E4F5;
-  --ink: #34445D;
-  --muted: #8996AA;
-  --silver: #C8CED8;
-  --purple: #BFC7E8;
-}
+@media (max-width: 600px) { body::after { font-size: 21px; } }
 
 * { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: var(--cream);
-  color: var(--ink);
-  font-family: "Quicksand", sans-serif;
-}
-
-button, input, textarea, select {
-  font: inherit;
-}
-
-button {
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: .55;
-  cursor: wait;
-}
-
-header {
-  padding: 20px 6%;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 15px;
-  flex-wrap: wrap;
-  background: white;
-  border-bottom: 1px solid #eee5dc;
-}
-
-.logo {
-  font-size: 29px;
-  letter-spacing: 5px;
-}
-
-header small {
-  color: var(--muted);
-}
-
-.page {
-  width: min(1100px, 94%);
-  margin: 30px auto;
-}
-
-.panel {
-  background: white;
-  border: 1px solid #eadfe0;
-  border-radius: 20px;
-  padding: 25px;
-  margin-bottom: 25px;
-  box-shadow: 0 10px 30px #8d829010;
-}
-
-.auth-wrap {
-  min-height: 80vh;
-  display: grid;
-  place-items: center;
-  padding: 25px;
-  background: linear-gradient(135deg, var(--pink), var(--blue), var(--cream));
-}
-
-.auth-panel {
-  width: min(100%, 440px);
-  padding: 35px;
-  text-align: center;
-}
-
-h1, h2, h3 {
-  font-weight: normal;
-}
-
-.subtitle {
-  color: var(--muted);
-  line-height: 1.6;
-}
-
-.tabs {
-  display: flex;
-  gap: 10px;
-  margin: 25px 0;
-}
-
-.tabs button {
-  flex: 1;
-  padding: 12px;
-  border: 0;
-  border-radius: 12px;
-  background: var(--purple);
-  color: var(--ink);
-}
-
-.tabs button.active {
-  background: var(--pink);
-}
-
-input, textarea, select {
-  display: block;
-  width: 100%;
-  padding: 13px;
-  margin: 9px 0 15px;
-  border: 1px solid #e7dfe0;
-  border-radius: 11px;
-  background: #fffdfb;
-  color: var(--ink);
-}
-
-input:focus, textarea:focus, select:focus {
-  outline: 2px solid var(--blue);
-}
-
-textarea {
-  resize: vertical;
-  min-height: 95px;
-}
-
-label {
-  display: block;
-  margin-top: 14px;
-  font-size: 14px;
-}
-
-.primary, .secondary, .discord, .logout {
-  border: 0;
-  border-radius: 12px;
-  padding: 13px 18px;
-  color: var(--ink);
-}
-
-.primary {
-  background: var(--blue);
-}
-
-.secondary {
-  background: var(--cream);
-}
-
-.discord {
-  background: #e5e9ff;
-}
-
-.logout {
-  background: var(--yellow);
-}
-
-.full {
-  width: 100%;
-  margin-top: 12px;
-}
-
-#message, .status {
-  min-height: 20px;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-
-#community {
-  display: none;
-}
-
-.community-nav {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin: 20px 0;
-}
-
-.community-nav button {
-  border: 0;
-  background: var(--blue);
-  border-radius: 20px;
-  padding: 10px 17px;
-  color: var(--ink);
-}
-
-.profile-top {
-  text-align: center;
-}
-
-.avatar {
-  width: 125px;
-  height: 125px;
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--blue);
-  border: 5px solid var(--pink);
-}
-
-.banner {
-  display: none;
-  width: 100%;
-  height: 170px;
-  object-fit: cover;
-  border-radius: 14px;
-  margin-bottom: 20px;
-}
-
-/* soft cards so text is readable over any background photo */
-.glass {
-  background: rgba(255, 255, 255, .9);
-  color: var(--ink);
-  border-radius: 18px;
-  padding: 20px;
-  margin-bottom: 18px;
-}
-
-.glass h2,
-.glass h3 {
-  margin-top: 4px;
-}
-
-.section-title {
-  font-family: "DM Serif Display", serif;
-  color: #8295b8;
-  letter-spacing: 1px;
-  margin: 0 0 4px;
-}
-
-.studio-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
-}
-
-.studio-settings, .studio-preview {
-  background: white;
-  padding: 20px;
-  border-radius: 14px;
-  min-width: 0;
-}
-
-.studio-preview {
-  text-align: center;
-  min-height: 250px;
-  overflow-wrap: anywhere;
-}
-
-.studio-preview img {
-  max-width: 100%;
-}
-
-#previewBanner {
-  width: 100%;
-  height: 90px;
-  object-fit: cover;
-  display: none;
-  border-radius: 8px;
-}
-
-#previewBackground {
-  max-height: 130px;
-  object-fit: cover;
-  display: none;
-}
-
-.color-input {
-  height: 48px;
-  padding: 4px;
-}
-
-.small-btn {
-  border: 0;
-  border-radius: 12px;
-  padding: 9px 14px;
-  background: var(--yellow);
-  color: var(--ink);
-  margin-right: 6px;
-}
-
-.link-btn {
-  background: none;
-  border: 0;
-  padding: 0;
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline dotted;
-  cursor: pointer;
-}
-
-/* BLOG */
-
-.post-card {
-  padding: 20px;
-  background: #fffdfb;
-  border: 1px solid #eee5dc;
-  border-radius: 15px;
-  margin: 16px 0;
-  text-align: left;
-}
-
-.post-card img {
-  display: block;
-  width: 100%;
-  max-height: 400px;
-  object-fit: contain;
-  border-radius: 10px;
-  margin-top: 12px;
-  background: var(--blue);
-}
-
-.post-meta {
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.post-body {
-  white-space: pre-wrap;
-  line-height: 1.65;
-  overflow-wrap: anywhere;
-}
-
-.stats-row {
-  display: flex;
-  justify-content: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin: 20px 0;
-}
-
-.stat-box {
-  background: var(--blue);
-  border-radius: 16px;
-  padding: 14px 20px;
-  min-width: 110px;
-  text-align: center;
-  color: var(--ink);
-}
-
-.stat-box strong {
-  display: block;
-  font-size: 26px;
-  font-weight: 700;
-}
-
-.stat-box span {
-  font-size: 13px;
-}
-
-.post-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 14px;
-  flex-wrap: wrap;
-}
-
-.post-actions button {
-  border: 0;
-  border-radius: 20px;
-  padding: 8px 15px;
-  background: var(--blue);
-  color: var(--ink);
-}
-
-.post-actions button.liked {
-  background: var(--pink);
-}
-
-.comment-box {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px dashed #dce7f5;
-}
-
-.comment {
-  padding: 8px 0;
-  font-size: 14px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.comment-form {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.comment-form input {
-  margin: 8px 0;
-}
-
-.comment-form button {
-  border: 0;
-  border-radius: 12px;
-  padding: 12px 16px;
-  background: var(--blue);
-  color: var(--ink);
-  white-space: nowrap;
-}
-
-.mini-post {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 11px 0;
-  border-bottom: 1px dashed rgba(130, 149, 184, .4);
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-
-.mini-post span {
-  white-space: nowrap;
-  opacity: .7;
-  font-size: 14px;
-}
-
-/* PROFILE VIEW (MySpace style) */
-
-.headline {
-  font-size: 17px;
-  margin: 4px 0;
-  opacity: .85;
-}
-
-.mood-chip {
-  display: inline-block;
-  background: rgba(255, 255, 255, .55);
-  border: 1px dashed currentColor;
-  border-radius: 20px;
-  padding: 4px 14px;
-  font-size: 14px;
-  margin: 6px 0;
-}
-
-.bio {
-  white-space: pre-wrap;
-  line-height: 1.65;
-  overflow-wrap: anywhere;
-}
-
-.about-text {
-  white-space: pre-wrap;
-  line-height: 1.65;
-  overflow-wrap: anywhere;
-  margin-top: 4px;
-}
-
-.sticker-board {
-  position: relative;
-  height: 160px;
-  overflow: hidden;
-  border-radius: 16px;
-}
-
-.sticker {
-  position: absolute;
-  font-size: 30px;
-  line-height: 1;
-  user-select: none;
-  -webkit-user-select: none;
-  touch-action: none;
-}
-
-.board-hint {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  pointer-events: none;
-  text-align: center;
-  padding: 10px;
-}
-
-.collage-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin-top: 8px;
-}
-
-.collage-grid img {
-  width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  border-radius: 14px;
-  border: 3px solid white;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, .12);
-}
-
-.wall-item {
-  padding: 10px 0;
-  border-bottom: 1px dashed rgba(130, 149, 184, .4);
-}
-
-.wall-item .post-meta {
-  color: inherit;
-  opacity: .75;
-}
-
-.wall-item .post-body {
-  margin: 4px 0 0;
-}
-
-.themed-view {
-  background-size: cover;
-  background-position: center;
-}
-
-.themed-view .glass {
-  background: var(--card, rgba(255, 255, 255, .9));
-  color: var(--ptext, var(--ink));
-}
-
-.themed-view .stat-box {
-  background: var(--accent, var(--blue));
-  color: var(--ptext, var(--ink));
-}
-
-.themed-view input {
-  color: var(--ink);
-}
-
-/* PROFILE LAYOUTS */
-
-.layout-magazine .glass {
-  border-radius: 6px;
-  border-top: 8px solid var(--accent);
-  padding: 26px;
-}
-.layout-magazine .profile-top,
-.layout-magazine .view-top {
-  text-align: left;
-}
-.layout-magazine h2 {
-  font-size: 34px;
-}
-
-.layout-minimal .glass {
-  border-radius: 4px;
-  box-shadow: none;
-  border: 1px solid rgba(0, 0, 0, .1);
-}
-.layout-minimal .avatar {
-  width: 90px;
-  height: 90px;
-  border-radius: 12px;
-}
-.layout-minimal .stat-box {
-  background: transparent;
-  border: 1px solid rgba(0, 0, 0, .15);
-}
-
-.layout-scrapbook .glass {
-  border: 2px dashed var(--accent);
-  border-radius: 10px;
-  box-shadow: 4px 6px 0 rgba(0, 0, 0, .08);
-  transform: rotate(-.7deg);
-}
-.layout-scrapbook .glass:nth-child(even) {
-  transform: rotate(.7deg);
-}
-.layout-scrapbook .avatar {
-  border-radius: 14px;
-  transform: rotate(-3deg);
-}
-.layout-scrapbook .collage-grid img {
-  transform: rotate(-3deg);
-  border: 6px solid #fff;
-}
-.layout-scrapbook .collage-grid img:nth-child(even) {
-  transform: rotate(3deg);
-}
-
-.layout-y2k .glass {
-  border: 3px solid var(--accent);
-  box-shadow: 6px 6px 0 var(--accent);
-  border-radius: 10px;
-}
-.layout-y2k h2,
-.layout-y2k h3 {
-  text-transform: uppercase;
-  letter-spacing: 3px;
-}
-.layout-y2k .avatar {
-  border: 5px double var(--accent);
-}
-.layout-y2k .stat-box {
-  border-radius: 4px;
-  border: 2px solid var(--ptext);
-}
-
-.layout-dreamy .glass {
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-radius: 32px;
-  box-shadow: 0 0 40px var(--accent);
-  border: 1px solid rgba(255, 255, 255, .7);
-}
-.layout-dreamy .avatar {
-  box-shadow: 0 0 25px var(--accent);
-}
-.layout-dreamy h2 {
-  letter-spacing: 3px;
-}
-
-/* CHAT */
-
-.room-tabs {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 14px 0;
-}
-
-.room-tab {
-  border: 0;
-  border-radius: 20px;
-  padding: 9px 15px;
-  background: var(--blue);
-  color: var(--ink);
-}
-
-.room-tab.active {
-  background: var(--pink);
-  font-weight: 700;
-}
-
-.chat-box {
-  height: min(60vh, 460px);
-  overflow-y: auto;
-  border: 1px solid #eadfe0;
-  border-radius: 16px;
-  background: #fffdfb;
-  padding: 12px;
-}
-
-.chat-msg {
-  display: flex;
-  gap: 10px;
-  margin: 0 0 12px;
-  align-items: flex-start;
-}
-
-.chat-msg.mine {
-  flex-direction: row-reverse;
-}
-
-.chat-avatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--blue);
-  flex: none;
-  border: 2px solid var(--pink);
-}
-
-.chat-bubble {
-  max-width: min(75%, 520px);
-  background: var(--blue);
-  border-radius: 16px;
-  padding: 8px 12px;
-  overflow-wrap: anywhere;
-}
-
-.chat-msg.mine .chat-bubble {
-  background: var(--pink);
-}
-
-.chat-head {
-  font-size: 12px;
-  color: var(--muted);
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.chat-head .link-btn {
-  color: var(--ink);
-}
-
-.chat-text {
-  margin: 3px 0 0;
-  line-height: 1.5;
-  white-space: pre-wrap;
-}
-
-.chat-form {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.chat-form input {
-  margin: 0;
-  flex: 1;
-}
-
-.chat-form button {
-  border-radius: 12px;
-  padding: 0 20px;
-}
-
-.chat-del {
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 12px;
-  padding: 0;
-}
-
-/* MEMBERS */
-
-.members-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 12px;
-  margin-top: 14px;
-}
-
-.member-card {
-  border: 1px solid #eee5dc;
-  background: #fffdfb;
-  border-radius: 16px;
-  padding: 14px;
-  text-align: center;
-  color: var(--ink);
-}
-
-.member-card img {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 3px solid var(--pink);
-  background: var(--blue);
-}
-
-.member-card strong {
-  display: block;
-  margin-top: 8px;
-  overflow-wrap: anywhere;
-}
-
-.member-card span {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-footer {
-  text-align: center;
-  padding: 25px;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.hidden {
-  display: none !important;
-}
-
-@media(max-width: 650px) {
-  .studio-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .auth-panel {
-    padding: 23px;
-  }
-
-  .logo {
-    font-size: 23px;
-  }
-
-  .collage-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+body { margin: 0; min-height: 100vh; background: var(--cream); color: var(--ink); font-family: "Quicksand", sans-serif; }
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .55; cursor: wait; }
+h1, h2, h3 { font-weight: normal; }
+h1, h2 { font-family: "DM Serif Display", serif; }
+
+header { padding: 20px 6%; display: flex; justify-content: space-between; align-items: center; gap: 15px; flex-wrap: wrap; background: white; border-bottom: 1px solid #eee5dc; }
+.logo { font-size: 29px; letter-spacing: 5px; }
+header small { color: var(--muted); }
+.page { width: min(1100px, 94%); margin: 30px auto; }
+.panel { background: white; border: 1px solid #eadfe0; border-radius: 20px; padding: 25px; margin-bottom: 25px; box-shadow: 0 10px 30px #8d829010; }
+.auth-wrap { min-height: 80vh; display: grid; place-items: center; padding: 25px; background: linear-gradient(135deg, var(--pink), var(--blue), var(--cream)); }
+.auth-panel { width: min(100%, 440px); padding: 35px; text-align: center; }
+.subtitle { color: var(--muted); line-height: 1.6; }
+
+.tabs { display: flex; gap: 10px; margin: 25px 0; }
+.tabs button { flex: 1; padding: 12px; border: 0; border-radius: 12px; background: var(--purple); color: var(--ink); }
+.tabs button.active { background: var(--pink); }
+
+input, textarea, select { display: block; width: 100%; padding: 13px; margin: 9px 0 15px; border: 1px solid #e7dfe0; border-radius: 11px; background: #fffdfb; color: var(--ink); }
+input:focus, textarea:focus, select:focus { outline: 2px solid var(--blue); }
+textarea { resize: vertical; min-height: 95px; }
+label { display: block; margin-top: 14px; font-size: 14px; }
+
+.primary, .secondary, .discord, .logout { border: 0; border-radius: 12px; padding: 13px 18px; color: var(--ink); }
+.primary { background: var(--blue); }
+.secondary { background: var(--cream); border: 1px solid #dce7f5; }
+.discord { background: #e5e9ff; }
+.logout { background: var(--yellow); }
+.full { width: 100%; margin-top: 12px; }
+
+#message, .status { min-height: 20px; font-size: 14px; overflow-wrap: anywhere; }
+#community { display: none; }
+.community-nav { display: flex; gap: 10px; flex-wrap: wrap; margin: 20px 0; }
+.community-nav button { border: 0; background: var(--blue); border-radius: 20px; padding: 10px 17px; color: var(--ink); }
+.profile-top { text-align: center; }
+
+.avatar { width: 125px; height: 125px; border-radius: 50%; object-fit: cover; background: var(--blue); border: 5px solid var(--pink); }
+.banner { display: none; width: 100%; height: 170px; object-fit: cover; border-radius: 14px; margin-bottom: 20px; }
+
+.glass { background: rgba(255,255,255,.9); color: var(--ink); border-radius: 18px; padding: 20px; margin-bottom: 18px; }
+.glass h2, .glass h3 { margin-top: 4px; }
+.section-title { font-family: "DM Serif Display", serif; color: #8295b8; letter-spacing: 1px; margin: 0 0 4px; }
+
+/* studio */
+.studio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.studio-settings, .studio-preview { background: #fafdff; border: 2px solid #dce7f5; border-radius: 22px; padding: 22px; box-shadow: 0 6px 18px rgba(150,170,205,.12); min-width: 0; }
+.studio-settings h3, .studio-preview h3 { font-family: "DM Serif Display", serif; color: #8295b8; letter-spacing: 1px; }
+.studio-settings label { display: block; margin: 15px 0 7px; color: #687b9c; font-weight: 700; }
+.studio-settings select, .studio-settings input:not([type="file"]):not([type="color"]) { width: 100%; padding: 12px; border: 1px solid #d7e1f0; border-radius: 13px; background: #fff; }
+.studio-settings input[type="range"] { padding: 0; }
+.studio-settings hr { border: 0; border-top: 1px dashed #cbd8eb; margin: 22px 0; }
+.studio-preview { text-align: center; min-height: 250px; overflow-wrap: anywhere; box-shadow: 0 8px 25px rgba(150,170,205,.16); overflow: hidden; }
+.studio-preview img { max-width: 100%; }
+#previewBanner { width: 100%; height: 90px; object-fit: cover; display: none; border-radius: 8px; }
+#previewBackground { max-height: 130px; object-fit: cover; display: none; }
+.color-input { height: 48px; padding: 4px; }
+
+.theme-options, #stickerChoices { display: flex; flex-wrap: wrap; gap: 9px; }
+.theme-choice, .sticker-choice { border: 1px solid #d7e1f0; border-radius: 15px; padding: 11px 14px; background: #f0f6ff; color: #607493; font-weight: 700; cursor: pointer; transition: .2s ease; }
+.theme-choice:hover, .sticker-choice:hover { transform: translateY(-3px); background: #fceaf2; border-color: #e9b9ce; }
+.sticker-choice { font-size: 24px; min-width: 50px; }
+#stickerCanvas { background: radial-gradient(#dce7f5 1px, transparent 1px); background-size: 15px 15px; background-color: #fff; border: 2px dashed #bfc7e8; border-radius: 18px; margin: 12px 0; }
+#collagePreview img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 15px; border: 3px solid white; box-shadow: 0 3px 10px #dce7f5; }
+#backgroundUpload, #bannerUpload, #collageUpload { display: block; width: 100%; padding: 13px; border: 2px dashed #c6d5ea; border-radius: 16px; background: #f3f8ff; color: #687b9c; cursor: pointer; }
+#saveProfileButton { border-radius: 18px; padding: 15px; font-weight: 700; letter-spacing: .5px; }
+
+.small-btn { border: 0; border-radius: 12px; padding: 9px 14px; background: var(--yellow); color: var(--ink); margin-right: 6px; }
+.link-btn { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 700; text-decoration: underline dotted; cursor: pointer; }
+
+/* blog */
+.post-card { padding: 20px; background: #fffdfb; border: 1px solid #eee5dc; border-radius: 15px; margin: 16px 0; text-align: left; }
+.post-card img { display: block; width: 100%; max-height: 400px; object-fit: contain; border-radius: 10px; margin-top: 12px; background: var(--blue); }
+.post-meta { font-size: 13px; color: var(--muted); }
+.post-body { white-space: pre-wrap; line-height: 1.65; overflow-wrap: anywhere; }
+.stats-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin: 20px 0; }
+.stat-box { background: var(--blue); border-radius: 16px; padding: 14px 20px; min-width: 100px; text-align: center; color: var(--ink); }
+.stat-box strong { display: block; font-size: 26px; font-weight: 700; }
+.stat-box span { font-size: 13px; }
+.post-actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+.post-actions button { border: 0; border-radius: 20px; padding: 8px 15px; background: var(--blue); color: var(--ink); }
+.post-actions button.liked { background: var(--pink); }
+.post-actions button.danger { background: #fde4ea; }
+.comment-box { margin-top: 14px; padding-top: 12px; border-top: 1px dashed #dce7f5; }
+.comment { padding: 8px 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.comment-form { display: flex; gap: 8px; align-items: center; }
+.comment-form input { margin: 8px 0; }
+.comment-form button { border: 0; border-radius: 12px; padding: 12px 16px; background: var(--blue); color: var(--ink); white-space: nowrap; }
+.mini-post { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px dashed rgba(130,149,184,.4); text-align: left; overflow-wrap: anywhere; }
+.mini-post span { white-space: nowrap; opacity: .7; font-size: 14px; }
+.mini-post .small-btn { margin: 0; padding: 5px 10px; }
+
+/* profile view */
+.headline { font-size: 17px; margin: 4px 0; opacity: .85; }
+.mood-chip { display: inline-block; background: rgba(255,255,255,.55); border: 1px dashed currentColor; border-radius: 20px; padding: 4px 14px; font-size: 14px; margin: 6px 0; }
+.online-line { color: #5fa38a; font-size: 13px; letter-spacing: 1.5px; margin: 2px 0; }
+.follow-line { opacity: .8; margin: 4px 0; }
+.bio, .about-text { white-space: pre-wrap; line-height: 1.65; overflow-wrap: anywhere; }
+.about-text { margin-top: 4px; }
+.sticker-board { position: relative; height: 160px; overflow: hidden; border-radius: 16px; }
+.sticker { position: absolute; font-size: 30px; line-height: 1; user-select: none; -webkit-user-select: none; touch-action: none; }
+.board-hint { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); pointer-events: none; text-align: center; padding: 10px; }
+.collage-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-top: 8px; }
+.collage-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; border: 3px solid white; box-shadow: 0 3px 10px rgba(0,0,0,.12); }
+.wall-item { padding: 10px 0; border-bottom: 1px dashed rgba(130,149,184,.4); }
+.wall-item .post-meta { color: inherit; opacity: .75; }
+.wall-item .post-body { margin: 4px 0 0; }
+.themed-view { background-size: cover; background-position: center; }
+.themed-view .glass { background: var(--card, rgba(255,255,255,.9)); color: var(--ptext, var(--ink)); }
+.themed-view .stat-box { background: var(--accent, var(--blue)); color: var(--ptext, var(--ink)); }
+.themed-view input { color: var(--ink); }
+
+/* layouts */
+.layout-magazine .glass { border-radius: 6px; border-top: 8px solid var(--accent); padding: 26px; }
+.layout-magazine .profile-top, .layout-magazine .view-top { text-align: left; }
+.layout-magazine h2 { font-size: 34px; }
+.layout-minimal .glass { border-radius: 4px; box-shadow: none; border: 1px solid rgba(0,0,0,.1); }
+.layout-minimal .avatar { border-radius: 12px; }
+.layout-minimal .stat-box { background: transparent; border: 1px solid rgba(0,0,0,.15); }
+.layout-scrapbook .glass { border: 2px dashed var(--accent); border-radius: 10px; box-shadow: 4px 6px 0 rgba(0,0,0,.08); transform: rotate(-.7deg); }
+.layout-scrapbook .glass:nth-child(even) { transform: rotate(.7deg); }
+.layout-scrapbook .avatar { border-radius: 14px; transform: rotate(-3deg); }
+.layout-scrapbook .collage-grid img { transform: rotate(-3deg); border: 6px solid #fff; }
+.layout-scrapbook .collage-grid img:nth-child(even) { transform: rotate(3deg); }
+.layout-y2k .glass { border: 3px solid var(--accent); box-shadow: 6px 6px 0 var(--accent); border-radius: 10px; }
+.layout-y2k h2, .layout-y2k h3 { text-transform: uppercase; letter-spacing: 3px; }
+.layout-y2k .avatar { border: 5px double var(--accent); }
+.layout-y2k .stat-box { border-radius: 4px; border: 2px solid var(--ptext); }
+.layout-dreamy .glass { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-radius: 32px; box-shadow: 0 0 40px var(--accent); border: 1px solid rgba(255,255,255,.7); }
+.layout-dreamy .avatar { box-shadow: 0 0 25px var(--accent); }
+.layout-dreamy h2 { letter-spacing: 3px; }
+.layout-cozy .glass { border-radius: 22px; box-shadow: none; }
+.layout-cozy h3 { text-transform: uppercase; letter-spacing: 1px; }
+.layout-cozy .avatar { border-radius: 22px; }
+.layout-cozy .view-top { display: grid; grid-template-columns: auto 1fr; column-gap: 18px; text-align: left; align-items: center; }
+.layout-cozy .view-top > * { grid-column: 1 / -1; }
+.layout-cozy .view-top > .avatar { grid-column: 1; grid-row: 2 / span 4; }
+.layout-cozy .view-top > h2, .layout-cozy .view-top > .online-line, .layout-cozy .view-top > .follow-line,
+.layout-cozy .view-top > .headline, .layout-cozy .view-top > .mood-chip { grid-column: 2; }
+
+/* chat */
+.room-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+.room-tab { border: 0; border-radius: 20px; padding: 9px 15px; background: var(--blue); color: var(--ink); }
+.room-tab.active { background: var(--pink); font-weight: 700; }
+.chat-box { height: min(60vh, 460px); overflow-y: auto; border: 1px solid #eadfe0; border-radius: 16px; background: #fffdfb; padding: 12px; }
+.chat-msg { display: flex; gap: 10px; margin: 0 0 12px; align-items: flex-start; }
+.chat-msg.mine { flex-direction: row-reverse; }
+.chat-avatar { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: var(--blue); flex: none; border: 2px solid var(--pink); }
+.chat-bubble { max-width: min(75%, 520px); background: var(--blue); border-radius: 16px; padding: 8px 12px; overflow-wrap: anywhere; }
+.chat-msg.mine .chat-bubble { background: var(--pink); }
+.chat-head { font-size: 12px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.chat-head .link-btn { color: var(--ink); }
+.chat-text { margin: 3px 0 0; line-height: 1.5; white-space: pre-wrap; }
+.chat-form { display: flex; gap: 8px; margin-top: 12px; }
+.chat-form input { margin: 0; flex: 1; }
+.chat-form button { border-radius: 12px; padding: 0 20px; }
+.chat-del { border: 0; background: none; color: var(--muted); font-size: 12px; padding: 0; }
+
+/* members */
+.members-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-top: 14px; }
+.member-card { border: 1px solid #eee5dc; background: #fffdfb; border-radius: 16px; padding: 14px; text-align: center; color: var(--ink); }
+.member-card img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 3px solid var(--pink); background: var(--blue); }
+.member-card strong { display: block; margin-top: 8px; overflow-wrap: anywhere; }
+.member-card span { font-size: 12px; color: var(--muted); }
+
+footer { text-align: center; padding: 25px; color: var(--muted); font-size: 13px; }
+.hidden { display: none !important; }
+
+@media (max-width: 650px) {
+  .studio-grid { grid-template-columns: 1fr; }
+  .auth-panel { padding: 23px; }
+  .logo { font-size: 23px; }
+  .collage-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
 </style>
 </head>
@@ -975,15 +220,10 @@ footer {
 </header>
 
 <!-- LOGIN AND SIGN UP -->
-
 <main id="authScreen" class="auth-wrap">
   <section class="panel auth-panel" id="authPanel">
-
     <h1>Welcome to UNKNOWN</h1>
-    <p class="subtitle">
-      Your corner of the internet. Make friends, share your thoughts,
-      and be yourself.
-    </p>
+    <p class="subtitle">Your corner of the internet. Make friends, share your thoughts, and be yourself.</p>
 
     <div class="tabs">
       <button id="loginTab" class="active" type="button">Log in</button>
@@ -991,50 +231,33 @@ footer {
     </div>
 
     <form id="authForm">
-
       <div id="usernameField" class="hidden">
         <label for="signupUsername">Choose a username</label>
-        <input id="signupUsername" maxlength="25"
-          placeholder="yourusername">
+        <input id="signupUsername" maxlength="25" placeholder="yourusername">
       </div>
-
       <div id="displayField" class="hidden">
         <label for="signupDisplayName">Display name</label>
-        <input id="signupDisplayName" maxlength="40"
-          placeholder="What should we call you?">
+        <input id="signupDisplayName" maxlength="40" placeholder="What should we call you?">
       </div>
-
       <label for="email">Email address</label>
-      <input id="email" type="email" required
-        placeholder="you@example.com">
-
+      <input id="email" type="email" required placeholder="you@example.com">
       <label for="password">Password</label>
-      <input id="password" type="password" required
-        minlength="6" placeholder="At least 6 characters">
-
-      <button class="primary full" id="submitButton" type="submit">
-        Log in ♡
-      </button>
+      <input id="password" type="password" required minlength="6" placeholder="At least 6 characters">
+      <button class="primary full" id="submitButton" type="submit">Log in ♡</button>
     </form>
 
-    <button class="discord full" id="discordButton" type="button">
-      Continue with Discord
-    </button>
-
+    <button class="discord full" id="discordButton" type="button">Continue with Discord</button>
     <p id="message" role="status"></p>
   </section>
 </main>
 
 <!-- MEMBERS ONLY COMMUNITY -->
-
 <main id="community" class="page">
 
   <section class="panel profile-top">
     <h1>UNKNOWN ♡</h1>
     <p class="subtitle">Your world, your space.</p>
-    <button class="logout" id="logoutButton" type="button">
-      Log out
-    </button>
+    <button class="logout" id="logoutButton" type="button">Log out</button>
   </section>
 
   <nav class="community-nav">
@@ -1051,19 +274,12 @@ footer {
     <img id="profileBanner" class="banner" alt="Profile banner">
 
     <div class="glass profile-top">
-      <img id="avatarPreview" class="avatar"
-        src="https://placehold.co/125x125?text=%E2%99%A1"
-        alt="Profile picture">
-
+      <img id="avatarPreview" class="avatar" src="https://placehold.co/125x125?text=%E2%99%A1" alt="Profile picture">
       <h2 id="profileName">Loading profile...</h2>
       <p id="profileBio"></p>
-
-      <button type="button" class="primary full" id="viewMyProfileButton">
-        VIEW MY PROFILE ♡
-      </button>
+      <button type="button" class="primary full" id="viewMyProfileButton">VIEW MY PROFILE ♡</button>
     </div>
 
-    <!-- BASIC INFO -->
     <div class="glass">
       <h3 class="section-title">Edit your profile ♡</h3>
 
@@ -1077,8 +293,7 @@ footer {
       <input id="editUsername" maxlength="25">
 
       <label for="editHeadline">Headline (shows under your name)</label>
-      <input id="editHeadline" maxlength="80"
-        placeholder="a little line about you ✦">
+      <input id="editHeadline" maxlength="80" placeholder="a little line about you ✦">
 
       <label for="editMood">Current mood</label>
       <select id="editMood">
@@ -1097,45 +312,31 @@ footer {
       <textarea id="editBio" maxlength="1000"></textarea>
 
       <label for="editInterests">Interests</label>
-      <textarea id="editInterests" maxlength="500"
-        placeholder="drawing, snow days, collecting stickers..."></textarea>
+      <textarea id="editInterests" maxlength="500" placeholder="drawing, snow days, collecting stickers..."></textarea>
 
       <label for="editFavorites">Favorites (music, shows, games...)</label>
-      <textarea id="editFavorites" maxlength="500"
-        placeholder="songs, artists, movies, anything you love ♡"></textarea>
+      <textarea id="editFavorites" maxlength="500" placeholder="songs, artists, movies, anything you love ♡"></textarea>
     </div>
 
-    <!-- LOOK & STYLE -->
     <div class="glass">
       <h3 class="section-title">Look &amp; style ✦</h3>
       <p class="subtitle">Customize your UNKNOWN space.</p>
 
       <div class="studio-grid">
-
         <div class="studio-settings">
           <h3>Choose your aesthetic ♡</h3>
 
           <div class="theme-options">
-            <button type="button" class="theme-choice"
-              data-bg="#EAF4FF" data-accent="#BFC7E8"
-              data-text="#34445D">❄️ Winter</button>
-
-            <button type="button" class="theme-choice"
-              data-bg="#FCEAF2" data-accent="#E9B9CE"
-              data-text="#704C60">🎀 Coquette</button>
-
-            <button type="button" class="theme-choice"
-              data-bg="#EDE5FF" data-accent="#C5B2F0"
-              data-text="#51436E">🦋 Dreamy</button>
-
-            <button type="button" class="theme-choice"
-              data-bg="#FFF0D9" data-accent="#E9C28C"
-              data-text="#72583D">☀️ Vintage</button>
+            <button type="button" class="theme-choice" data-bg="#EAF4FF" data-accent="#BFC7E8" data-text="#34445D">❄️ Winter</button>
+            <button type="button" class="theme-choice" data-bg="#FCEAF2" data-accent="#E9B9CE" data-text="#704C60">🎀 Coquette</button>
+            <button type="button" class="theme-choice" data-bg="#EDE5FF" data-accent="#C5B2F0" data-text="#51436E">🦋 Dreamy</button>
+            <button type="button" class="theme-choice" data-bg="#FFF0D9" data-accent="#E9C28C" data-text="#72583D">☀️ Vintage</button>
           </div>
 
           <label for="layoutStyle">Profile layout</label>
           <select id="layoutStyle">
             <option value="classic">Classic</option>
+            <option value="cozy">Cozy ❄️</option>
             <option value="magazine">Magazine</option>
             <option value="minimal">Minimal</option>
             <option value="scrapbook">Scrapbook</option>
@@ -1152,16 +353,13 @@ footer {
           </select>
 
           <label for="bgColor">Card &amp; background color</label>
-          <input class="color-input" type="color"
-            id="bgColor" value="#fffaf1">
+          <input class="color-input" type="color" id="bgColor" value="#fffaf1">
 
           <label for="accentColor">Accent color</label>
-          <input class="color-input" type="color"
-            id="accentColor" value="#dcecff">
+          <input class="color-input" type="color" id="accentColor" value="#dcecff">
 
           <label for="textColor">Text color</label>
-          <input class="color-input" type="color"
-            id="textColor" value="#514d4a">
+          <input class="color-input" type="color" id="textColor" value="#514d4a">
 
           <label for="fontFamily">Choose font</label>
           <select id="fontFamily">
@@ -1179,6 +377,21 @@ footer {
 
           <label for="bannerUpload">Profile banner</label>
           <input type="file" id="bannerUpload" accept="image/*">
+
+          <label for="bannerHeight">Banner height</label>
+          <input type="range" id="bannerHeight" min="100" max="300" value="170">
+
+          <label for="bannerPos">Banner picture position (up / down)</label>
+          <input type="range" id="bannerPos" min="0" max="100" value="50">
+
+          <label for="avatarSize">Profile picture size</label>
+          <input type="range" id="avatarSize" min="80" max="200" value="125">
+
+          <label for="collageCols">Photo wall columns</label>
+          <select id="collageCols">
+            <option value="2">2</option>
+            <option value="3">3</option>
+          </select>
         </div>
 
         <div class="studio-preview" id="profilePreview">
@@ -1189,11 +402,9 @@ footer {
           <img id="previewBackground" alt="Background preview">
           <p>Make this space yours.</p>
         </div>
-
       </div>
     </div>
 
-    <!-- STICKERS -->
     <div class="glass">
       <h3 class="section-title">Stickers 🎀</h3>
       <p class="subtitle">Tap a sticker to add it, then drag it anywhere on the board.</p>
@@ -1219,42 +430,30 @@ footer {
 
       <div id="stickerCanvas" class="sticker-board"></div>
 
-      <button type="button" class="small-btn" id="undoStickerButton">
-        Undo last
-      </button>
-      <button type="button" class="small-btn" id="clearStickersButton">
-        Clear stickers
-      </button>
+      <button type="button" class="small-btn" id="undoStickerButton">Undo last</button>
+      <button type="button" class="small-btn" id="clearStickersButton">Clear stickers</button>
     </div>
 
-    <!-- COLLAGE -->
     <div class="glass">
       <h3 class="section-title">Photo collage ♡</h3>
-      <p class="subtitle">Up to 6 photos, shown on your profile.</p>
+      <p class="subtitle">Up to 6 photos, shown on your profile. Tap ✕ on a photo to remove it.</p>
 
       <label for="collageUpload">Add pictures</label>
       <input type="file" id="collageUpload" accept="image/*" multiple>
 
-      <div id="collagePreview"
-        style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0;">
-      </div>
+      <div id="collagePreview" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0;"></div>
 
-      <button type="button" class="small-btn" id="clearCollageButton">
-        Clear collage
-      </button>
+      <button type="button" class="small-btn" id="clearCollageButton">Clear collage</button>
     </div>
 
-    <!-- SAVE -->
     <div class="glass">
-      <button class="primary full" id="saveProfileButton" type="button">
-        SAVE PROFILE ♡
-      </button>
-
+      <button class="primary full" id="saveProfileButton" type="button">SAVE PROFILE ♡</button>
+      <button class="secondary full" id="doneEditingButton" type="button">DONE EDITING ✓ (save &amp; view my profile)</button>
       <p id="profileMessage" class="status"></p>
     </div>
   </section>
 
-  <!-- ============ VIEW A PROFILE (mine or anyone's) ============ -->
+  <!-- ============ VIEW A PROFILE ============ -->
   <section class="panel themed-view hidden" id="viewProfileSection">
 
     <div class="glass view-top profile-top">
@@ -1262,35 +461,25 @@ footer {
       <img id="viewAvatar" class="avatar" alt="Profile picture">
 
       <h2 id="viewName"></h2>
+      <p id="viewOnline" class="online-line hidden"></p>
+      <p id="viewFollowLine" class="follow-line"></p>
       <p id="viewHeadline" class="headline hidden"></p>
       <p id="viewMood" class="mood-chip hidden"></p>
       <p id="viewBio" class="bio"></p>
 
       <div class="stats-row">
-        <div class="stat-box">
-          <strong id="viewStatBlogs">0</strong>
-          <span>📝 Blogs</span>
-        </div>
-        <div class="stat-box">
-          <strong id="viewStatLikes">0</strong>
-          <span>♡ Likes</span>
-        </div>
-        <div class="stat-box">
-          <strong id="viewStatComments">0</strong>
-          <span>💬 Comments</span>
-        </div>
-        <div class="stat-box">
-          <strong id="viewStatFriends">0</strong>
-          <span>🐰 Friends</span>
-        </div>
+        <div class="stat-box"><strong id="viewStatBlogs">0</strong><span>📝 Blogs</span></div>
+        <div class="stat-box"><strong id="viewStatLikes">0</strong><span>♡ Likes</span></div>
+        <div class="stat-box"><strong id="viewStatComments">0</strong><span>💬 Comments</span></div>
+        <div class="stat-box"><strong id="viewStatFollowers">0</strong><span>✦ Followers</span></div>
+        <div class="stat-box"><strong id="viewStatFollowing">0</strong><span>→ Following</span></div>
+        <div class="stat-box"><strong id="viewStatFriends">0</strong><span>🐰 Friends</span></div>
       </div>
 
-      <button type="button" class="primary full hidden" id="viewEditButton">
-        EDIT MY PROFILE ✧
-      </button>
-      <button type="button" class="primary full hidden" id="viewFriendButton">
-        ADD FRIEND 🐰
-      </button>
+      <button type="button" class="primary full hidden" id="viewEditButton">EDIT MY PROFILE ✧</button>
+      <button type="button" class="primary full hidden" id="viewFollowButton">♡ Follow</button>
+      <button type="button" class="secondary full hidden" id="viewMessageButton">Message</button>
+      <button type="button" class="primary full hidden" id="viewFriendButton">ADD FRIEND 🐰</button>
 
       <p id="viewMessage" class="status"></p>
     </div>
@@ -1324,64 +513,45 @@ footer {
     <div class="glass">
       <h3>THE WALL 💬</h3>
       <div class="comment-form">
-        <input id="wallInput" maxlength="500"
-          placeholder="Leave a comment on this wall..." autocomplete="off">
+        <input id="wallInput" maxlength="500" placeholder="Leave a comment on this wall..." autocomplete="off">
         <button type="button" id="wallSend">Send ♡</button>
       </div>
       <p id="wallMessage" class="status"></p>
       <div id="wallList"></div>
     </div>
-
   </section>
 
   <!-- ============ BLOG ============ -->
-
   <section class="panel hidden" id="blogSection">
-
     <h2>THE UNKNOWN BLOG ♡</h2>
-    <p class="subtitle">
-      Share your thoughts, pictures and moments.
-    </p>
+    <p class="subtitle">Share your thoughts, pictures and moments.</p>
 
     <div class="panel">
       <h3>CREATE A POST</h3>
 
       <label for="postTitle">Post title</label>
-      <input id="postTitle" maxlength="120"
-        placeholder="Give your post a title...">
+      <input id="postTitle" maxlength="120" placeholder="Give your post a title...">
 
       <label for="postContent">Your post</label>
-      <textarea id="postContent" maxlength="10000"
-        placeholder="What's on your mind?"></textarea>
+      <textarea id="postContent" maxlength="10000" placeholder="What's on your mind?"></textarea>
 
       <label for="postImage">Add a picture</label>
       <input id="postImage" type="file" accept="image/*">
 
-      <img id="postImagePreview" class="hidden"
-        alt="Post image preview"
-        style="max-width:100%;max-height:250px;object-fit:contain">
+      <img id="postImagePreview" class="hidden" alt="Post image preview" style="max-width:100%;max-height:250px;object-fit:contain">
 
-      <button class="primary full" id="publishPostButton" type="button">
-        PUBLISH POST ♡
-      </button>
-
+      <button class="primary full" id="publishPostButton" type="button">PUBLISH POST ♡</button>
       <p id="postMessage" class="status"></p>
     </div>
 
     <h3>LATEST POSTS</h3>
-    <div id="blogFeed">
-      <p>Loading posts...</p>
-    </div>
-
+    <div id="blogFeed"><p>Loading posts...</p></div>
   </section>
 
   <!-- ============ CHAT ============ -->
-
   <section class="panel hidden" id="chatSection">
-    <h2>OPEN CHAT 💬</h2>
-    <p class="subtitle">
-      Everyone here can see these messages. Be kind, say hi ♡
-    </p>
+    <h2>MEMBERS CHAT 💬</h2>
+    <p class="subtitle">Only logged-in members can see these messages. Be kind, say hi ♡</p>
 
     <div class="room-tabs" id="roomTabs">
       <button type="button" class="room-tab active" data-room="lounge">🛋️ Lounge</button>
@@ -1393,8 +563,7 @@ footer {
     <div id="chatMessages" class="chat-box"></div>
 
     <div class="chat-form">
-      <input id="chatInput" maxlength="500"
-        placeholder="Say something nice..." autocomplete="off">
+      <input id="chatInput" maxlength="500" placeholder="Say something nice..." autocomplete="off">
       <button type="button" class="primary" id="chatSend">Send ♡</button>
     </div>
 
@@ -1402,18 +571,14 @@ footer {
   </section>
 
   <!-- ============ MEMBERS ============ -->
-
   <section class="panel hidden" id="membersSection">
     <h2>MEMBERS ✧</h2>
     <p class="subtitle">Tap anyone to visit their profile.</p>
-
     <input id="memberSearch" placeholder="Search by name or username...">
-
     <div id="membersGrid" class="members-grid"></div>
   </section>
 
   <!-- ============ FRIENDS ============ -->
-
   <section class="panel hidden" id="friendsSection">
     <h2>MY FRIENDS ♡ 🐰</h2>
     <p class="subtitle">Make your little UNKNOWN circle!</p>
@@ -1422,18 +587,13 @@ footer {
       <h3>YOUR FRIEND LINK 🎀</h3>
       <p>Share this link so people can add you.</p>
       <input id="myFriendLink" readonly>
-      <button class="primary full" id="copyFriendLink" type="button">
-        COPY MY FRIEND LINK ♡
-      </button>
+      <button class="primary full" id="copyFriendLink" type="button">COPY MY FRIEND LINK ♡</button>
     </div>
 
     <div class="panel">
       <h3>ADD A FRIEND</h3>
-      <input id="friendLinkInput"
-        placeholder="Paste your friend's link here">
-      <button class="primary full" id="addFriendButton" type="button">
-        SEND FRIEND REQUEST 🐰
-      </button>
+      <input id="friendLinkInput" placeholder="Paste your friend's link here">
+      <button class="primary full" id="addFriendButton" type="button">SEND FRIEND REQUEST 🐰</button>
       <p id="friendMessage" class="status"></p>
     </div>
 
@@ -1455,68 +615,40 @@ footer {
 /* ==================================
    SUPABASE CONNECTION
 ================================== */
-
-const SUPABASE_URL =
-  "https://axroeufkhinxutgmceho.supabase.co";
-
-const SUPABASE_KEY =
-  "sb_publishable_pOXd767HQdXxZJFE57WPdg_cyQTz6Nl";
-
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+const SUPABASE_URL = "https://axroeufkhinxutgmceho.supabase.co";
+const SUPABASE_KEY = "sb_publishable_pOXd767HQdXxZJFE57WPdg_cyQTz6Nl";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 /* ==================================
    GLOBAL STATE + CONSTANTS
 ================================== */
-
 let mode = "login";
 let currentProfile = null;
-
 let stickerList = [];
 let collageUrls = [];
 let newCollageFiles = [];
-
 let viewingId = null;
 let friendAction = null;
-
 let currentRoom = "lounge";
 let chatChannel = null;
 let chatPoll = null;
 let lastChatSend = 0;
+let heartbeat = null;
+let finishAfterSave = false;
 const chatSeen = new Set();
-
 const profileCache = new Map();
 const openComments = new Set();
 let membersCache = [];
 
-const FONTS = [
-  "Quicksand", "Comfortaa", "Georgia",
-  "DM Serif Display", "Sacramento", "Arial", "Courier New"
-];
-
-const LAYOUTS = [
-  "classic", "magazine", "minimal", "scrapbook", "y2k", "dreamy"
-];
-
-const CURSORS = {
-  default: "auto",
-  pointer: "pointer",
-  crosshair: "crosshair",
-  help: "help"
-};
-
-const PLACEHOLDER_AVATAR =
-  "https://placehold.co/125x125?text=%E2%99%A1";
+const FONTS = ["Quicksand", "Comfortaa", "Georgia", "DM Serif Display", "Sacramento", "Arial", "Courier New"];
+const LAYOUTS = ["classic", "magazine", "minimal", "scrapbook", "y2k", "dreamy", "cozy"];
+const CURSORS = { default: "auto", pointer: "pointer", crosshair: "crosshair", help: "help" };
+const PLACEHOLDER_AVATAR = "https://placehold.co/125x125?text=%E2%99%A1";
 
 /* ==================================
    GENERAL HELPERS
 ================================== */
-
-function byId(id) {
-  return document.getElementById(id);
-}
+function byId(id) { return document.getElementById(id); }
 
 function showMessage(id, message, error = false) {
   const element = byId(id);
@@ -1524,16 +656,13 @@ function showMessage(id, message, error = false) {
   element.style.color = error ? "#b34c64" : "#557c66";
 }
 
-/* Profile data from other members is untrusted, so check
-   every URL / color / font before putting it on the page. */
+/* Profile data from other members is untrusted: check every URL / color / font. */
 function safeUrl(url) {
-  return typeof url === "string" &&
-    /^https:\/\/[^\s"'()<>\\]+$/.test(url) ? url : "";
+  return typeof url === "string" && /^https:\/\/[^\s"'()<>\\]+$/.test(url) ? url : "";
 }
 
 function safeColor(color, fallback) {
-  return typeof color === "string" &&
-    /^#[0-9a-f]{6}$/i.test(color) ? color : fallback;
+  return typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color) ? color : fallback;
 }
 
 function hexToRgba(hex, alpha) {
@@ -1544,9 +673,7 @@ function hexToRgba(hex, alpha) {
 }
 
 function nameOfProfile(profile) {
-  return profile?.display_name ||
-    profile?.username ||
-    "UNKNOWN member";
+  return profile?.display_name || profile?.username || "UNKNOWN member";
 }
 
 function profileLink(userId, name) {
@@ -1559,10 +686,7 @@ function profileLink(userId, name) {
 }
 
 async function ensureProfiles(ids) {
-  const need = [...new Set(ids)].filter(
-    id => id && !profileCache.has(id)
-  );
-
+  const need = [...new Set(ids)].filter(id => id && !profileCache.has(id));
   if (!need.length) return;
 
   const { data } = await db
@@ -1577,15 +701,12 @@ function parseStickers(raw) {
   try {
     const list = JSON.parse(raw || "[]");
     if (!Array.isArray(list)) return [];
-
     return list.slice(0, 20).map(item => ({
       e: String(item.e || "").slice(0, 8),
       x: Math.min(92, Math.max(0, Number(item.x) || 0)),
       y: Math.min(80, Math.max(0, Number(item.y) || 0))
     })).filter(item => item.e);
-  } catch (_) {
-    return [];
-  }
+  } catch (_) { return []; }
 }
 
 function parseCollage(raw) {
@@ -1593,23 +714,16 @@ function parseCollage(raw) {
     const list = JSON.parse(raw || "[]");
     if (!Array.isArray(list)) return [];
     return list.map(safeUrl).filter(Boolean).slice(0, 6);
-  } catch (_) {
-    return [];
-  }
+  } catch (_) { return []; }
 }
 
 function setMode(newMode) {
   mode = newMode;
-
   byId("loginTab").classList.toggle("active", mode === "login");
   byId("signupTab").classList.toggle("active", mode === "signup");
-
   byId("usernameField").classList.toggle("hidden", mode !== "signup");
   byId("displayField").classList.toggle("hidden", mode !== "signup");
-
-  byId("submitButton").textContent =
-    mode === "signup" ? "Create my account ♡" : "Log in ♡";
-
+  byId("submitButton").textContent = mode === "signup" ? "Create my account ♡" : "Log in ♡";
   showMessage("message", "");
 }
 
@@ -1617,43 +731,54 @@ byId("loginTab").addEventListener("click", () => setMode("login"));
 byId("signupTab").addEventListener("click", () => setMode("signup"));
 
 /* ==================================
+   ONLINE STATUS
+================================== */
+function isOnline(profile) {
+  return !!profile?.last_seen &&
+    Date.now() - new Date(profile.last_seen).getTime() < 5 * 60 * 1000;
+}
+
+async function pingOnline() {
+  if (!currentProfile) return;
+  const now = new Date().toISOString();
+  await db.from("profiles").update({ last_seen: now }).eq("id", currentProfile.id);
+  currentProfile.last_seen = now;
+}
+
+function startHeartbeat() {
+  stopHeartbeat();
+  pingOnline();
+  heartbeat = setInterval(pingOnline, 120000);
+}
+
+function stopHeartbeat() {
+  if (heartbeat) { clearInterval(heartbeat); heartbeat = null; }
+}
+
+/* ==================================
    AUTHENTICATION
 ================================== */
-
 byId("authForm").addEventListener("submit", async (event) => {
   event.preventDefault();
-
   const button = byId("submitButton");
   button.disabled = true;
 
   try {
     const email = byId("email").value.trim();
     const password = byId("password").value;
-
     showMessage("message", "One moment...");
 
     if (mode === "signup") {
-      const username =
-        byId("signupUsername").value.trim().toLowerCase();
-
-      const displayName =
-        byId("signupDisplayName").value.trim();
+      const username = byId("signupUsername").value.trim().toLowerCase();
+      const displayName = byId("signupDisplayName").value.trim();
 
       if (!/^[a-z0-9_]{3,25}$/.test(username)) {
-        throw new Error(
-          "Use 3–25 letters, numbers or underscores for your username."
-        );
+        throw new Error("Use 3–25 letters, numbers or underscores for your username.");
       }
 
       const { data, error } = await db.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            username,
-            display_name: displayName || username
-          }
-        }
+        email, password,
+        options: { data: { username, display_name: displayName || username } }
       });
 
       if (error) throw error;
@@ -1661,26 +786,15 @@ byId("authForm").addEventListener("submit", async (event) => {
       if (data.session) {
         await showCommunity(data.user);
       } else {
-        showMessage(
-          "message",
-          "Account created! Check your email to confirm your account, then log in."
-        );
+        showMessage("message", "Account created! Check your email to confirm your account, then log in.");
       }
-
     } else {
-      const { data, error } = await db.auth.signInWithPassword({
-        email,
-        password
-      });
-
+      const { data, error } = await db.auth.signInWithPassword({ email, password });
       if (error) throw error;
-
       await showCommunity(data.user);
     }
-
   } catch (error) {
     showMessage("message", error.message, true);
-
   } finally {
     button.disabled = false;
   }
@@ -1688,28 +802,19 @@ byId("authForm").addEventListener("submit", async (event) => {
 
 byId("discordButton").addEventListener("click", async () => {
   showMessage("message", "Opening Discord...");
-
   const { error } = await db.auth.signInWithOAuth({
     provider: "discord",
-    options: {
-      redirectTo: window.location.origin
-    }
+    options: { redirectTo: window.location.origin }
   });
-
   if (error) showMessage("message", error.message, true);
 });
 
 /* ==================================
    NAVIGATION
 ================================== */
-
 const SECTIONS = {
-  profile: "profileSection",
-  view: "viewProfileSection",
-  blog: "blogSection",
-  chat: "chatSection",
-  members: "membersSection",
-  friends: "friendsSection"
+  profile: "profileSection", view: "viewProfileSection", blog: "blogSection",
+  chat: "chatSection", members: "membersSection", friends: "friendsSection"
 };
 
 function showSection(section) {
@@ -1718,7 +823,6 @@ function showSection(section) {
   });
 
   if (section !== "chat") stopChatPoll();
-
   if (section === "blog") loadPosts();
   if (section === "chat") enterChat();
   if (section === "members") loadMembers();
@@ -1735,55 +839,34 @@ byId("viewMyProfileButton").addEventListener("click", () => {
   if (currentProfile) openProfile(currentProfile.id);
 });
 
-byId("viewEditButton").addEventListener("click", () => {
-  showSection("profile");
-});
+byId("viewEditButton").addEventListener("click", () => showSection("profile"));
 
 /* ==================================
    IMAGE UPLOAD
 ================================== */
-
 async function uploadImage(file, userId, type) {
   if (!file) return null;
+  if (!file.type.startsWith("image/")) throw new Error("Please select an image.");
+  if (file.size > 5 * 1024 * 1024) throw new Error("Images must be smaller than 5 MB.");
 
-  if (!file.type.startsWith("image/")) {
-    throw new Error("Please select an image.");
-  }
-
-  if (file.size > 5 * 1024 * 1024) {
-    throw new Error("Images must be smaller than 5 MB.");
-  }
-
-  const extension =
-    file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "");
-
-  const path =
-    userId + "/" + type + "-" + Date.now() + "-" +
-    Math.floor(Math.random() * 10000) + "." + extension;
+  const extension = file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "");
+  const path = userId + "/" + type + "-" + Date.now() + "-" + Math.floor(Math.random() * 10000) + "." + extension;
 
   const { error } = await db.storage
     .from("profile-images")
-    .upload(path, file, {
-      contentType: file.type,
-      upsert: false
-    });
+    .upload(path, file, { contentType: file.type, upsert: false });
 
   if (error) throw error;
 
-  const { data } = db.storage
-    .from("profile-images")
-    .getPublicUrl(path);
-
+  const { data } = db.storage.from("profile-images").getPublicUrl(path);
   return data.publicUrl;
 }
 
 /* ==================================
-   THEMES (colors, font, layout, cursor)
+   THEMES + ADJUSTABLE PICTURES
 ================================== */
-
 function applyTheme(element, profile, isView) {
   const p = profile || {};
-
   const bg = safeColor(p.background_color, "#fffaf1");
   const accent = safeColor(p.accent_color, "#dcecff");
   const text = safeColor(p.text_color, "#514d4a");
@@ -1805,19 +888,46 @@ function applyTheme(element, profile, isView) {
     element.style.cursor = CURSORS[p.cursor_style] || "auto";
 
     LAYOUTS.forEach(name => element.classList.remove("layout-" + name));
-
-    const layout = LAYOUTS.includes(p.layout_style)
-      ? p.layout_style
-      : "classic";
-
+    const layout = LAYOUTS.includes(p.layout_style) ? p.layout_style : "classic";
     element.classList.add("layout-" + layout);
   }
 }
 
+/* scope "edit" = your edit page, anything else = the profile view */
+function applyPicSettings(p, scope) {
+  const height = Math.min(300, Math.max(100, Number(p.banner_height) || 170));
+  const pos = Math.min(100, Math.max(0, Number(p.banner_pos ?? 50)));
+  const size = Math.min(200, Math.max(80, Number(p.avatar_size) || 125));
+  const cols = Number(p.collage_cols) === 2 ? 2 : 3;
+  const edit = scope === "edit";
+
+  const banner = byId(edit ? "profileBanner" : "viewBanner");
+  banner.style.height = height + "px";
+  banner.style.objectPosition = "50% " + pos + "%";
+
+  const avatar = byId(edit ? "avatarPreview" : "viewAvatar");
+  avatar.style.width = size + "px";
+  avatar.style.height = size + "px";
+
+  if (!edit) {
+    byId("viewCollage").style.gridTemplateColumns = "repeat(" + cols + ", minmax(0, 1fr))";
+  }
+}
+
+["bannerHeight", "bannerPos", "avatarSize", "collageCols"].forEach(id => {
+  byId(id).addEventListener("input", () => {
+    applyPicSettings({
+      banner_height: byId("bannerHeight").value,
+      banner_pos: byId("bannerPos").value,
+      avatar_size: byId("avatarSize").value,
+      collage_cols: byId("collageCols").value
+    }, "edit");
+  });
+});
+
 /* ==================================
    STICKERS (drag + drop board)
 ================================== */
-
 function renderStickerBoard(board, list, editable) {
   board.replaceChildren();
 
@@ -1841,15 +951,11 @@ function renderStickerBoard(board, list, editable) {
       element.addEventListener("pointerdown", event => {
         event.preventDefault();
         element.setPointerCapture(event.pointerId);
-
         const rect = board.getBoundingClientRect();
 
         const move = moveEvent => {
-          item.x = Math.min(92, Math.max(0,
-            ((moveEvent.clientX - rect.left) / rect.width) * 100 - 4));
-          item.y = Math.min(80, Math.max(0,
-            ((moveEvent.clientY - rect.top) / rect.height) * 100 - 8));
-
+          item.x = Math.min(92, Math.max(0, ((moveEvent.clientX - rect.left) / rect.width) * 100 - 4));
+          item.y = Math.min(80, Math.max(0, ((moveEvent.clientY - rect.top) / rect.height) * 100 - 8));
           element.style.left = item.x + "%";
           element.style.top = item.y + "%";
         };
@@ -1876,13 +982,7 @@ document.querySelectorAll(".sticker-choice").forEach(button => {
       showMessage("profileMessage", "You can use up to 20 stickers.", true);
       return;
     }
-
-    stickerList.push({
-      e: button.textContent.trim(),
-      x: 8 + Math.random() * 70,
-      y: 8 + Math.random() * 55
-    });
-
+    stickerList.push({ e: button.textContent.trim(), x: 8 + Math.random() * 70, y: 8 + Math.random() * 55 });
     renderStickerBoard(byId("stickerCanvas"), stickerList, true);
   });
 });
@@ -1900,24 +1000,36 @@ byId("clearStickersButton").addEventListener("click", () => {
 /* ==================================
    PHOTO COLLAGE (edit)
 ================================== */
-
 function renderCollagePreview() {
   const box = byId("collagePreview");
   box.replaceChildren();
 
-  collageUrls.forEach(url => {
-    const image = document.createElement("img");
-    image.src = url;
-    image.alt = "Collage photo";
-    box.appendChild(image);
-  });
+  const add = (src, remove) => {
+    const wrap = document.createElement("div");
+    wrap.style.position = "relative";
 
-  newCollageFiles.forEach(file => {
     const image = document.createElement("img");
-    image.src = URL.createObjectURL(file);
-    image.alt = "New collage photo";
-    box.appendChild(image);
-  });
+    image.src = src;
+    image.alt = "Collage photo";
+
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "small-btn";
+    x.textContent = "✕";
+    x.style.cssText = "position:absolute;top:4px;right:4px;margin:0;padding:3px 8px;";
+    x.addEventListener("click", remove);
+
+    wrap.append(image, x);
+    box.appendChild(wrap);
+  };
+
+  collageUrls.forEach((url, i) =>
+    add(url, () => { collageUrls.splice(i, 1); renderCollagePreview(); })
+  );
+
+  newCollageFiles.forEach((file, i) =>
+    add(URL.createObjectURL(file), () => { newCollageFiles.splice(i, 1); renderCollagePreview(); })
+  );
 }
 
 byId("collageUpload").addEventListener("change", event => {
@@ -1952,49 +1064,27 @@ byId("clearCollageButton").addEventListener("click", () => {
 /* ==================================
    PROFILE (load + save)
 ================================== */
-
 async function ensureProfile(user) {
-  const { data, error } = await db
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
-
+  const { data, error } = await db.from("profiles").select("*").eq("id", user.id).maybeSingle();
   if (error) throw error;
-
   if (data) return data;
 
-  const username =
-    user.user_metadata?.username ||
-    user.email?.split("@")[0] ||
-    "member";
-
-  const displayName =
-    user.user_metadata?.display_name || username;
+  const username = user.user_metadata?.username || user.email?.split("@")[0] || "member";
+  const displayName = user.user_metadata?.display_name || username;
 
   const { data: created, error: createError } = await db
     .from("profiles")
-    .insert({
-      id: user.id,
-      username,
-      display_name: displayName,
-      bio: ""
-    })
+    .insert({ id: user.id, username, display_name: displayName, bio: "" })
     .select()
     .single();
 
   if (createError) throw createError;
-
   return created;
 }
 
 function fillEditForm(profile) {
-  byId("profileName").textContent =
-    profile.display_name || profile.username || "UNKNOWN MEMBER";
-
-  byId("previewName").textContent =
-    profile.display_name || profile.username || "YOUR PROFILE";
-
+  byId("profileName").textContent = profile.display_name || profile.username || "UNKNOWN MEMBER";
+  byId("previewName").textContent = profile.display_name || profile.username || "YOUR PROFILE";
   byId("profileBio").textContent = profile.bio || "";
 
   byId("editDisplayName").value = profile.display_name || "";
@@ -2005,11 +1095,9 @@ function fillEditForm(profile) {
   byId("editInterests").value = profile.interests || "";
   byId("editFavorites").value = profile.favorites || "";
 
-  byId("avatarPreview").src =
-    safeUrl(profile.avatar_url) || PLACEHOLDER_AVATAR;
+  byId("avatarPreview").src = safeUrl(profile.avatar_url) || PLACEHOLDER_AVATAR;
 
   const banner = safeUrl(profile.banner_url);
-
   if (banner) {
     byId("profileBanner").src = banner;
     byId("profileBanner").style.display = "block";
@@ -2031,7 +1119,6 @@ async function loadProfile(user) {
   const profile = await ensureProfile(user);
   currentProfile = profile;
   profileCache.set(profile.id, profile);
-
   fillEditForm(profile);
   applyTheme(byId("profileSection"), profile, false);
 }
@@ -2043,19 +1130,12 @@ byId("saveProfileButton").addEventListener("click", async () => {
   try {
     showMessage("profileMessage", "Saving...");
 
-    const { data: { user }, error: authError } =
-      await db.auth.getUser();
-
-    if (authError || !user) {
-      throw new Error("Please log in first.");
-    }
+    const { data: { user }, error: authError } = await db.auth.getUser();
+    if (authError || !user) throw new Error("Please log in first.");
 
     const username = byId("editUsername").value.trim().toLowerCase();
-
     if (!/^[a-z0-9_]{3,25}$/.test(username)) {
-      throw new Error(
-        "Username must contain 3–25 letters, numbers or underscores."
-      );
+      throw new Error("Username must contain 3–25 letters, numbers or underscores.");
     }
 
     const avatarFile = byId("avatarUpload").files[0];
@@ -2066,19 +1146,9 @@ byId("saveProfileButton").addEventListener("click", async () => {
     let bannerUrl = currentProfile?.banner_url || null;
     let backgroundUrl = currentProfile?.background_image_url || null;
 
-    if (avatarFile) {
-      avatarUrl = await uploadImage(avatarFile, user.id, "avatar");
-    }
-
-    if (bannerFile) {
-      bannerUrl = await uploadImage(bannerFile, user.id, "banner");
-    }
-
-    if (backgroundFile) {
-      backgroundUrl = await uploadImage(
-        backgroundFile, user.id, "background"
-      );
-    }
+    if (avatarFile) avatarUrl = await uploadImage(avatarFile, user.id, "avatar");
+    if (bannerFile) bannerUrl = await uploadImage(bannerFile, user.id, "banner");
+    if (backgroundFile) backgroundUrl = await uploadImage(backgroundFile, user.id, "background");
 
     for (const file of newCollageFiles) {
       const url = await uploadImage(file, user.id, "collage");
@@ -2107,7 +1177,11 @@ byId("saveProfileButton").addEventListener("click", async () => {
       font_family: byId("fontFamily").value,
       layout_style: byId("layoutStyle").value,
       banner_url: bannerUrl,
-      background_image_url: backgroundUrl
+      background_image_url: backgroundUrl,
+      banner_height: Number(byId("bannerHeight").value),
+      banner_pos: Number(byId("bannerPos").value),
+      avatar_size: Number(byId("avatarSize").value),
+      collage_cols: Number(byId("collageCols").value)
     };
 
     const { data, error } = await db
@@ -2121,12 +1195,8 @@ byId("saveProfileButton").addEventListener("click", async () => {
     currentProfile = { ...currentProfile, ...data };
     profileCache.set(currentProfile.id, currentProfile);
 
-    byId("profileName").textContent =
-      data.display_name || data.username;
-
-    byId("previewName").textContent =
-      data.display_name || data.username;
-
+    byId("profileName").textContent = data.display_name || data.username;
+    byId("previewName").textContent = data.display_name || data.username;
     byId("profileBio").textContent = data.bio || "";
 
     if (safeUrl(avatarUrl)) byId("avatarPreview").src = avatarUrl;
@@ -2142,58 +1212,51 @@ byId("saveProfileButton").addEventListener("click", async () => {
 
     renderCollagePreview();
     applyTheme(byId("profileSection"), currentProfile, false);
+    applyPicSettings(currentProfile, "edit");
 
     showMessage("profileMessage", "Your profile has been saved! ♡");
 
+    if (finishAfterSave) {
+      finishAfterSave = false;
+      openProfile(currentProfile.id);
+    }
   } catch (error) {
+    finishAfterSave = false;
     showMessage("profileMessage", error.message, true);
-
   } finally {
     button.disabled = false;
   }
 });
 
+byId("doneEditingButton").addEventListener("click", () => {
+  finishAfterSave = true;
+  byId("saveProfileButton").click();
+});
+
 /* ==================================
    LOOK & STYLE PREVIEW
 ================================== */
-
 const preview = byId("profilePreview");
 
 function updatePreview() {
   preview.style.backgroundColor = byId("bgColor").value;
-
-  preview.style.border =
-    "5px solid " + byId("accentColor").value;
-
+  preview.style.border = "5px solid " + byId("accentColor").value;
   preview.style.color = byId("textColor").value;
-
-  preview.style.fontFamily =
-    '"' + byId("fontFamily").value + '", sans-serif';
+  preview.style.fontFamily = '"' + byId("fontFamily").value + '", sans-serif';
 
   const layout = byId("layoutStyle").value;
-
-  preview.style.textAlign =
-    layout === "minimal" || layout === "magazine" ? "left" : "center";
-
-  preview.style.padding =
-    layout === "magazine" ? "35px" : "20px";
-
+  preview.style.textAlign = layout === "minimal" || layout === "magazine" || layout === "cozy" ? "left" : "center";
+  preview.style.padding = layout === "magazine" ? "35px" : "20px";
   preview.style.borderRadius =
     layout === "dreamy" ? "40px" :
     layout === "y2k" || layout === "minimal" ? "6px" : "24px";
 }
 
-["bgColor", "accentColor", "textColor"].forEach(id => {
-  byId(id).addEventListener("input", updatePreview);
-});
-
-["fontFamily", "layoutStyle"].forEach(id => {
-  byId(id).addEventListener("change", updatePreview);
-});
+["bgColor", "accentColor", "textColor"].forEach(id => byId(id).addEventListener("input", updatePreview));
+["fontFamily", "layoutStyle"].forEach(id => byId(id).addEventListener("change", updatePreview));
 
 byId("editDisplayName").addEventListener("input", () => {
-  byId("previewName").textContent =
-    byId("editDisplayName").value.trim() || "YOUR PROFILE";
+  byId("previewName").textContent = byId("editDisplayName").value.trim() || "YOUR PROFILE";
 });
 
 document.querySelectorAll(".theme-choice").forEach(button => {
@@ -2201,37 +1264,26 @@ document.querySelectorAll(".theme-choice").forEach(button => {
     byId("bgColor").value = button.dataset.bg;
     byId("accentColor").value = button.dataset.accent;
     byId("textColor").value = button.dataset.text;
-
     updatePreview();
-
-    showMessage(
-      "profileMessage",
-      "Your new theme is ready! Press SAVE PROFILE ♡"
-    );
+    showMessage("profileMessage", "Your new theme is ready! Press SAVE PROFILE ♡");
   });
 });
 
 function loadProfileSettings(profile) {
-  byId("bgColor").value =
-    safeColor(profile.background_color, "#fffaf1");
+  byId("bgColor").value = safeColor(profile.background_color, "#fffaf1");
+  byId("accentColor").value = safeColor(profile.accent_color, "#dcecff");
+  byId("textColor").value = safeColor(profile.text_color, "#514d4a");
+  byId("fontFamily").value = FONTS.includes(profile.font_family) ? profile.font_family : "Quicksand";
+  byId("layoutStyle").value = LAYOUTS.includes(profile.layout_style) ? profile.layout_style : "classic";
+  byId("cursorChoice").value = CURSORS[profile.cursor_style] ? profile.cursor_style : "default";
 
-  byId("accentColor").value =
-    safeColor(profile.accent_color, "#dcecff");
-
-  byId("textColor").value =
-    safeColor(profile.text_color, "#514d4a");
-
-  byId("fontFamily").value =
-    FONTS.includes(profile.font_family) ? profile.font_family : "Quicksand";
-
-  byId("layoutStyle").value =
-    LAYOUTS.includes(profile.layout_style) ? profile.layout_style : "classic";
-
-  byId("cursorChoice").value =
-    CURSORS[profile.cursor_style] ? profile.cursor_style : "default";
+  byId("bannerHeight").value = profile.banner_height || 170;
+  byId("bannerPos").value = profile.banner_pos ?? 50;
+  byId("avatarSize").value = profile.avatar_size || 125;
+  byId("collageCols").value = profile.collage_cols === 2 ? "2" : "3";
+  applyPicSettings(profile, "edit");
 
   const background = safeUrl(profile.background_image_url);
-
   if (background) {
     byId("previewBackground").src = background;
     byId("previewBackground").style.display = "block";
@@ -2258,12 +1310,10 @@ function previewUpload(inputId, imageId) {
     }
 
     const reader = new FileReader();
-
     reader.onload = () => {
       byId(imageId).src = reader.result;
       byId(imageId).style.display = "block";
     };
-
     reader.readAsDataURL(file);
   });
 }
@@ -2272,17 +1322,11 @@ previewUpload("bannerUpload", "previewBanner");
 previewUpload("backgroundUpload", "previewBackground");
 
 /* ==================================
-   VIEW A PROFILE (yours or anyone's)
+   VIEW A PROFILE
 ================================== */
-
 async function openProfile(userId) {
   try {
-    const { data: profile, error } = await db
-      .from("profiles")
-      .select("*")
-      .eq("id", userId)
-      .maybeSingle();
-
+    const { data: profile, error } = await db.from("profiles").select("*").eq("id", userId).maybeSingle();
     if (error) throw error;
     if (!profile) throw new Error("We couldn't find that profile.");
 
@@ -2291,7 +1335,6 @@ async function openProfile(userId) {
     await renderProfileView(profile);
     showSection("view");
     window.scrollTo({ top: 0, behavior: "smooth" });
-
   } catch (error) {
     alert(error.message);
   }
@@ -2299,17 +1342,19 @@ async function openProfile(userId) {
 
 async function renderProfileView(profile) {
   viewingId = profile.id;
-
   applyTheme(byId("viewProfileSection"), profile, true);
 
   const banner = safeUrl(profile.banner_url);
   byId("viewBanner").style.display = banner ? "block" : "none";
   if (banner) byId("viewBanner").src = banner;
 
-  byId("viewAvatar").src =
-    safeUrl(profile.avatar_url) || PLACEHOLDER_AVATAR;
-
+  byId("viewAvatar").src = safeUrl(profile.avatar_url) || PLACEHOLDER_AVATAR;
   byId("viewName").textContent = nameOfProfile(profile);
+
+  const online = isOnline(profile);
+  byId("viewOnline").textContent = online ? "ONLINE NOW ✦" : "";
+  byId("viewOnline").classList.toggle("hidden", !online);
+  applyPicSettings(profile, "view");
 
   const headline = (profile.headline || "").trim();
   byId("viewHeadline").textContent = headline;
@@ -2321,12 +1366,10 @@ async function renderProfileView(profile) {
 
   byId("viewBio").textContent = profile.bio || "";
 
-  /* stickers */
   const stickers = parseStickers(profile.stickers);
   byId("viewStickersCard").classList.toggle("hidden", !stickers.length);
   renderStickerBoard(byId("viewStickerBoard"), stickers, false);
 
-  /* interests + favorites */
   const interests = (profile.interests || "").trim();
   const favorites = (profile.favorites || "").trim();
 
@@ -2336,7 +1379,6 @@ async function renderProfileView(profile) {
   byId("viewFavoritesBlock").classList.toggle("hidden", !favorites);
   byId("viewAboutCard").classList.toggle("hidden", !interests && !favorites);
 
-  /* collage */
   const collage = parseCollage(profile.collage);
   const collageBox = byId("viewCollage");
   collageBox.replaceChildren();
@@ -2358,7 +1400,8 @@ async function renderProfileView(profile) {
   await Promise.all([
     loadViewStats(profile.id),
     loadWall(profile.id),
-    refreshFriendButton(profile.id)
+    refreshFriendButton(profile.id),
+    refreshFollowButton(profile.id)
   ]);
 }
 
@@ -2382,30 +1425,16 @@ async function loadViewStats(userId) {
     let comments = [];
 
     if (ids.length) {
-      const likesResult = await db
-        .from("post_likes")
-        .select("post_id")
-        .in("post_id", ids);
-
-      const commentsResult = await db
-        .from("post_comments")
-        .select("post_id")
-        .in("post_id", ids);
-
+      const likesResult = await db.from("post_likes").select("post_id").in("post_id", ids);
+      const commentsResult = await db.from("post_comments").select("post_id").in("post_id", ids);
       likes = likesResult.data || [];
       comments = commentsResult.data || [];
     }
 
     const likeCount = new Map();
     const commentCount = new Map();
-
-    likes.forEach(row => {
-      likeCount.set(row.post_id, (likeCount.get(row.post_id) || 0) + 1);
-    });
-
-    comments.forEach(row => {
-      commentCount.set(row.post_id, (commentCount.get(row.post_id) || 0) + 1);
-    });
+    likes.forEach(row => likeCount.set(row.post_id, (likeCount.get(row.post_id) || 0) + 1));
+    comments.forEach(row => commentCount.set(row.post_id, (commentCount.get(row.post_id) || 0) + 1));
 
     const friendsResult = await db
       .from("friendships")
@@ -2413,11 +1442,25 @@ async function loadViewStats(userId) {
       .or("requester_id.eq." + userId + ",addressee_id.eq." + userId)
       .eq("status", "accepted");
 
+    const friends = (friendsResult.data || []).length;
+
     byId("viewStatBlogs").textContent = posts.length;
     byId("viewStatLikes").textContent = likes.length;
     byId("viewStatComments").textContent = comments.length;
-    byId("viewStatFriends").textContent =
-      (friendsResult.data || []).length;
+    byId("viewStatFriends").textContent = friends;
+
+    const [followersRes, followingRes] = await Promise.all([
+      db.from("follows").select("id", { count: "exact", head: true }).eq("following_id", userId),
+      db.from("follows").select("id", { count: "exact", head: true }).eq("follower_id", userId)
+    ]);
+
+    const followers = followersRes.count || 0;
+    const following = followingRes.count || 0;
+
+    byId("viewStatFollowers").textContent = followers;
+    byId("viewStatFollowing").textContent = following;
+    byId("viewFollowLine").textContent =
+      followers + " Followers · " + following + " Following · " + friends + " Friends";
 
     postsBox.replaceChildren();
 
@@ -2436,27 +1479,44 @@ async function loadViewStats(userId) {
       title.textContent = post.title || "Untitled post";
 
       const counts = document.createElement("span");
-      counts.textContent =
-        "♡ " + (likeCount.get(key) || 0) +
-        "  💬 " + (commentCount.get(key) || 0);
+      counts.textContent = "♡ " + (likeCount.get(key) || 0) + "  💬 " + (commentCount.get(key) || 0);
 
       row.append(title, counts);
+
+      if (currentProfile && userId === currentProfile.id) {
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "small-btn";
+        del.textContent = "🗑";
+        del.addEventListener("click", async () => {
+          if (!confirm("Delete this post? This can't be undone.")) return;
+
+          const { error: delError } = await db
+            .from("posts").delete().eq("id", post.id).eq("user_id", currentProfile.id);
+
+          if (delError) {
+            showMessage("viewMessage", delError.message, true);
+            return;
+          }
+
+          loadViewStats(userId);
+        });
+        row.appendChild(del);
+      }
+
       postsBox.appendChild(row);
     });
-
   } catch (error) {
     postsBox.textContent = error.message;
   }
 }
 
 /* friend button on a profile */
-
 async function refreshFriendButton(userId) {
   const addButton = byId("viewFriendButton");
   const editButton = byId("viewEditButton");
 
   friendAction = null;
-
   if (!currentProfile) return;
 
   if (userId === currentProfile.id) {
@@ -2487,23 +1547,17 @@ async function refreshFriendButton(userId) {
 
     if (row && row.status === "accepted") {
       addButton.textContent = "🐰 You're friends";
-
     } else if (row && row.requester_id === me) {
       addButton.textContent = "Friend request sent ♡";
-
     } else if (row) {
       addButton.textContent = "ACCEPT FRIEND REQUEST ♡";
       addButton.disabled = false;
 
       friendAction = async () => {
         const { error: updateError } = await db
-          .from("friendships")
-          .update({ status: "accepted" })
-          .eq("id", row.id);
-
+          .from("friendships").update({ status: "accepted" }).eq("id", row.id);
         if (updateError) throw updateError;
       };
-
     } else {
       addButton.textContent = "ADD FRIEND 🐰";
       addButton.disabled = false;
@@ -2511,16 +1565,10 @@ async function refreshFriendButton(userId) {
       friendAction = async () => {
         const { error: insertError } = await db
           .from("friendships")
-          .insert({
-            requester_id: me,
-            addressee_id: userId,
-            status: "pending"
-          });
-
+          .insert({ requester_id: me, addressee_id: userId, status: "pending" });
         if (insertError) throw insertError;
       };
     }
-
   } catch (error) {
     addButton.textContent = "ADD FRIEND 🐰";
     showMessage("viewMessage", error.message, true);
@@ -2543,10 +1591,64 @@ byId("viewFriendButton").addEventListener("click", async () => {
   await refreshFriendButton(viewingId);
 });
 
+/* follow button on a profile */
+async function refreshFollowButton(userId) {
+  const button = byId("viewFollowButton");
+  const messageButton = byId("viewMessageButton");
+
+  if (!currentProfile || userId === currentProfile.id) {
+    button.classList.add("hidden");
+    messageButton.classList.add("hidden");
+    return;
+  }
+
+  button.classList.remove("hidden");
+  messageButton.classList.remove("hidden");
+
+  const { data } = await db
+    .from("follows")
+    .select("id")
+    .eq("follower_id", currentProfile.id)
+    .eq("following_id", userId)
+    .maybeSingle();
+
+  button.dataset.following = data ? "1" : "";
+  button.textContent = data ? "✓ Following" : "♡ Follow";
+}
+
+byId("viewFollowButton").addEventListener("click", async () => {
+  const button = byId("viewFollowButton");
+  button.disabled = true;
+
+  try {
+    if (button.dataset.following) {
+      const { error } = await db.from("follows").delete()
+        .eq("follower_id", currentProfile.id)
+        .eq("following_id", viewingId);
+      if (error) throw error;
+    } else {
+      const { error } = await db.from("follows")
+        .insert({ follower_id: currentProfile.id, following_id: viewingId });
+      if (error) throw error;
+    }
+
+    await loadViewStats(viewingId);
+    await refreshFollowButton(viewingId);
+  } catch (error) {
+    showMessage("viewMessage", error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+byId("viewMessageButton").addEventListener("click", () => {
+  byId("wallInput").scrollIntoView({ behavior: "smooth", block: "center" });
+  byId("wallInput").focus();
+});
+
 /* ==================================
    PROFILE WALL
 ================================== */
-
 async function loadWall(profileId) {
   const box = byId("wallList");
   box.textContent = "Loading...";
@@ -2577,17 +1679,9 @@ async function loadWall(profileId) {
 
       const head = document.createElement("p");
       head.className = "post-meta";
+      head.appendChild(profileLink(row.user_id, nameOfProfile(profileCache.get(row.user_id))));
 
-      head.appendChild(
-        profileLink(
-          row.user_id,
-          nameOfProfile(profileCache.get(row.user_id))
-        )
-      );
-
-      if (row.created_at) {
-        head.append(" · " + new Date(row.created_at).toLocaleString());
-      }
+      if (row.created_at) head.append(" · " + new Date(row.created_at).toLocaleString());
 
       const body = document.createElement("p");
       body.className = "post-body";
@@ -2596,8 +1690,7 @@ async function loadWall(profileId) {
       item.append(head, body);
 
       const canDelete = currentProfile &&
-        (row.user_id === currentProfile.id ||
-         row.profile_id === currentProfile.id);
+        (row.user_id === currentProfile.id || row.profile_id === currentProfile.id);
 
       if (canDelete) {
         const remove = document.createElement("button");
@@ -2605,16 +1698,11 @@ async function loadWall(profileId) {
         remove.className = "chat-del";
         remove.textContent = "delete";
         remove.addEventListener("click", async () => {
-          const { error: deleteError } = await db
-            .from("profile_comments")
-            .delete()
-            .eq("id", row.id);
-
+          const { error: deleteError } = await db.from("profile_comments").delete().eq("id", row.id);
           if (deleteError) {
             showMessage("wallMessage", deleteError.message, true);
             return;
           }
-
           loadWall(profileId);
         });
         item.appendChild(remove);
@@ -2622,7 +1710,6 @@ async function loadWall(profileId) {
 
       box.appendChild(item);
     });
-
   } catch (error) {
     box.textContent = error.message;
   }
@@ -2637,18 +1724,13 @@ async function postWallComment() {
 
     const { error } = await db
       .from("profile_comments")
-      .insert({
-        profile_id: viewingId,
-        user_id: currentProfile.id,
-        content
-      });
+      .insert({ profile_id: viewingId, user_id: currentProfile.id, content });
 
     if (error) throw error;
 
     byId("wallInput").value = "";
     showMessage("wallMessage", "");
     await loadWall(viewingId);
-
   } catch (error) {
     showMessage("wallMessage", error.message, true);
   }
@@ -2666,7 +1748,6 @@ byId("wallInput").addEventListener("keydown", event => {
 /* ==================================
    MEMBERS DIRECTORY
 ================================== */
-
 function renderMembers() {
   const grid = byId("membersGrid");
   const query = byId("memberSearch").value.trim().toLowerCase();
@@ -2674,8 +1755,7 @@ function renderMembers() {
   grid.replaceChildren();
 
   const list = membersCache.filter(profile => {
-    const name = (nameOfProfile(profile) + " " +
-      (profile.username || "")).toLowerCase();
+    const name = (nameOfProfile(profile) + " " + (profile.username || "")).toLowerCase();
     return !query || name.includes(query);
   });
 
@@ -2698,7 +1778,9 @@ function renderMembers() {
     name.textContent = nameOfProfile(profile);
 
     const handle = document.createElement("span");
-    handle.textContent = profile.username ? "@" + profile.username : "";
+    handle.textContent =
+      (isOnline(profile) ? "● online  " : "") +
+      (profile.username ? "@" + profile.username : "");
 
     card.append(image, name, handle);
     card.addEventListener("click", () => openProfile(profile.id));
@@ -2712,7 +1794,7 @@ async function loadMembers() {
 
   const { data, error } = await db
     .from("profiles")
-    .select("id, username, display_name, avatar_url")
+    .select("id, username, display_name, avatar_url, last_seen")
     .limit(200);
 
   if (error) {
@@ -2720,26 +1802,18 @@ async function loadMembers() {
     return;
   }
 
-  membersCache = (data || []).sort((a, b) =>
-    nameOfProfile(a).localeCompare(nameOfProfile(b))
-  );
-
+  membersCache = (data || []).sort((a, b) => nameOfProfile(a).localeCompare(nameOfProfile(b)));
   membersCache.forEach(profile => profileCache.set(profile.id, profile));
-
   renderMembers();
 }
 
 byId("memberSearch").addEventListener("input", renderMembers);
 
 /* ==================================
-   OPEN CHAT
+   MEMBERS CHAT
 ================================== */
-
 function stopChatPoll() {
-  if (chatPoll) {
-    clearInterval(chatPoll);
-    chatPoll = null;
-  }
+  if (chatPoll) { clearInterval(chatPoll); chatPoll = null; }
 }
 
 function enterChat() {
@@ -2753,13 +1827,10 @@ function appendChatMessage(message) {
   chatSeen.add(message.id);
 
   const box = byId("chatMessages");
-
   const empty = byId("chatEmpty");
   if (empty) empty.remove();
 
-  const nearBottom =
-    box.scrollHeight - box.scrollTop - box.clientHeight < 90;
-
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
   const mine = !!currentProfile && message.user_id === currentProfile.id;
   const profile = profileCache.get(message.user_id);
 
@@ -2777,15 +1848,11 @@ function appendChatMessage(message) {
 
   const head = document.createElement("div");
   head.className = "chat-head";
-
   head.appendChild(profileLink(message.user_id, nameOfProfile(profile)));
 
   const time = document.createElement("span");
   time.textContent = message.created_at
-    ? new Date(message.created_at).toLocaleTimeString([], {
-        hour: "numeric",
-        minute: "2-digit"
-      })
+    ? new Date(message.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
     : "";
   head.appendChild(time);
 
@@ -2795,16 +1862,11 @@ function appendChatMessage(message) {
     remove.className = "chat-del";
     remove.textContent = "delete";
     remove.addEventListener("click", async () => {
-      const { error } = await db
-        .from("chat_messages")
-        .delete()
-        .eq("id", message.id);
-
+      const { error } = await db.from("chat_messages").delete().eq("id", message.id);
       if (error) {
         showMessage("chatStatus", error.message, true);
         return;
       }
-
       row.remove();
     });
     head.appendChild(remove);
@@ -2893,11 +1955,7 @@ async function sendChat() {
   try {
     const { data, error } = await db
       .from("chat_messages")
-      .insert({
-        room: currentRoom,
-        user_id: currentProfile.id,
-        content
-      })
+      .insert({ room: currentRoom, user_id: currentProfile.id, content })
       .select()
       .single();
 
@@ -2906,7 +1964,6 @@ async function sendChat() {
     input.value = "";
     showMessage("chatStatus", "");
     appendChatMessage(data);
-
   } catch (error) {
     showMessage("chatStatus", error.message, true);
   }
@@ -2924,11 +1981,9 @@ byId("chatInput").addEventListener("keydown", event => {
 document.querySelectorAll(".room-tab").forEach(tab => {
   tab.addEventListener("click", () => {
     currentRoom = tab.dataset.room;
-
     document.querySelectorAll(".room-tab").forEach(other => {
       other.classList.toggle("active", other === tab);
     });
-
     loadChat(true);
   });
 });
@@ -2938,31 +1993,20 @@ function startRealtime() {
 
   chatChannel = db
     .channel("unknown-chat")
-    .on(
-      "postgres_changes",
-      { event: "INSERT", schema: "public", table: "chat_messages" },
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" },
       async payload => {
         const message = payload.new;
         if (message.room !== currentRoom) return;
-
         await ensureProfiles([message.user_id]);
         appendChatMessage(message);
-      }
-    )
-    .on(
-      "postgres_changes",
-      { event: "DELETE", schema: "public", table: "chat_messages" },
+      })
+    .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages" },
       payload => {
         const id = payload.old && payload.old.id;
         if (!id) return;
-
-        const row = document.querySelector(
-          '.chat-msg[data-id="' + id + '"]'
-        );
-
+        const row = document.querySelector('.chat-msg[data-id="' + id + '"]');
         if (row) row.remove();
-      }
-    )
+      })
     .subscribe();
 }
 
@@ -2976,7 +2020,6 @@ function stopRealtime() {
 /* ==================================
    BLOG IMAGE PREVIEW
 ================================== */
-
 byId("postImage").addEventListener("change", event => {
   const file = event.target.files[0];
 
@@ -2985,33 +2028,24 @@ byId("postImage").addEventListener("change", event => {
     return;
   }
 
-  if (!file.type.startsWith("image/") ||
-      file.size > 5 * 1024 * 1024) {
-    showMessage(
-      "postMessage",
-      "Choose an image smaller than 5 MB.",
-      true
-    );
-
+  if (!file.type.startsWith("image/") || file.size > 5 * 1024 * 1024) {
+    showMessage("postMessage", "Choose an image smaller than 5 MB.", true);
     event.target.value = "";
     byId("postImagePreview").classList.add("hidden");
     return;
   }
 
   const reader = new FileReader();
-
   reader.onload = () => {
     byId("postImagePreview").src = reader.result;
     byId("postImagePreview").classList.remove("hidden");
   };
-
   reader.readAsDataURL(file);
 });
 
 /* ==================================
    CREATE AND LOAD BLOG POSTS
 ================================== */
-
 byId("publishPostButton").addEventListener("click", async () => {
   const button = byId("publishPostButton");
   button.disabled = true;
@@ -3021,32 +2055,18 @@ byId("publishPostButton").addEventListener("click", async () => {
     const content = byId("postContent").value.trim();
     const imageFile = byId("postImage").files[0];
 
-    if (!content) {
-      throw new Error("Write something before publishing! ♡");
-    }
+    if (!content) throw new Error("Write something before publishing! ♡");
 
-    const { data: { user }, error: authError } =
-      await db.auth.getUser();
-
-    if (authError || !user) {
-      throw new Error("Please log in first.");
-    }
+    const { data: { user }, error: authError } = await db.auth.getUser();
+    if (authError || !user) throw new Error("Please log in first.");
 
     showMessage("postMessage", "Publishing your post...");
 
     let imageUrl = null;
-
-    if (imageFile) {
-      imageUrl = await uploadImage(
-        imageFile, user.id, "post"
-      );
-    }
+    if (imageFile) imageUrl = await uploadImage(imageFile, user.id, "post");
 
     const { error } = await db.from("posts").insert({
-      user_id: user.id,
-      title: title,
-      content: content,
-      image_url: imageUrl
+      user_id: user.id, title, content, image_url: imageUrl
     });
 
     if (error) throw error;
@@ -3057,12 +2077,9 @@ byId("publishPostButton").addEventListener("click", async () => {
     byId("postImagePreview").classList.add("hidden");
 
     showMessage("postMessage", "Your post is published! ♡");
-
     await loadPosts();
-
   } catch (error) {
     showMessage("postMessage", error.message, true);
-
   } finally {
     button.disabled = false;
   }
@@ -3073,26 +2090,16 @@ async function toggleLike(postId, alreadyLiked) {
     if (!currentProfile) throw new Error("Please log in first.");
 
     if (alreadyLiked) {
-      const { error } = await db
-        .from("post_likes")
-        .delete()
-        .eq("post_id", String(postId))
-        .eq("user_id", currentProfile.id);
-
+      const { error } = await db.from("post_likes").delete()
+        .eq("post_id", String(postId)).eq("user_id", currentProfile.id);
       if (error) throw error;
     } else {
-      const { error } = await db
-        .from("post_likes")
-        .insert({
-          post_id: String(postId),
-          user_id: currentProfile.id
-        });
-
+      const { error } = await db.from("post_likes")
+        .insert({ post_id: String(postId), user_id: currentProfile.id });
       if (error) throw error;
     }
 
     await loadPosts();
-
   } catch (error) {
     showMessage("postMessage", error.message, true);
   }
@@ -3105,19 +2112,13 @@ async function addComment(postId, text) {
     const content = text.trim();
     if (!content) return;
 
-    const { error } = await db
-      .from("post_comments")
-      .insert({
-        post_id: String(postId),
-        user_id: currentProfile.id,
-        content
-      });
+    const { error } = await db.from("post_comments")
+      .insert({ post_id: String(postId), user_id: currentProfile.id, content });
 
     if (error) throw error;
 
     openComments.add(String(postId));
     await loadPosts();
-
   } catch (error) {
     showMessage("postMessage", error.message, true);
   }
@@ -3155,15 +2156,8 @@ async function loadPosts() {
 
   const postIds = posts.map(post => String(post.id));
 
-  const likesResult = await db
-    .from("post_likes")
-    .select("post_id, user_id")
-    .in("post_id", postIds);
-
-  const commentsResult = await db
-    .from("post_comments")
-    .select("*")
-    .in("post_id", postIds)
+  const likesResult = await db.from("post_likes").select("post_id, user_id").in("post_id", postIds);
+  const commentsResult = await db.from("post_comments").select("*").in("post_id", postIds)
     .order("created_at", { ascending: true });
 
   const allLikes = likesResult.data || [];
@@ -3177,20 +2171,13 @@ async function loadPosts() {
 
   const commentsByPost = new Map();
   allComments.forEach(comment => {
-    if (!commentsByPost.has(comment.post_id)) {
-      commentsByPost.set(comment.post_id, []);
-    }
+    if (!commentsByPost.has(comment.post_id)) commentsByPost.set(comment.post_id, []);
     commentsByPost.get(comment.post_id).push(comment);
   });
 
-  await ensureProfiles([
-    ...posts.map(post => post.user_id),
-    ...allComments.map(comment => comment.user_id)
-  ]);
+  await ensureProfiles([...posts.map(post => post.user_id), ...allComments.map(c => c.user_id)]);
 
-  function nameOf(userId) {
-    return nameOfProfile(profileCache.get(userId));
-  }
+  function nameOf(userId) { return nameOfProfile(profileCache.get(userId)); }
 
   posts.forEach(post => {
     const key = String(post.id);
@@ -3222,18 +2209,12 @@ async function loadPosts() {
 
     const date = document.createElement("p");
     date.className = "post-meta";
-
-    if (post.created_at) {
-      date.textContent =
-        new Date(post.created_at).toLocaleString();
-    }
-
+    if (post.created_at) date.textContent = new Date(post.created_at).toLocaleString();
     article.appendChild(date);
 
     const likes = likesByPost.get(key) || [];
     const comments = commentsByPost.get(key) || [];
-    const liked = !!currentProfile &&
-      likes.some(like => like.user_id === currentProfile.id);
+    const liked = !!currentProfile && likes.some(like => like.user_id === currentProfile.id);
 
     const actions = document.createElement("div");
     actions.className = "post-actions";
@@ -3241,34 +2222,48 @@ async function loadPosts() {
     const likeButton = document.createElement("button");
     likeButton.type = "button";
     likeButton.className = liked ? "liked" : "";
-    likeButton.textContent =
-      (liked ? "♥ " : "♡ ") + likes.length;
-    likeButton.addEventListener("click", () =>
-      toggleLike(post.id, liked)
-    );
+    likeButton.textContent = (liked ? "♥ " : "♡ ") + likes.length;
+    likeButton.addEventListener("click", () => toggleLike(post.id, liked));
 
     const commentButton = document.createElement("button");
     commentButton.type = "button";
     commentButton.textContent = "💬 " + comments.length;
 
     actions.append(likeButton, commentButton);
+
+    if (currentProfile && post.user_id === currentProfile.id) {
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "danger";
+      del.textContent = "🗑 Delete";
+      del.addEventListener("click", async () => {
+        if (!confirm("Delete this post? This can't be undone.")) return;
+
+        const { error: delError } = await db
+          .from("posts").delete().eq("id", post.id).eq("user_id", currentProfile.id);
+
+        if (delError) {
+          showMessage("postMessage", delError.message, true);
+          return;
+        }
+
+        await loadPosts();
+      });
+      actions.appendChild(del);
+    }
+
     article.appendChild(actions);
 
     const commentBox = document.createElement("div");
     commentBox.className = "comment-box";
-
-    if (!openComments.has(key)) {
-      commentBox.classList.add("hidden");
-    }
+    if (!openComments.has(key)) commentBox.classList.add("hidden");
 
     comments.forEach(comment => {
       const line = document.createElement("div");
       line.className = "comment";
 
       const who = document.createElement("strong");
-      who.appendChild(
-        profileLink(comment.user_id, nameOf(comment.user_id))
-      );
+      who.appendChild(profileLink(comment.user_id, nameOf(comment.user_id)));
 
       const what = document.createElement("span");
       what.textContent = ": " + comment.content;
@@ -3287,9 +2282,7 @@ async function loadPosts() {
     const send = document.createElement("button");
     send.type = "button";
     send.textContent = "Send ♡";
-    send.addEventListener("click", () =>
-      addComment(post.id, input.value)
-    );
+    send.addEventListener("click", () => addComment(post.id, input.value));
 
     input.addEventListener("keydown", event => {
       if (event.key === "Enter") {
@@ -3304,12 +2297,8 @@ async function loadPosts() {
 
     commentButton.addEventListener("click", () => {
       commentBox.classList.toggle("hidden");
-
-      if (commentBox.classList.contains("hidden")) {
-        openComments.delete(key);
-      } else {
-        openComments.add(key);
-      }
+      if (commentBox.classList.contains("hidden")) openComments.delete(key);
+      else openComments.add(key);
     });
 
     feed.appendChild(article);
@@ -3317,13 +2306,10 @@ async function loadPosts() {
 }
 
 /* ==================================
-   UNKNOWN FRIEND SYSTEM 🐰
+   FRIEND SYSTEM 🐰
 ================================== */
-
 function makeFriendLink(userId) {
-  return window.location.origin +
-    window.location.pathname +
-    "?friend=" + encodeURIComponent(userId);
+  return window.location.origin + window.location.pathname + "?friend=" + encodeURIComponent(userId);
 }
 
 byId("copyFriendLink").addEventListener("click", async () => {
@@ -3347,18 +2333,11 @@ byId("addFriendButton").addEventListener("click", async () => {
   button.disabled = true;
 
   try {
-    const { data: { user }, error: authError } =
-      await db.auth.getUser();
-
-    if (authError || !user) {
-      throw new Error("Please log in first.");
-    }
+    const { data: { user }, error: authError } = await db.auth.getUser();
+    if (authError || !user) throw new Error("Please log in first.");
 
     const entered = byId("friendLinkInput").value.trim();
-
-    if (!entered) {
-      throw new Error("Paste a friend's link first.");
-    }
+    if (!entered) throw new Error("Paste a friend's link first.");
 
     let friendId = entered;
 
@@ -3367,38 +2346,25 @@ byId("addFriendButton").addEventListener("click", async () => {
       friendId = url.searchParams.get("friend") || entered;
     } catch (_) {}
 
-    const uuidPattern =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-    if (!uuidPattern.test(friendId)) {
-      throw new Error("That doesn't look like a valid friend link.");
-    }
-
-    if (friendId === user.id) {
-      throw new Error("You can't add yourself!");
-    }
+    if (!uuidPattern.test(friendId)) throw new Error("That doesn't look like a valid friend link.");
+    if (friendId === user.id) throw new Error("You can't add yourself!");
 
     const { data: friend, error: profileError } = await db
-      .from("profiles")
-      .select("id")
-      .eq("id", friendId)
-      .maybeSingle();
+      .from("profiles").select("id").eq("id", friendId).maybeSingle();
 
     if (profileError) throw profileError;
     if (!friend) throw new Error("We couldn't find that member.");
 
-    const { error } = await db.from("friendships").insert({
-      requester_id: user.id,
-      addressee_id: friendId,
-      status: "pending"
-    });
+    const { error } = await db.from("friendships")
+      .insert({ requester_id: user.id, addressee_id: friendId, status: "pending" });
 
     if (error) throw error;
 
     byId("friendLinkInput").value = "";
     showMessage("friendMessage", "Friend request sent! ♡");
     await loadFriends();
-
   } catch (error) {
     showMessage("friendMessage", error.message, true);
   } finally {
@@ -3408,20 +2374,13 @@ byId("addFriendButton").addEventListener("click", async () => {
 
 async function respondToFriendRequest(requestId, status) {
   try {
-    const { error } = await db
-      .from("friendships")
-      .update({ status })
-      .eq("id", requestId)
-      .eq("status", "pending");
+    const { error } = await db.from("friendships")
+      .update({ status }).eq("id", requestId).eq("status", "pending");
 
     if (error) throw error;
 
-    showMessage(
-      "friendMessage",
-      status === "accepted"
-        ? "Friend request accepted! ♡"
-        : "Friend request declined."
-    );
+    showMessage("friendMessage",
+      status === "accepted" ? "Friend request accepted! ♡" : "Friend request declined.");
 
     await loadFriends();
   } catch (error) {
@@ -3437,50 +2396,29 @@ async function loadFriends() {
   friendsBox.textContent = "Loading...";
 
   try {
-    const { data: { user }, error: authError } =
-      await db.auth.getUser();
-
-    if (authError || !user) {
-      throw new Error("Please log in first.");
-    }
+    const { data: { user }, error: authError } = await db.auth.getUser();
+    if (authError || !user) throw new Error("Please log in first.");
 
     byId("myFriendLink").value = makeFriendLink(user.id);
 
     const { data: rows, error } = await db
       .from("friendships")
       .select("*")
-      .or(
-        "requester_id.eq." + user.id +
-        ",addressee_id.eq." + user.id
-      );
+      .or("requester_id.eq." + user.id + ",addressee_id.eq." + user.id);
 
     if (error) throw error;
 
     const records = rows || [];
-    const ids = [...new Set(
-      records.map(row =>
-        row.requester_id === user.id
-          ? row.addressee_id
-          : row.requester_id
-      )
-    )];
+    const ids = [...new Set(records.map(row => row.requester_id === user.id ? row.addressee_id : row.requester_id))];
 
     await ensureProfiles(ids);
 
     requestsBox.replaceChildren();
     friendsBox.replaceChildren();
 
-    const incoming = records.filter(row =>
-      row.addressee_id === user.id && row.status === "pending"
-    );
-
-    const outgoing = records.filter(row =>
-      row.requester_id === user.id && row.status === "pending"
-    );
-
-    const accepted = records.filter(row =>
-      row.status === "accepted"
-    );
+    const incoming = records.filter(row => row.addressee_id === user.id && row.status === "pending");
+    const outgoing = records.filter(row => row.requester_id === user.id && row.status === "pending");
+    const accepted = records.filter(row => row.status === "accepted");
 
     if (!incoming.length && !outgoing.length) {
       requestsBox.textContent = "No friend requests right now. ♡";
@@ -3500,17 +2438,13 @@ async function loadFriends() {
       const accept = document.createElement("button");
       accept.className = "primary";
       accept.textContent = "Accept ♡";
-      accept.addEventListener("click", () =>
-        respondToFriendRequest(row.id, "accepted")
-      );
+      accept.addEventListener("click", () => respondToFriendRequest(row.id, "accepted"));
 
       const decline = document.createElement("button");
       decline.className = "secondary";
       decline.textContent = "Decline";
       decline.style.marginLeft = "8px";
-      decline.addEventListener("click", () =>
-        respondToFriendRequest(row.id, "declined")
-      );
+      decline.addEventListener("click", () => respondToFriendRequest(row.id, "declined"));
 
       card.append(heading, accept, decline);
       requestsBox.appendChild(card);
@@ -3518,31 +2452,21 @@ async function loadFriends() {
 
     outgoing.forEach(row => {
       const name = nameOfProfile(profileCache.get(row.addressee_id));
-
       const item = document.createElement("p");
       item.append("♡ Request sent to ");
       item.appendChild(profileLink(row.addressee_id, name));
       requestsBox.appendChild(item);
     });
 
-    if (!accepted.length) {
-      friendsBox.textContent = "Your friends will appear here! ♡";
-    }
+    if (!accepted.length) friendsBox.textContent = "Your friends will appear here! ♡";
 
     accepted.forEach(row => {
-      const friendId = row.requester_id === user.id
-        ? row.addressee_id
-        : row.requester_id;
-
+      const friendId = row.requester_id === user.id ? row.addressee_id : row.requester_id;
       const item = document.createElement("p");
       item.append("🐰 ");
-      item.appendChild(
-        profileLink(friendId, nameOfProfile(profileCache.get(friendId)))
-      );
-
+      item.appendChild(profileLink(friendId, nameOfProfile(profileCache.get(friendId))));
       friendsBox.appendChild(item);
     });
-
   } catch (error) {
     requestsBox.textContent = error.message;
     friendsBox.textContent = "Couldn't load friends.";
@@ -3552,7 +2476,6 @@ async function loadFriends() {
 /* ==================================
    COMMUNITY SESSION
 ================================== */
-
 async function showCommunity(user) {
   try {
     byId("authScreen").style.display = "none";
@@ -3562,18 +2485,15 @@ async function showCommunity(user) {
     await loadPosts();
 
     startRealtime();
+    startHeartbeat();
     showSection("profile");
 
-    const invitedFriend =
-      new URLSearchParams(window.location.search).get("friend");
+    const invitedFriend = new URLSearchParams(window.location.search).get("friend");
 
     if (invitedFriend) {
       byId("friendLinkInput").value = window.location.href;
       showSection("friends");
-      showMessage(
-        "friendMessage",
-        "You've received a friend link! Send a request to connect. ♡"
-      );
+      showMessage("friendMessage", "You've received a friend link! Send a request to connect. ♡");
     }
   } catch (error) {
     byId("community").style.display = "none";
@@ -3590,15 +2510,12 @@ async function checkSession() {
     return;
   }
 
-  if (data.session) {
-    await showCommunity(data.session.user);
-  }
+  if (data.session) await showCommunity(data.session.user);
 }
 
 /* ==================================
    LOG OUT
 ================================== */
-
 byId("logoutButton").addEventListener("click", async () => {
   const { error } = await db.auth.signOut();
 
@@ -3609,6 +2526,7 @@ byId("logoutButton").addEventListener("click", async () => {
 
   stopChatPoll();
   stopRealtime();
+  stopHeartbeat();
 
   currentProfile = null;
   viewingId = null;
@@ -3622,9 +2540,7 @@ byId("logoutButton").addEventListener("click", async () => {
 });
 
 /* START WEBSITE */
-
 checkSession();
-
 </script>
 
 </body>
