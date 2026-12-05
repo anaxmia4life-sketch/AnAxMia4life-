@@ -807,10 +807,19 @@ byId("authForm").addEventListener("submit", async (event) => {
         throw new Error("Use 3–25 letters, numbers or underscores for your username.");
       }
 
-      const { data, error } = await db.auth.signUp({
-        email, password,
-        options: { data: { username, display_name: displayName || username } }
-      });
+      
+const { data, error } = await db.auth.signUp({
+  email,
+  password,
+  options: {
+    emailRedirectTo: "https://anaxmia4life-sketch.github.io/AnAxMia4life-/",
+    data: {
+      username,
+      display_name: displayName || username
+    }
+  }
+});
+
 
       if (error) throw error;
 
