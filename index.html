@@ -4823,6 +4823,23 @@ html body .post-card .home-head .post-meta { margin: 2px 0 0; white-space: nowra
 } catch (err) {
   console.error("Home avatar fix failed:", err);
 }
+  /* ===== FIX: Discord login returns to the right page ===== */
+try {
+  const discordBtn = byId("discordButton");
+  const fresh = discordBtn.cloneNode(true);
+  discordBtn.replaceWith(fresh);
+
+  fresh.addEventListener("click", async () => {
+    showMessage("message", "Opening Discord...");
+    const { error } = await db.auth.signInWithOAuth({
+      provider: "discord",
+      options: { redirectTo: window.location.origin + window.location.pathname }
+    });
+    if (error) showMessage("message", error.message, true);
+  });
+} catch (err) {
+  console.error("Discord redirect fix failed:", err);
+}
 /* START WEBSITE */
 checkSession();
 </script>
