@@ -577,7 +577,43 @@ footer {
 
 
   <!-- PROFILE -->
+<!-- UNKNOWN MEMBER PROFILE DISPLAY -->
+<section class="panel hidden" id="publicProfileSection">
 
+  <img id="publicProfileBanner" class="banner" alt="Profile banner">
+
+  <div class="profile-top">
+    <img id="publicProfileAvatar" class="avatar" alt="Profile picture">
+
+    <h2 id="publicProfileName">Username</h2>
+    <p id="publicProfileBio"></p>
+  </div>
+
+  <div class="profile-stats">
+    <div>♡ <span id="publicFollowers">0</span> Followers</div>
+    <div>✧ <span id="publicFollowing">0</span> Following</div>
+    <div>❄ <span id="publicFriends">0</span> Friends</div>
+  </div>
+
+  <div id="publicProfileDecorations"></div>
+
+  <h3>ABOUT ME ♡</h3>
+  <div id="publicProfileAbout"></div>
+
+  <h3>MY PHOTOS ✧</h3>
+  <div id="publicProfileGallery"></div>
+
+  <h3>MY BLOG ♡</h3>
+  <div id="publicProfilePosts"></div>
+
+  <button type="button" id="publicFollowButton">♡ Follow</button>
+  <button type="button" id="publicMessageButton">Message ✉</button>
+
+  <button type="button" onclick="showSection('profile')">
+    Back to my profile
+  </button>
+
+</section>
   <section class="panel" id="profileSection">
 
     <img id="profileBanner" class="banner" alt="Profile banner">
@@ -594,6 +630,9 @@ footer {
       <h2 id="profileName">Loading profile...</h2>
       <p id="profileBio"></p>
     </div>
+   <button type="button" class="primary full" id="viewMyProfileButton">
+  VIEW MY PROFILE ♡
+</button>
     <h3>Edit your profile</h3>
 
     <label for="avatarUpload">Profile picture</label>
@@ -614,7 +653,78 @@ footer {
 
     <p id="profileMessage" class="status"></p>
   </section>
+<section class="panel hidden" id="finishedProfileSection">
 
+  <div class="finished-profile">
+    <img id="finishedBanner" class="banner" alt="Profile banner">
+
+    <div class="profile-top">
+      <img id="finishedAvatar" class="avatar" alt="Profile picture">
+
+      <h2 id="finishedName">My Profile ♡</h2>
+      <p id="finishedBio"></p>
+    </div>
+
+    <h3>MY DECORATIONS 🎀</h3>
+    <div id="finishedStickers"></div>
+
+    <h3>MY BLOG ♡</h3>
+    <div id="finishedPosts"></div>
+
+    <button type="button" class="primary full" id="backToEditButton">
+      EDIT MY PROFILE ✧
+    </button>
+  </div>
+
+</section>
+ <section class="panel hidden" id="finishedProfileSection">
+
+  <div class="finished-profile">
+    <img id="finishedBanner" class="banner" alt="Profile banner">
+
+    <div class="profile-top">
+      <img id="finishedAvatar" class="avatar" alt="Profile picture">
+
+      <h2 id="finishedName">My Profile ♡</h2>
+      <p id="finishedBio"></p>
+    </div>
+
+    <h3>MY DECORATIONS 🎀</h3>
+    <div id="finishedStickers"></div>
+
+    <h3>MY BLOG ♡</h3>
+    <div id="finishedPosts"></div>
+
+    <button type="button" class="primary full" id="backToEditButton">
+      EDIT MY PROFILE ✧
+    </button>
+  </div>
+
+</section> <section class="panel hidden" id="finishedProfileSection">
+
+  <div class="finished-profile">
+    <img id="finishedBanner" class="banner" alt="Profile banner">
+
+    <div class="profile-top">
+      <img id="finishedAvatar" class="avatar" alt="Profile picture">
+
+      <h2 id="finishedName">My Profile ♡</h2>
+      <p id="finishedBio"></p>
+    </div>
+
+    <h3>MY DECORATIONS 🎀</h3>
+    <div id="finishedStickers"></div>
+
+    <h3>MY BLOG ♡</h3>
+    <div id="finishedPosts"></div>
+
+    <button type="button" class="primary full" id="backToEditButton">
+      EDIT MY PROFILE ✧
+    </button>
+  </div>
+
+</section>
+ 
   <!-- PROFILE STUDIO -->
 
   <section class="panel profile-studio hidden" id="studioSection">
@@ -1004,7 +1114,29 @@ function showSection(section) {
   if (section === "blog") loadPosts();
   if (section === "friends") loadFriends();
 }
+// UNKNOWN PROFILE VIEW BUTTONS ♡
 
+byId("viewMyProfileButton").addEventListener("click", () => {
+  byId("profileSection").classList.add("hidden");
+  byId("finishedProfileSection").classList.remove("hidden");
+
+  byId("finishedBanner").src =
+    byId("profileBanner").src;
+
+  byId("finishedAvatar").src =
+    byId("avatarPreview").src;
+
+  byId("finishedName").textContent =
+    byId("profileName").textContent;
+
+  byId("finishedBio").textContent =
+    byId("profileBio").textContent;
+});
+
+byId("backToEditButton").addEventListener("click", () => {
+  byId("finishedProfileSection").classList.add("hidden");
+  byId("profileSection").classList.remove("hidden");
+});
 byId("profileNav").addEventListener("click", () => showSection("profile"));
 byId("studioNav").addEventListener("click", () => showSection("studio"));
 byId("blogNav").addEventListener("click", () => showSection("blog"));
