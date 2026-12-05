@@ -2,620 +2,255 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>UNKNOWN ♡</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-:root {
-  --blue:#dcecff;
-  --pink:#f8e2e9;
-  --cream:#fffaf1;
-  --yellow:#fff0bf;
-  --ink:#514d4a;
-  --muted:#968e88;
-}
-* { box-sizing:border-box; }
-body {
-  margin:0;
-  min-height:100vh;
-  background:var(--cream);
-  color:var(--ink);
-  font-family:Georgia,serif;
-}
-header {
-  padding:22px 7%;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  border-bottom:1px solid #eee5dc;
-}
-.logo { font-size:30px; letter-spacing:5px; }
-header small { color:var(--muted); }
-main {
-  min-height:78vh;
-  display:grid;
-  place-items:center;
-  padding:35px 18px;
-}
-.panel {
-  width:min(100%,430px);
-  padding:34px;
-  border:1px solid #eadfe0;
-  border-radius:22px;
-  background:white;
-  box-shadow:0 12px 35px #8d829015;
-}
-h1 { font-size:30px; font-weight:normal; margin:0 0 8px; }
-.subtitle { color:var(--muted); line-height:1.6; }
-.tabs { display:flex; gap:10px; margin:25px 0; }
-.tabs button {
-  flex:1; padding:12px; border:0; border-radius:12px;
-  background:var(--blue); color:var(--ink);
-  font-family:inherit; font-size:15px;
-}
-.tabs button.active { background:var(--pink); }
-label { display:block; margin:16px 0 7px; font-size:14px; }
-input {
-  width:100%; padding:14px; border:1px solid #e7dfe0;
-  border-radius:11px; font-size:15px; background:#fffdfb;
-  color:var(--ink);
-}
-input:focus { outline:2px solid var(--blue); }
-.primary {
-  width:100%; padding:15px; margin-top:23px;
-  border:0; border-radius:12px; background:#d5e8ff;
-  color:#414b5a; font-size:16px; font-family:inherit;
-}
-.primary:disabled { opacity:.6; }
-#message { margin-top:16px; line-height:1.5; font-size:14px; }
-#member { display:none; text-align:center; }
-#member img {
-  width:105px; height:105px; border-radius:50%;
-  object-fit:cover; background:var(--blue);
-  border:4px solid var(--pink);
-}
-footer { text-align:center; padding:25px; color:var(--muted); font-size:13px; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UNKNOWN ♡</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Georgia, serif;
+      background: #f5eff8;
+      color: #292532;
+    }
+
+    .auth-screen {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #f8dce9, #dceaff, #eeeeF2);
+    }
+
+    .auth-card {
+      background: white;
+      width: 100%;
+      max-width: 420px;
+      padding: 35px;
+      border: 1px solid #d9cbdc;
+      border-radius: 18px;
+      box-shadow: 0 10px 35px #00000012;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 42px;
+      letter-spacing: 5px;
+      margin: 0 0 8px;
+    }
+
+    .subtitle {
+      color: #88798c;
+      margin-bottom: 25px;
+    }
+
+    input {
+      display: block;
+      width: 100%;
+      padding: 14px;
+      margin: 12px 0;
+      border: 1px solid #d8cbdc;
+      border-radius: 9px;
+      font-size: 15px;
+    }
+
+    button {
+      width: 100%;
+      padding: 13px;
+      margin-top: 12px;
+      border: none;
+      border-radius: 9px;
+      background: #e9b9d0;
+      color: #292532;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      opacity: .85;
+    }
+
+    .discord {
+      background: #dce6ff;
+    }
+
+    .switch {
+      background: transparent;
+      color: #86617c;
+      text-decoration: underline;
+    }
+
+    #message {
+      font-size: 14px;
+      color: #a13d67;
+      margin-top: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    #community {
+      display: none;
+      padding: 30px;
+      text-align: center;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
 </head>
+
 <body>
-<header>
-  <div class="logo">UNKNOWN ♡</div>
-  <small>a little place on the internet</small>
-</header>
 
-<main>
-  <section class="panel" id="authPanel">
-    <h1>Welcome to UNKNOWN</h1>
-    <p class="subtitle">Your corner of the internet. Make friends, share your thoughts, and be yourself.</p>
+  <main id="authScreen" class="auth-screen">
+    <section class="auth-card">
+      <h1>UNKNOWN</h1>
+      <p class="subtitle">your world, your space ♡</p>
 
-    <div class="tabs">
-      <button class="active" id="loginTab" onclick="setMode('login')">Log in</button>
-      <button id="signupTab" onclick="setMode('signup')">Sign up</button>
-    </div>
+      <div id="authForms">
+        <input id="email" type="email" placeholder="Email address">
+        <input id="password" type="password" placeholder="Password">
 
-    <form id="authForm">
-      <div id="usernameField" style="display:none">
-        <label for="username">Choose a username</label>
-        <input id="username" maxlength="25" placeholder="yourusername" autocomplete="username">
+        <button id="loginButton">LOG IN</button>
+        <button id="signupButton">CREATE ACCOUNT</button>
+        <button id="discordButton" class="discord">CONTINUE WITH DISCORD</button>
+
+        <p id="message"></p>
       </div>
+    </section>
+  </main>
 
-      <div id="displayField" style="display:none">
-        <label for="displayName">Display name</label>
-        <input id="displayName" maxlength="40" placeholder="What should we call you?">
-      </div>
-
-      <label for="email">Email address</label>
-      <input id="email" type="email" required placeholder="you@example.com" autocomplete="email">
-
-      <label for="password">Password</label>
-      <input id="password" type="password" required minlength="6" placeholder="At least 6 characters" autocomplete="current-password">
-
-      <button class="primary" id="submitButton" type="submit">Log in ♡</button>
-    </form>
-    <div id="message" role="status"></div>
-  </section>
-
-  <section class="panel" id="member">
-    <img id="profilePicture" alt="Your profile picture">
-    <h1 id="welcome"></h1>
-    <p class="subtitle">Welcome to your UNKNOWN account ♡</p>
-    <p id="memberUsername"></p>
-    <button class="primary" onclick="logout()">Log out</button>
-  </section>
-</main>
-
-<footer>UNKNOWN ♡ made for expressing yourself</footer>
+  <main id="community">
+    <h1>UNKNOWN ♡</h1>
+    <p>Welcome to your community.</p>
+    <button id="logoutButton">LOG OUT</button>
+  </main>
+</body>
 
 <script>
-// Your public Supabase connection details go here.
 const SUPABASE_URL = "https://axroeufkhinxutgmceho.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "PASTE_YOUR_SB_PUBLISHABLE_KEY_HERE";
+const SUPABASE_KEY = "sb_publishable_pOXd767HQdXxZJFE57WPdg_cyQTz6Nl";
 
 const db = window.supabase.createClient(
   SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
+  SUPABASE_KEY
 );
 
-let mode = "login";
+const emailInput = document.getElementById("email");
+const passwordInput = document.getElementById("password");
+const message = document.getElementById("message");
 
-function setMode(newMode) {
-  mode = newMode;
-  document.getElementById("loginTab").classList.toggle("active", mode === "login");
-  document.getElementById("signupTab").classList.toggle("active", mode === "signup");
-  document.getElementById("usernameField").style.display = mode === "signup" ? "block" : "none";
-  document.getElementById("displayField").style.display = mode === "signup" ? "block" : "none";
-  document.getElementById("submitButton").textContent = mode === "signup" ? "Create my account ♡" : "Log in ♡";
-  document.getElementById("message").textContent = "";
+function showMessage(text) {
+  message.textContent = text;
 }
 
-function showMessage(text, error = false) {
-  const box = document.getElementById("message");
-  box.textContent = text;
-  box.style.color = error ? "#b34c64" : "#557c66";
-}
-
-document.getElementById("authForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
-
-  const button = document.getElementById("submitButton");
-  button.disabled = true;
-  showMessage("One moment...");
-
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-
-  try {
-    if (mode === "signup") {
-      const username = document.getElementById("username").value.trim().toLowerCase();
-      const displayName = document.getElementById("displayName").value.trim();
-
-      if (!/^[a-z0-9_]{3,25}$/.test(username)) {
-        showMessage("Use 3–25 letters, numbers, or underscores for your username.", true);
-        return;
-      }
-
-      const { data, error } = await db.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            username: username,
-            display_name: displayName || username
-          }
-        }
-      });
-
-      if (error) throw error;
-
-      if (data.session) {
-        showMessage("Your account is ready! ♡");
-        await showMember(data.user);
-      } else {
-        showMessage("Almost there! Check your email to confirm your account, then log in.");
-      }
-    } else {
-      const { data, error } = await db.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      await showMember(data.user);
-    }
-  } catch (error) {
-    showMessage(error.message, true);
-  } finally {
-    button.disabled = false;
-  }
-});
-
-async function showMember(user) {
-  const { data: profile } = await db
-    .from("profiles")
-    .select("username, display_name, avatar_url")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  document.getElementById("authPanel").style.display = "none";
-  document.getElementById("member").style.display = "block";
-  document.getElementById("welcome").textContent =
-    "Hello, " + (profile?.display_name || profile?.username || "member") + " ♡";
-  document.getElementById("memberUsername").textContent =
-    profile?.username ? "@" + profile.username : "";
-  document.getElementById("profilePicture").src =
-    profile?.avatar_url || "data:image/svg+xml," +
-    encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#dcecff"/><text x="50" y="63" text-anchor="middle" font-size="42" fill="#7b91ad">♡</text></svg>');
-}
-
-async function logout() {
-  await db.auth.signOut();
-  document.getElementById("member").style.display = "none";
-  document.getElementById("authPanel").style.display = "block";
+function showCommunity() {
+  document.getElementById("authScreen").classList.add("hidden");
+  document.getElementById("community").style.display = "block";
 }
 
 async function checkSession() {
-  const { data } = await db.auth.getSession();
-  if (data.session) await showMember(data.session.user);
-}
-<script>
-const SUPABASE_URL = "https://axroeufkhinxutgmceho.supabase.co";
+  const { data, error } = await db.auth.getSession();
 
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_pOXd767HQdXxZJFE57WPdg_cyQTz6Nl";
-
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY
-);
-
-let mode = "login";
-checkSession();
-</script>
-</
-<style>
-/* UNKNOWN PROFILE STUDIO */
-.profile-studio {
-  background: #fff0f6;
-  color: #29232b;
-  padding: 30px;
-  border-radius: 18px;
-  max-width: 950px;
-  margin: 30px auto;
-  font-family: Georgia, serif;
-}
-
-.profile-studio h2 {
-  text-align: center;
-  letter-spacing: 4px;
-}
-
-.studio-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 25px;
-}
-
-.studio-settings, .studio-preview {
-  background: white;
-  padding: 20px;
-  border-radius: 14px;
-}
-
-.studio-settings label {
-  display: block;
-  margin-top: 15px;
-  font-weight: bold;
-}
-
-.studio-settings input,
-.studio-settings select {
-  width: 100%;
-  margin-top: 7px;
-  padding: 9px;
-  box-sizing: border-box;
-}
-
-.studio-preview {
-  text-align: center;
-  min-height: 260px;
-  transition: .2s;
-}
-
-#preview-banner {
-  width: 100%;
-  height: 85px;
-  object-fit: cover;
-  border-radius: 8px;
-  display: none;
-}
-
-#preview-background {
-  max-width: 100%;
-  max-height: 120px;
-  object-fit: cover;
-  display: none;
-}
-
-.studio-save {
-  margin-top: 20px;
-  padding: 13px 25px;
-  border: none;
-  border-radius: 20px;
-  background: #29232b;
-  color: white;
-  cursor: pointer;
-}
-
-@media(max-width:650px) {
-  .studio-grid { grid-template-columns: 1fr; }
-}
-</style>
-
-<section class="profile-studio">
-  <h2>UNKNOWN</h2>
-  <p style="text-align:center">PROFILE STUDIO ✦ Customize your space</p>
-
-  <div class="studio-grid">
-
-    <div class="studio-settings">
-      <h3>Appearance Settings</h3>
-
-      <label>Background Color</label>
-      <input type="color" id="bgColor" value="#fffaf1">
-
-      <label>Accent Color</label>
-      <input type="color" id="accentColor" value="#dcecff">
-
-      <label>Text Color</label>
-      <input type="color" id="textColor" value="#514d4a">
-
-      <label>Choose Font</label>
-      <select id="fontFamily">
-        <option>Georgia</option>
-        <option>Arial</option>
-        <option>Verdana</option>
-        <option>Courier New</option>
-        <option>Times New Roman</option>
-      </select>
-
-      <label>Profile Layout</label>
-      <select id="layoutStyle">
-        <option value="classic">Classic</option>
-        <option value="magazine">Magazine</option>
-        <option value="minimal">Minimal</option>
-      </select>
-
-      <label>Background Image</label>
-      <input type="file" id="backgroundUpload" accept="image/*">
-
-      <label>Profile Banner</label>
-      <input type="file" id="bannerUpload" accept="image/*">
-
-      <button class="studio-save" id="saveProfile">
-        Save Changes
-      </button>
-      <p id="saveMessage"></p>
-    </div>
-
-    <div class="studio-preview" id="profilePreview">
-      <h3>LIVE PREVIEW</h3>
-      <img id="preview-banner" alt="Profile banner">
-      <h2>YOUR PROFILE</h2>
-      <p>Welcome to my UNKNOWN space ✦</p>
-      <img id="preview-background" alt="Background preview">
-      <p>Make this space yours.</p>
-    </div>
-
-  </div>
-</section>
-
-<script>
-const settings = [
-  ["bgColor", "backgroundColor"],
-  ["accentColor", "borderColor"],
-  ["textColor", "color"]
-];
-
-const preview = document.getElementById("profilePreview");
-
-function updatePreview() {
-  preview.style.backgroundColor =
-    document.getElementById("bgColor").value;
-
-  preview.style.border =
-    "5px solid " + document.getElementById("accentColor").value;
-
-  preview.style.color =
-    document.getElementById("textColor").value;
-
-  preview.style.fontFamily =
-    document.getElementById("fontFamily").value;
-
-  const layout = document.getElementById("layoutStyle").value;
-
-  preview.style.textAlign =
-    layout === "minimal" ? "left" : "center";
-
-  preview.style.padding =
-    layout === "magazine" ? "35px" : "20px";
-}
-
-settings.forEach(([id]) => {
-  document.getElementById(id).addEventListener("input", updatePreview);
-});
-
-["fontFamily", "layoutStyle"].forEach(id => {
-  document.getElementById(id).addEventListener("change", updatePreview);
-});
-
-function previewUpload(inputId, imageId) {
-  document.getElementById(inputId).addEventListener("change", event => {
-    const file = event.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-
-    reader.onload = e => {
-      const image = document.getElementById(imageId);
-      image.src = e.target.result;
-      image.style.display = "block";
-    };
-
-    reader.readAsDataURL(file);
-  });
-}
-
-previewUpload("backgroundUpload", "preview-background");
-previewUpload("bannerUpload", "preview-banner");
-
-
-async function uploadProfileImage(file, userId, imageType) {
-  if (!file) return null;
-
-  if (!file.type.startsWith("image/")) {
-    throw new Error("Please select an image file.");
-  }
-
-  if (file.size > 5 * 1024 * 1024) {
-    throw new Error("Images must be smaller than 5 MB.");
-  }
-
-  const extension = file.name.split(".").pop().toLowerCase();
-  const filePath = `${userId}/${imageType}-${Date.now()}.${extension}`;
-
-  const { error } = await supabaseClient.storage
-    .from("profile-images")
-    .upload(filePath, file);
-
-  if (error) throw error;
-
-  const { data } = supabaseClient.storage
-    .from("profile-images")
-    .getPublicUrl(filePath);
-
-  return data.publicUrl;
-}
-
-// YOUR EXISTING SAVE BUTTON CODE GOES BELOW
-
-document.getElementById("saveProfile").addEventListener("click", async () => {
-  const message = document.getElementById("saveMessage");
-  const button = document.getElementById("saveProfile");
-
-  button.disabled = true;
-  message.textContent = "Saving your profile...";
-
-  try {
-    const { data: { user }, error: authError } =
-      await supabaseClient.auth.getUser();
-
-    if (authError || !user) {
-      throw new Error("Please log in first.");
-    }
-
-    const bannerFile =
-      document.getElementById("bannerUpload").files[0];
-
-    const backgroundFile =
-      document.getElementById("backgroundUpload").files[0];
-
-    const { data: existing } = await supabaseClient
-      .from("profiles")
-      .select("banner_url, background_image_url")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    const bannerUrl = bannerFile
-      ? await uploadProfileImage(bannerFile, user.id, "banner")
-      : existing?.banner_url || null;
-
-    const backgroundUrl = backgroundFile
-      ? await uploadProfileImage(backgroundFile, user.id, "background")
-      : existing?.background_image_url || null;
-
-    const profileSettings = {
-      id: user.id,
-      background_color: document.getElementById("bgColor").value,
-      accent_color: document.getElementById("accentColor").value,
-      text_color: document.getElementById("textColor").value,
-      font_family: document.getElementById("fontFamily").value,
-      layout_style: document.getElementById("layoutStyle").value,
-      banner_url: bannerUrl,
-      background_image_url: backgroundUrl
-    };
-
-    const { error } = await supabaseClient
-      .from("profiles")
-      .upsert(profileSettings, { onConflict: "id" });
-
-    if (error) throw error;
-
-    message.textContent = "Your profile has been saved! ♥";
-
-  } catch (error) {
-    message.textContent = "Error: " + error.message;
-  } finally {
-    button.disabled = false;
-  }
-});
-
-document.getElementById("saveProfile").addEventListener("click", async () => {
-  const { data: { user }, error: authError } =
-    await supabaseClient.auth.getUser();
-
-  if (authError || !user) {
-    document.getElementById("saveMessage").textContent =
-      "Please log in before saving your profile.";
+  if (error) {
+    showMessage(error.message);
     return;
   }
 
-  const profileSettings = {
-    id: user.id,
-    background_color: document.getElementById("bgColor").value,
-    accent_color: document.getElementById("accentColor").value,
-    text_color: document.getElementById("textColor").value,
-    font_family: document.getElementById("fontFamily").value,
-    layout_style: document.getElementById("layoutStyle").value
-  };
+  if (data.session) {
+    showCommunity();
+  }
+}
 
-  const { error } = await supabaseClient
-    .from("profiles")
-    .upsert(profileSettings, { onConflict: "id" });
+document.getElementById("signupButton").addEventListener("click", async () => {
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
 
-  document.getElementById("saveMessage").textContent =
-    error ? "Couldn't save: " + error.message : "Your UNKNOWN profile has been saved! ♥";
+  if (!email || !password) {
+    showMessage("Please enter your email and password.");
+    return;
+  }
+
+  if (password.length < 6) {
+    showMessage("Your password must be at least 6 characters.");
+    return;
+  }
+
+  showMessage("Creating your account...");
+
+  const { data, error } = await db.auth.signUp({
+    email: email,
+    password: password
+  });
+
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
+
+  if (data.session) {
+    showCommunity();
+  } else {
+    showMessage("Account created! Check your email to confirm your account, then log in.");
+  }
 });
 
-// Load saved profile banner
-if (data.banner_url) {
-  const banner = document.getElementById("preview-banner");
-  banner.src = data.banner_url;
-  banner.style.display = "block";
-}
+document.getElementById("loginButton").addEventListener("click", async () => {
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
 
-// Load saved profile background
-if (data.background_image_url) {
-  const background = document.getElementById("preview-background");
-  background.src = data.background_image_url;
-  background.style.display = "block";
-}
-updatePreview();
+  if (!email || !password) {
+    showMessage("Please enter your email and password.");
+    return;
+  }
+
+  showMessage("Logging in...");
+
+  const { data, error } = await db.auth.signInWithPassword({
+    email: email,
+    password: password
+  });
+
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
+
+  showCommunity();
+});
+
+document.getElementById("discordButton").addEventListener("click", async () => {
+  const { error } = await db.auth.signInWithOAuth({
+    provider: "discord",
+    options: {
+      redirectTo: window.location.origin
+    }
+  });
+
+  if (error) {
+    showMessage(error.message);
+  }
+});
+
+document.getElementById("logoutButton").addEventListener("click", async () => {
+  const { error } = await db.auth.signOut();
+
+  if (error) {
+    showMessage(error.message);
+    return;
+  }
+
+  document.getElementById("community").style.display = "none";
+  document.getElementById("authScreen").classList.remove("hidden");
+});
+
+checkSession();
 </script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
-async function loadProfileSettings() {
-  const { data: { user } } =
-    await supabaseClient.auth.getUser();
-
-  if (!user) return;
-
-  const { data, error } = await supabaseClient
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (error || !data) return;
-
-  document.getElementById("bgColor").value =
-    data.background_color || "#fffaf1";
-
-  document.getElementById("accentColor").value =
-    data.accent_color || "#dcecff";
-
-  document.getElementById("textColor").value =
-    data.text_color || "#514d4a";
-
-  document.getElementById("fontFamily").value =
-    data.font_family || "Georgia";
-
-  document.getElementById("layoutStyle").value =
-    data.layout_style || "classic";
-
-  updatePreview();
-}
-
-
-
-();
-
-
-</body>
->
 </html>
+
