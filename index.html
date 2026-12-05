@@ -2779,6 +2779,54 @@ try {
 } catch (err) {
   console.error("Compact stats add-on failed:", err);
 }
+  /* ===== ADD-ON: stats in a small corner box ===== */
+try {
+  const cornerStyle = document.createElement("style");
+  cornerStyle.textContent = `
+#viewProfileSection.layout-mockup .stats-row {
+  position: absolute !important;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr) !important;
+  gap: 4px 2px !important;
+  width: 210px;
+  margin: 0 !important;
+  padding: 8px 6px;
+  background: var(--card) !important;
+  border: 2px solid var(--accent);
+  border-radius: 16px;
+  box-shadow: 0 3px 10px rgba(0,0,0,.12);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+#viewProfileSection.layout-mockup .stat-box {
+  background: transparent !important;
+  padding: 2px 0 !important;
+  min-width: 0 !important;
+  line-height: 1.15;
+  border-radius: 0;
+}
+#viewProfileSection.layout-mockup .stat-box strong { font-size: 14px !important; }
+#viewProfileSection.layout-mockup .stat-box span { font-size: 9.5px !important; opacity: .85; }
+
+#viewProfileSection.layout-mockup .view-top { padding-bottom: 8px; }
+#viewProfileSection.layout-mockup #viewMessage { min-height: 0; margin: 0; }
+
+/* on small screens, drop the box under the banner so it doesn't cover your name */
+@media (max-width: 700px) {
+  #viewProfileSection.layout-mockup .stats-row {
+    position: static !important;
+    width: auto;
+    margin: 8px 18px 0 !important;
+  }
+}
+`;
+  document.head.appendChild(cornerStyle);
+} catch (err) {
+  console.error("Corner stats add-on failed:", err);
+}
 /* START WEBSITE */
 checkSession();
 </script>
