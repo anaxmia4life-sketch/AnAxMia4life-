@@ -1,1 +1,167 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UNKNOWN — Your World Online</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#09070b;color:#fff;
+ font-family:Arial,sans-serif;
+}
+header{
+ background:#151018;border-bottom:1px solid #f58acb;
+ padding:20px;display:flex;justify-content:space-between;
+ align-items:center;flex-wrap:wrap;gap:12px;
+}
+.logo{font-size:30px;font-weight:900;letter-spacing:5px;color:#ff91d1}
+nav{display:flex;gap:15px;flex-wrap:wrap}
+button{
+ background:#f58acb;color:#160b16;border:0;
+ padding:11px 17px;border-radius:7px;
+ font-weight:bold;cursor:pointer;
+}
+nav button{background:transparent;color:white;border:1px solid #555}
+main{max-width:1050px;margin:35px auto;padding:15px}
+.hero{
+ text-align:center;padding:65px 20px;
+ border:1px solid #a85c91;border-radius:15px;
+ background:radial-gradient(circle at top,#44203e,#100c14 65%);
+}
+.hero h1{font-size:clamp(42px,10vw,85px);margin:0;color:#ff9bd6;letter-spacing:9px}
+.hero p{color:#ddd;font-size:17px}
+.panel{
+ background:#17121b;border:1px solid #514050;
+ border-radius:12px;padding:22px;margin-top:22px;
+}
+h2{color:#ff9bd6}
+input,textarea{
+ width:100%;padding:13px;margin:8px 0;
+ border-radius:7px;border:1px solid #a46b96;
+ background:#09070b;color:white;
+}
+.profile{
+ display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+}
+.avatar{
+ width:100px;height:100px;border-radius:50%;
+ background:linear-gradient(135deg,#ff91d1,#888);
+ display:grid;place-items:center;font-size:42px;
+ border:3px solid silver;
+}
+.muted{color:#aaa}
+.hidden{display:none}
+footer{text-align:center;color:#888;padding:35px}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">UNKNOWN ✧</div>
+ <nav>
+  <button onclick="show('home')">Home</button>
+  <button onclick="show('profile')">Profile</button>
+  <button onclick="show('chat')">Messages</button>
+  <button onclick="show('join')">Join</button>
+ </nav>
+</header>
+
+<main>
+<section id="home">
+ <div class="hero">
+  <h1>UNKNOWN</h1>
+  <p>Your identity. Your style. Your world.</p>
+  <p>A new place to meet people and express yourself.</p>
+  <button onclick="show('join')">CREATE YOUR ACCOUNT ✧</button>
+ </div>
+ <div class="panel">
+  <h2>WELCOME TO UNKNOWN</h2>
+  <p>A social world where you can customize your profile,
+  meet friends, express yourself and make your own space.</p>
+  <p class="muted">Make yourself at home. Stay a little mysterious.</p>
+ </div>
+</section>
+
+<section id="join" class="panel hidden">
+ <h2>JOIN UNKNOWN ✧</h2>
+ <p>Create your future online identity.</p>
+ <input id="username" placeholder="Choose a username">
+ <input id="email" type="email" placeholder="Email address">
+ <input id="password" type="password" placeholder="Create a password">
+ <button onclick="register()">CREATE ACCOUNT</button>
+ <p id="joinMessage" class="muted"></p>
+</section>
+
+<section id="profile" class="panel hidden">
+ <h2>MY PROFILE</h2>
+ <div class="profile">
+  <div class="avatar" id="avatar">♡</div>
+  <div>
+   <h2 id="displayName">Your Username</h2>
+   <p class="muted">UNKNOWN MEMBER</p>
+  </div>
+ </div>
+ <h3>Customize your space</h3>
+ <input id="newName" placeholder="Change display name">
+ <textarea id="bio" placeholder="Write your profile bio..."></textarea>
+ <label>Choose your profile color</label>
+ <input type="color" id="color" value="#ff91d1">
+ <button onclick="saveProfile()">SAVE MY PROFILE</button>
+ <p id="profileMessage" class="muted"></p>
+</section>
+
+<section id="chat" class="panel hidden">
+ <h2>MESSAGES ♡</h2>
+ <p class="muted">Your UNKNOWN message space</p>
+ <div id="messages"></div>
+ <input id="messageInput" placeholder="Write a message...">
+ <button onclick="sendMessage()">SEND</button>
+ <p class="muted">Demo messages are stored only in this browser.</p>
+</section>
+</main>
+
+<footer>
+ UNKNOWN © 2026 · YOUR WORLD, YOUR RULES ✧
+</footer>
+
+<script>
+function show(id){
+ document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+ document.getElementById(id).classList.remove('hidden');
+}
+
+function register(){
+ const name=document.getElementById('username').value.trim();
+ const email=document.getElementById('email').value.trim();
+ const password=document.getElementById('password').value;
+ if(!name||!email||!password){
+  document.getElementById('joinMessage').textContent='Please fill in all fields.';
+  return;
+ }
+ document.getElementById('joinMessage').textContent=
+ 'Welcome, '+name+'! This is a local demo, not a real account yet.';
+ document.getElementById('displayName').textContent=name;
+ show('profile');
+}
+
+function saveProfile(){
+ const name=document.getElementById('newName').value.trim();
+ const bio=document.getElementById('bio').value;
+ const color=document.getElementById('color').value;
+ if(name)document.getElementById('displayName').textContent=name;
+ document.getElementById('avatar').style.background=color;
+ document.getElementById('profileMessage').textContent='Profile preview updated!';
+}
+
+function sendMessage(){
+ const input=document.getElementById('messageInput');
+ if(!input.value.trim())return;
+ const message=document.createElement('p');
+ message.textContent='♡ You: '+input.value;
+ document.getElementById('messages').appendChild(message);
+ input.value='';
+}
+</script>
+</body>
+</html>
