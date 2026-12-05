@@ -41,6 +41,28 @@
   .layout-mockup .mock-cols{grid-template-columns:1fr}
   .layout-mockup .stats-row{grid-template-columns:repeat(3,1fr)}
 }
+  <style>
+
+/* YOUR EXISTING CSS */
+
+/* ===== ADD-ON: mockup layout + smaller photos ===== */
+.avatar{max-width:140px;max-height:140px}
+.mock-cal{display:none;text-align:center;font-size:12px}
+.mock-cal b{display:block;margin-bottom:6px;font-size:15px}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-g i{font-style:normal;padding:3px 0;border-radius:6px}
+.cal-g .today{background:var(--accent,#dcebfa);font-weight:700}
+.mock-cols,.mock-left,.mock-mid,.mock-right{display:contents}
+.themed-view{display:flex;flex-direction:column}
+.themed-view:not(.layout-mockup) #viewStickersCard{order:2}
+.themed-view:not(.layout-mockup) #viewAboutCard{order:3}
+.themed-view:not(.layout-mockup) #viewCollageCard{order:4}
+.themed-view:not(.layout-mockup) .mock-blog{order:5}
+.themed-view:not(.layout-mockup) .mock-wall{order:6}
+
+/* KEEP THE REST OF YOUR ADD-ON HERE */
+
+</style>
 <style>
 :root {
   --blue: #DCEBFA; --pink: #F5E5EF; --cream: #FAFCFF; --yellow: #E8E4F5;
