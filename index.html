@@ -247,5 +247,209 @@ const db = window.supabase.createClient(
 let mode = "login";
 checkSession();
 </script>
-</body>
+</
+<style>
+/* UNKNOWN PROFILE STUDIO */
+.profile-studio {
+  background: #fff0f6;
+  color: #29232b;
+  padding: 30px;
+  border-radius: 18px;
+  max-width: 950px;
+  margin: 30px auto;
+  font-family: Georgia, serif;
+}
+
+.profile-studio h2 {
+  text-align: center;
+  letter-spacing: 4px;
+}
+
+.studio-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 25px;
+}
+
+.studio-settings, .studio-preview {
+  background: white;
+  padding: 20px;
+  border-radius: 14px;
+}
+
+.studio-settings label {
+  display: block;
+  margin-top: 15px;
+  font-weight: bold;
+}
+
+.studio-settings input,
+.studio-settings select {
+  width: 100%;
+  margin-top: 7px;
+  padding: 9px;
+  box-sizing: border-box;
+}
+
+.studio-preview {
+  text-align: center;
+  min-height: 260px;
+  transition: .2s;
+}
+
+#preview-banner {
+  width: 100%;
+  height: 85px;
+  object-fit: cover;
+  border-radius: 8px;
+  display: none;
+}
+
+#preview-background {
+  max-width: 100%;
+  max-height: 120px;
+  object-fit: cover;
+  display: none;
+}
+
+.studio-save {
+  margin-top: 20px;
+  padding: 13px 25px;
+  border: none;
+  border-radius: 20px;
+  background: #29232b;
+  color: white;
+  cursor: pointer;
+}
+
+@media(max-width:650px) {
+  .studio-grid { grid-template-columns: 1fr; }
+}
+</style>
+
+<section class="profile-studio">
+  <h2>UNKNOWN</h2>
+  <p style="text-align:center">PROFILE STUDIO ✦ Customize your space</p>
+
+  <div class="studio-grid">
+
+    <div class="studio-settings">
+      <h3>Appearance Settings</h3>
+
+      <label>Background Color</label>
+      <input type="color" id="bgColor" value="#fffaf1">
+
+      <label>Accent Color</label>
+      <input type="color" id="accentColor" value="#dcecff">
+
+      <label>Text Color</label>
+      <input type="color" id="textColor" value="#514d4a">
+
+      <label>Choose Font</label>
+      <select id="fontFamily">
+        <option>Georgia</option>
+        <option>Arial</option>
+        <option>Verdana</option>
+        <option>Courier New</option>
+        <option>Times New Roman</option>
+      </select>
+
+      <label>Profile Layout</label>
+      <select id="layoutStyle">
+        <option value="classic">Classic</option>
+        <option value="magazine">Magazine</option>
+        <option value="minimal">Minimal</option>
+      </select>
+
+      <label>Background Image</label>
+      <input type="file" id="backgroundUpload" accept="image/*">
+
+      <label>Profile Banner</label>
+      <input type="file" id="bannerUpload" accept="image/*">
+
+      <button class="studio-save" id="saveProfile">
+        Save Changes
+      </button>
+      <p id="saveMessage"></p>
+    </div>
+
+    <div class="studio-preview" id="profilePreview">
+      <h3>LIVE PREVIEW</h3>
+      <img id="preview-banner" alt="Profile banner">
+      <h2>YOUR PROFILE</h2>
+      <p>Welcome to my UNKNOWN space ✦</p>
+      <img id="preview-background" alt="Background preview">
+      <p>Make this space yours.</p>
+    </div>
+
+  </div>
+</section>
+
+<script>
+const settings = [
+  ["bgColor", "backgroundColor"],
+  ["accentColor", "borderColor"],
+  ["textColor", "color"]
+];
+
+const preview = document.getElementById("profilePreview");
+
+function updatePreview() {
+  preview.style.backgroundColor =
+    document.getElementById("bgColor").value;
+
+  preview.style.border =
+    "5px solid " + document.getElementById("accentColor").value;
+
+  preview.style.color =
+    document.getElementById("textColor").value;
+
+  preview.style.fontFamily =
+    document.getElementById("fontFamily").value;
+
+  const layout = document.getElementById("layoutStyle").value;
+
+  preview.style.textAlign =
+    layout === "minimal" ? "left" : "center";
+
+  preview.style.padding =
+    layout === "magazine" ? "35px" : "20px";
+}
+
+settings.forEach(([id]) => {
+  document.getElementById(id).addEventListener("input", updatePreview);
+});
+
+["fontFamily", "layoutStyle"].forEach(id => {
+  document.getElementById(id).addEventListener("change", updatePreview);
+});
+
+function previewUpload(inputId, imageId) {
+  document.getElementById(inputId).addEventListener("change", event => {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+
+    reader.onload = e => {
+      const image = document.getElementById(imageId);
+      image.src = e.target.result;
+      image.style.display = "block";
+    };
+
+    reader.readAsDataURL(file);
+  });
+}
+
+previewUpload("backgroundUpload", "preview-background");
+previewUpload("bannerUpload", "preview-banner");
+
+document.getElementById("saveProfile").addEventListener("click", () => {
+  document.getElementById("saveMessage").textContent =
+    "Preview updated! Connect Supabase to save your profile permanently.";
+});
+
+updatePreview();
+</script>
+>
 </html>
