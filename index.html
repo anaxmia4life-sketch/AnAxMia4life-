@@ -391,11 +391,14 @@ footer {
     </button>
   </section>
 
-  <nav class="community-nav">
-    <button type="button" id="profileNav">My Profile</button>
-    <button type="button" id="blogNav">Community Blog</button>
-    <button type="button" id="studioNav">Profile Studio</button>
-  </nav>
+  
+<nav class="community-nav">
+  <button type="button" id="profileNav">My Profile ♡</button>
+  <button type="button" id="blogNav">Community Blog</button>
+  <button type="button" id="studioNav">Profile Studio</button>
+  <button type="button" id="friendsNav">My Friends 🐰</button>
+</nav>
+
 
   <!-- PROFILE -->
 
@@ -539,6 +542,43 @@ footer {
 
   </section>
 
+  <!-- FRIENDS PAGE -->
+
+  <section class="panel hidden" id="friendsSection">
+    <h2>MY FRIENDS ♡ 🐰</h2>
+    <p class="subtitle">Make your little UNKNOWN circle!</p>
+
+    <div class="panel">
+      <h3>YOUR FRIEND LINK 🎀</h3>
+      <p>Share this link so people can add you.</p>
+      <input id="myFriendLink" readonly>
+      <button class="primary full" id="copyFriendLink">
+        COPY MY FRIEND LINK ♡
+      </button>
+    </div>
+
+    <div class="panel">
+      <h3>ADD A FRIEND</h3>
+      <input id="friendLinkInput"
+        placeholder="Paste your friend's link here">
+      <button class="primary full" id="addFriendButton">
+        SEND FRIEND REQUEST 🐰
+      </button>
+      <p id="friendMessage" class="status"></p>
+    </div>
+
+    <div class="panel">
+      <h3>FRIEND REQUESTS ♡</h3>
+      <div id="friendRequests">Loading...</div>
+    </div>
+
+    <div class="panel">
+      <h3>MY FRIENDS 🎀</h3>
+      <div id="friendsList">Loading...</div>
+    </div>
+  </section>
+</main>
+
 </main>
 
 <footer>UNKNOWN ♡ made for expressing yourself</footer>
@@ -681,10 +721,31 @@ byId("discordButton").addEventListener("click", async () => {
    NAVIGATION
 ================================== */
 
+
+
 function showSection(section) {
   byId("profileSection").classList.toggle(
     "hidden", section !== "profile"
   );
+
+  byId("studioSection").classList.toggle(
+    "hidden", section !== "studio"
+  );
+
+  byId("blogSection").classList.toggle(
+    "hidden", section !== "blog"
+  );
+
+  byId("friendsSection").classList.toggle(
+    "hidden", section !== "friends"
+  );
+
+  if (section === "blog") loadPosts();
+  if (section === "friends") loadFriends();
+}
+
+}
+
 
   byId("studioSection").classList.toggle(
     "hidden", section !== "studio"
@@ -700,7 +761,7 @@ function showSection(section) {
 byId("profileNav").addEventListener("click", () => showSection("profile"));
 byId("studioNav").addEventListener("click", () => showSection("studio"));
 byId("blogNav").addEventListener("click", () => showSection("blog"));
-
+byId("friendsNav").addEventListener("click", () => showSection("friends"));
 /* ==================================
    IMAGE UPLOAD
 ================================== */
@@ -1215,9 +1276,411 @@ async function loadPosts() {
   });
 }
 
+function makeFriendLink(userId) {
+  return window.location.origin +
+    window.location.pathname +
+    "?friend=" + userId;
+}
+
+async function loadFriends() {
+  const user = currentUser;
+  if (!user) return;
+
+  const myLink = makeFriendLink(user.id);
+  byId("myFriendLink").value = myLink;
+
+  const { data: requests } = await db
+    .from("friendships")
+    .select("*")
+    .eq("addressee_id", user.id)
+    .eq("status", "pending");
+
+  const requestsBox = byId("friendRequests");
+  requestsBox.innerHTML = "";
+
+  if (!requests || requests.length === 0) {
+    requestsBox.textContent = "No new friend requests yet ♡";
+  } else {
+    for (const request of requests) {
+      const { data: profile } = await db
+        .from("profiles")
+        .select("username, display_name")
+        .eq("id", request.requester_id)
+        .single();
+
+      const name = profile?.display_name ||
+        profile?.username || "Someone";
+
+      const item = document.createElement("div");
+      item.textContent = name + " wants to be your friend! ";
+
+      const accept = document.createElement("button");
+      accept.textContent = "ACCEPT ♡";
+      accept.onclick = () => respondToFriendRequest(request.id, "accepted");
+
+      const decline = document.createElement("button");
+      decline.textContent = "DECLINE";
+      decline.onclick = () => respondToFriendRequest(request.id, "declined");
+
+      item.append(accept, decline);
+      requestsBox.appendChild(item);
+    }
+  }
+
+  const { data: friendships } = await db
+    .from("friendships")
+    .select("*")
+    .eq("status", "accepted")
+    .or("requester_id.eq." + user.id + ",addressee_id.eq." + user.id);
+
+  const friendsBox = byId("friendsList");
+  friendsBox.innerHTML = "";
+
+  if (!friendships || friendships.length === 0) {
+    friendsBox.textContent = "Your friend list is waiting for you! ♡";
+    return;
+  }
+
+  for (const friendship of friendships) {
+    const friendId = friendship.requester_id === user.id
+      ? friendship.addressee_id
+      : friendship.requester_id;
+
+    const { data: profile } = await db
+      .from("profiles")
+      .select("username, display_name")
+      .eq("id", friendId)
+      .single();
+
+    const friend = document.createElement("p");
+    friend.textContent =
+      profile?.display_name || profile?.username || "UNKNOWN member";
+    friendsBox.appendChild(friend);
+  }
+}
+
+async function respondToFriendRequest(requestId, status) {
+  const { error } = await db
+    .from("friendships")
+    .update({ status })
+    .eq("id", requestId);
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  loadFriends();
+}
+
+byId("copyFriendLink").addEventListener("click", async () => {
+  const link = byId("myFriendLink").value;
+
+  try {
+    await navigator.clipboard.writeText(link);
+    showMessage("friendMessage", "Your friend link was copied! ♡");
+  } catch (error) {
+    showMessage("friendMessage", "Please copy your link manually.");
+  }
+});
+
+byId("addFriendButton").addEventListener("click", async () => {
+  const user = currentUser;
+  if (!user) return;
+
+  const input = byId("friendLinkInput").value.trim();
+  const match = input.match(/[?&]friend=([0-9a-f-]{36})/i);
+  const friendId = match ? match[1] : input;
+
+  if (!/^[0-9a-f-]{36}$/i.test(friendId)) {
+    showMessage("friendMessage", "Please paste a valid UNKNOWN friend link.");
+    return;
+  }
+
+  if (friendId === user.id) {
+    showMessage("friendMessage", "That's your own friend link! ♡");
+    return;
+  }
+
+  const { data: profile } = await db
+    .from("profiles")
+    .select("id")
+    .eq("id", friendId)
+    .maybeSingle();
+
+  if (!profile) {
+    showMessage("friendMessage", "We couldn't find that member.");
+    return;
+  }
+
+  const { error } = await db.from("friendships").insert({
+    requester_id: user.id,
+    addressee_id: friendId,
+    status: "pending"
+  });
+
+  if (error) {
+    showMessage("friendMessage", "Friend request couldn't be sent: " + error.message);
+    return;
+  }
+
+  byId("friendLinkInput").value = "";
+  showMessage("friendMessage", "Friend request sent! ♡");
+});
+
 /* ==================================
    COMMUNITY SESSION
 ================================== */
+
+/* ==================================
+   UNKNOWN FRIEND SYSTEM 🐰
+================================== */
+
+function makeFriendLink(userId) {
+  return window.location.origin +
+    window.location.pathname +
+    "?friend=" + encodeURIComponent(userId);
+}
+
+byId("copyFriendLink").addEventListener("click", async () => {
+  try {
+    const { data: { user }, error } = await db.auth.getUser();
+    if (error) throw error;
+    if (!user) throw new Error("Please log in first.");
+
+    const link = makeFriendLink(user.id);
+    byId("myFriendLink").value = link;
+
+    await navigator.clipboard.writeText(link);
+    showMessage("friendMessage", "Your friend link was copied! ♡");
+  } catch (error) {
+    showMessage("friendMessage", error.message, true);
+  }
+});
+
+byId("addFriendButton").addEventListener("click", async () => {
+  const button = byId("addFriendButton");
+  button.disabled = true;
+
+  try {
+    const { data: { user }, error: authError } =
+      await db.auth.getUser();
+
+    if (authError || !user) {
+      throw new Error("Please log in first.");
+    }
+
+    const entered = byId("friendLinkInput").value.trim();
+
+    if (!entered) {
+      throw new Error("Paste a friend's link first.");
+    }
+
+    let friendId = entered;
+
+    try {
+      const url = new URL(entered);
+      friendId = url.searchParams.get("friend") || entered;
+    } catch (_) {}
+
+    const uuidPattern =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+    if (!uuidPattern.test(friendId)) {
+      throw new Error("That doesn't look like a valid friend link.");
+    }
+
+    if (friendId === user.id) {
+      throw new Error("You can't add yourself!");
+    }
+
+    const { data: friend, error: profileError } = await db
+      .from("profiles")
+      .select("id")
+      .eq("id", friendId)
+      .maybeSingle();
+
+    if (profileError) throw profileError;
+    if (!friend) throw new Error("We couldn't find that member.");
+
+    const { error } = await db.from("friendships").insert({
+      requester_id: user.id,
+      addressee_id: friendId,
+      status: "pending"
+    });
+
+    if (error) throw error;
+
+    byId("friendLinkInput").value = "";
+    showMessage("friendMessage", "Friend request sent! ♡");
+    await loadFriends();
+
+  } catch (error) {
+    showMessage("friendMessage", error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+async function respondToFriendRequest(requestId, status) {
+  try {
+    const { error } = await db
+      .from("friendships")
+      .update({ status })
+      .eq("id", requestId)
+      .eq("status", "pending");
+
+    if (error) throw error;
+
+    showMessage(
+      "friendMessage",
+      status === "accepted"
+        ? "Friend request accepted! ♡"
+        : "Friend request declined."
+    );
+
+    await loadFriends();
+  } catch (error) {
+    showMessage("friendMessage", error.message, true);
+  }
+}
+
+async function loadFriends() {
+  const requestsBox = byId("friendRequests");
+  const friendsBox = byId("friendsList");
+
+  requestsBox.textContent = "Loading...";
+  friendsBox.textContent = "Loading...";
+
+  try {
+    const { data: { user }, error: authError } =
+      await db.auth.getUser();
+
+    if (authError || !user) {
+      throw new Error("Please log in first.");
+    }
+
+    byId("myFriendLink").value = makeFriendLink(user.id);
+
+    const { data: rows, error } = await db
+      .from("friendships")
+      .select("*")
+      .or(
+        "requester_id.eq." + user.id +
+        ",addressee_id.eq." + user.id
+      );
+
+    if (error) throw error;
+
+    const records = rows || [];
+    const ids = [...new Set(
+      records.map(row =>
+        row.requester_id === user.id
+          ? row.addressee_id
+          : row.requester_id
+      )
+    )];
+
+    let profiles = [];
+
+    if (ids.length) {
+      const result = await db
+        .from("profiles")
+        .select("id, username, display_name")
+        .in("id", ids);
+
+      if (result.error) throw result.error;
+      profiles = result.data || [];
+    }
+
+    const profileMap = new Map(
+      profiles.map(profile => [profile.id, profile])
+    );
+
+    requestsBox.replaceChildren();
+    friendsBox.replaceChildren();
+
+    const incoming = records.filter(row =>
+      row.addressee_id === user.id && row.status === "pending"
+    );
+
+    const outgoing = records.filter(row =>
+      row.requester_id === user.id && row.status === "pending"
+    );
+
+    const accepted = records.filter(row =>
+      row.status === "accepted"
+    );
+
+    if (!incoming.length && !outgoing.length) {
+      requestsBox.textContent = "No friend requests right now. ♡";
+    }
+
+    incoming.forEach(row => {
+      const profile = profileMap.get(row.requester_id);
+      const name = profile?.display_name ||
+        profile?.username || "UNKNOWN member";
+
+      const card = document.createElement("div");
+      card.className = "post-card";
+
+      const heading = document.createElement("p");
+      heading.textContent = "🐰 " + name + " wants to be your friend!";
+
+      const accept = document.createElement("button");
+      accept.className = "primary";
+      accept.textContent = "Accept ♡";
+      accept.addEventListener("click", () =>
+        respondToFriendRequest(row.id, "accepted")
+      );
+
+      const decline = document.createElement("button");
+      decline.className = "secondary";
+      decline.textContent = "Decline";
+      decline.style.marginLeft = "8px";
+      decline.addEventListener("click", () =>
+        respondToFriendRequest(row.id, "declined")
+      );
+
+      card.append(heading, accept, decline);
+      requestsBox.appendChild(card);
+    });
+
+    outgoing.forEach(row => {
+      const profile = profileMap.get(row.addressee_id);
+      const name = profile?.display_name ||
+        profile?.username || "UNKNOWN member";
+
+      const item = document.createElement("p");
+      item.textContent = "♡ Request sent to " + name;
+      requestsBox.appendChild(item);
+    });
+
+    if (!accepted.length) {
+      friendsBox.textContent = "Your friends will appear here! ♡";
+    }
+
+    accepted.forEach(row => {
+      const friendId = row.requester_id === user.id
+        ? row.addressee_id
+        : row.requester_id;
+
+      const profile = profileMap.get(friendId);
+      const item = document.createElement("p");
+
+      item.textContent = "🐰 " +
+        (profile?.display_name ||
+         profile?.username ||
+         "UNKNOWN member");
+
+      friendsBox.appendChild(item);
+    });
+
+  } catch (error) {
+    requestsBox.textContent = error.message;
+    friendsBox.textContent = "Couldn't load friends.";
+  }
+}
 
 async function showCommunity(user) {
   try {
@@ -1228,7 +1691,17 @@ async function showCommunity(user) {
     await loadPosts();
 
     showSection("profile");
+const invitedFriend =
+  new URLSearchParams(window.location.search).get("friend");
 
+if (invitedFriend) {
+  byId("friendLinkInput").value = window.location.href;
+  showSection("friends");
+  showMessage(
+    "friendMessage",
+    "You've received a friend link! Send a request to connect. ♡"
+  );
+}
   } catch (error) {
     byId("community").style.display = "none";
     byId("authScreen").style.display = "grid";
