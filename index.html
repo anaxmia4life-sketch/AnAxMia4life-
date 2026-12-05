@@ -488,6 +488,79 @@ footer {
         <h3>Appearance settings</h3>
         <!-- UNKNOWN PROFILE THEMES -->
 <h3>Choose your aesthetic ♡</h3>
+        
+<div class="theme-options">
+  <button type="button" class="theme-choice"
+    data-bg="#EAF4FF" data-accent="#BFC7E8"
+    data-text="#34445D">❄️ Winter</button>
+
+  <button type="button" class="theme-choice"
+    data-bg="#FCEAF2" data-accent="#E9B9CE"
+    data-text="#704C60">🎀 Coquette</button>
+
+  <button type="button" class="theme-choice"
+    data-bg="#EDE5FF" data-accent="#C5B2F0"
+    data-text="#51436E">🦋 Dreamy</button>
+
+  <button type="button" class="theme-choice"
+    data-bg="#FFF0D9" data-accent="#E9C28C"
+    data-text="#72583D">☀️ Vintage</button>
+</div>
+
+<hr>
+
+<h3>More profile layouts</h3>
+<select id="extraLayoutStyle">
+  <option value="classic">Classic</option>
+  <option value="magazine">Magazine</option>
+  <option value="minimal">Minimal</option>
+  <option value="scrapbook">Scrapbook</option>
+  <option value="y2k">Y2K</option>
+  <option value="dreamy">Dreamy</option>
+</select>
+
+<hr>
+
+<h3>Profile stickers ♡</h3>
+<div id="stickerChoices">
+  <button type="button" class="sticker-choice">🎀</button>
+  <button type="button" class="sticker-choice">🐰</button>
+  <button type="button" class="sticker-choice">❄️</button>
+  <button type="button" class="sticker-choice">♡</button>
+  <button type="button" class="sticker-choice">⭐</button>
+  <button type="button" class="sticker-choice">🦋</button>
+  <button type="button" class="sticker-choice">🌸</button>
+  <button type="button" class="sticker-choice">☁️</button>
+</div>
+
+<div id="stickerCanvas"
+  style="position:relative;min-height:130px;border:2px dashed #bfc7e8;border-radius:15px;padding:10px;margin:10px 0;">
+  Place your stickers here ♡
+</div>
+
+<button type="button" id="clearStickersButton">
+  Clear stickers
+</button>
+
+<hr>
+
+<h3>Photo collage ♡</h3>
+<label for="collageUpload">Choose multiple pictures</label>
+<input type="file" id="collageUpload" accept="image/*" multiple>
+<div id="collagePreview"
+  style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;">
+</div>
+
+<hr>
+
+<h3>Custom cursor</h3>
+<select id="cursorChoice">
+  <option value="default">Classic</option>
+  <option value="pointer">Cute pointer</option>
+  <option value="crosshair">Crosshair</option>
+  <option value="help">Star-style help cursor</option>
+</select>
+
 
         <label for="bgColor">Background color</label>
         <input class="color-input" type="color"
