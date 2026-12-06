@@ -6766,6 +6766,254 @@ try {
   setInterval(poll, 700);
 })();
 // ===== END PROFILE MUSIC v3 ===== 
+  // ===== PROFILE MUSIC: cute small player with lyrics =====
+try {
+  const css = document.createElement("style");
+  css.textContent = `
+#profileMusicBox { display: none !important; }
+#cuteMusic { display: none; width: 100%; max-width: 440px; margin: 12px auto; padding: 12px 14px; box-sizing: border-box; border: 2px dashed var(--accent, #bfc7e8); border-radius: 22px; background: var(--card, rgba(255,255,255,.9)); color: var(--ptext, #34445D); text-align: center; }
+#cuteMusic .cm-top { display: flex; align-items: center; gap: 6px; justify-content: center; font-size: 13px; margin-bottom: 6px; }
+#cuteMusic .cm-title { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+#cuteMusic button { background: none; border: 0; padding: 2px 5px; font-size: 15px; cursor: pointer; color: inherit; }
+#cuteMusic .cm-play { font-size: 24px; }
+#cuteMusic iframe { border: 0; border-radius: 14px; width: 100%; }
+#cuteMusic .cm-lyrics { min-height: 48px; margin-top: 6px; font-family: "Sacramento", cursive; }
+#cuteMusic .cm-now { font-size: 25px; line-height: 1.15; }
+#cuteMusic .cm-next { font-size: 17px; opacity: .45; margin-top: 2px; }
+#cuteMusic .cm-hint { font-family: "Quicksand", sans-serif; font-size: 11px; opacity: .6; }
+`;
+  document.head.appendChild(css);
+
+  const card = document.createElement("div");
+  card.id = "cuteMusic";
+
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+  const tinyBtn = (label, title, fn) => {
+    const b = mk("button", "", label);
+    b.type = "button";
+    b.title = title;
+    b.addEventListener("click", fn);
+    return b;
+  };
+
+  let audio = null, ctrl = null, lines = null, lastIdx = -2, tried = false;
+  let token = 0, busy = false, cur = { key: null };
+  let nowEl = null, nextEl = null, hintEl = null, lyricsBox = null;
+  let lyricsOn = true;
+  try { lyricsOn = localStorage.getItem("cuteLyrics") !== "off"; } catch (_) {}
+
+  /* ---------- lyrics (free synced lyrics from lrclib.net) ---------- */
+  const parseLrc = txt => {
+    const out = [];
+    String(txt || "").split("\n").forEach(l => {
+      const m = l.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/);
+      if (m) out.push({ t: (+m[1]) * 60 + parseFloat(m[2]), s: m[3].trim() });
+    });
+    return out;
+  };
+
+  async function findLyrics(title, dur) {
+    const q = String(title || "").replace(/\.[a-z0-9]{2,4}$/i, "").replace(/[_]+/g, " ").trim();
+    if (!q) return null;
+    const r = await fetch("https://lrclib.net/api/search?q=" + encodeURIComponent(q));
+    if (!r.ok) return null;
+    const list = (await r.json()).filter(x => x.syncedLyrics);
+    if (!list.length) return null;
+    const best = (dur && list.find(x => Math.abs(x.duration - dur) <= 3)) || list[0];
+    const parsed = parseLrc(best.syncedLyrics);
+    return parsed.length ? parsed : null;
+  }
+
+  function setLyrics(pos) {
+    if (!lines || !nowEl || !lyricsOn) return;
+    let i = -1;
+    for (let k = 0; k < lines.length; k++) { if (lines[k].t <= pos) i = k; else break; }
+    if (i === lastIdx) return;
+    lastIdx = i;
+    nowEl.textContent = i < 0 ? "♪" : (lines[i].s || "♪");
+    nextEl.textContent = lines[i + 1] ? lines[i + 1].s : "";
+    hintEl.textContent = "";
+  }
+
+  async function loadLyrics(title, dur, myToken) {
+    try {
+      const found = await findLyrics(title, dur);
+      if (myToken !== token) return;
+      if (!found) { if (hintEl) hintEl.textContent = "no lyrics found for this one ♡"; return; }
+      lines = found;
+      lastIdx = -2;
+      if (hintEl) hintEl.textContent = "";
+    } catch (_) {
+      if (myToken === token && hintEl) hintEl.textContent = "couldn't load lyrics";
+    }
+  }
+
+  /* ---------- players ---------- */
+  let spApi = null;
+  const spotifyApi = () => spApi || (spApi = new Promise(res => {
+    if (window.__spIFrame) return res(window.__spIFrame);
+    window.onSpotifyIframeApiReady = api => { window.__spIFrame = api; res(api); };
+    const s = document.createElement("script");
+    s.src = "https://open.spotify.com/embed/iframe-api/v1";
+    s.async = true;
+    document.body.appendChild(s);
+  }));
+
+  function plainEmbed(url) {
+    let u; try { u = new URL(url); } catch (_) { return null; }
+    const host = u.hostname.replace(/^(www|m)\./, "");
+    const parts = u.pathname.split("/").filter(Boolean);
+    if (host === "open.spotify.com" && parts.length >= 2) return { src: "https://open.spotify.com/embed/" + parts[0] + "/" + parts[1], h: 152 };
+    if (host === "soundcloud.com") return { src: "https://w.soundcloud.com/player/?url=" + encodeURIComponent(url) + "&visual=false&show_comments=false", h: 120 };
+    if (host === "youtube.com" && u.searchParams.get("v")) return { src: "https://www.youtube.com/embed/" + u.searchParams.get("v") + "?playsinline=1", h: 150 };
+    return null;
+  }
+
+  function teardown() {
+    token++;
+    if (audio) { audio.pause(); audio = null; }
+    if (ctrl) { try { ctrl.destroy(); } catch (_) {} ctrl = null; }
+    lines = null; lastIdx = -2; tried = false;
+    nowEl = nextEl = hintEl = lyricsBox = null;
+    card.replaceChildren();
+  }
+
+  const oldBtn = t => document.querySelector('#profileMusicBox button[title="' + t + '"]');
+
+  function build(url, title, mine) {
+    teardown();
+    const my = token;
+    if (!url && !mine) { card.style.display = "none"; return; }
+    card.style.display = "block";
+
+    /* nothing set yet (only you see this) */
+    if (!url) {
+      card.appendChild(tinyBtn("🎵 Add profile music", "Add music", () => { const b = oldBtn("Add music"); if (b) b.click(); }));
+      return;
+    }
+
+    const top = mk("div", "cm-top");
+    const sp = url.match(/^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{10,32})/);
+    const isFile = url.indexOf("/profile-music/") > -1;
+    let playBtn = null;
+    if (isFile) {
+      playBtn = tinyBtn("▶", "Play / pause", () => {
+        if (!audio) return;
+        if (audio.paused) { audio.play().catch(() => {}); playBtn.textContent = "⏸"; }
+        else { audio.pause(); playBtn.textContent = "▶"; }
+      });
+      playBtn.className = "cm-play";
+      top.appendChild(playBtn);
+    }
+    top.appendChild(mk("span", "cm-title", "🎵 " + (title || "Profile song")));
+    top.appendChild(tinyBtn(lyricsOn ? "💬" : "🚫", "Lyrics on / off", e => {
+      lyricsOn = !lyricsOn;
+      try { localStorage.setItem("cuteLyrics", lyricsOn ? "on" : "off"); } catch (_) {}
+      e.currentTarget.textContent = lyricsOn ? "💬" : "🚫";
+      if (lyricsBox) lyricsBox.style.display = lyricsOn ? "" : "none";
+      lastIdx = -2;
+    }));
+    if (mine) {
+      top.appendChild(tinyBtn("✏️", "Change song", () => { const b = oldBtn("Change song"); if (b) b.click(); }));
+      top.appendChild(tinyBtn("🗑", "Remove song", () => { const b = oldBtn("Remove song"); if (b) b.click(); }));
+    }
+    card.appendChild(top);
+
+    const holder = mk("div");
+    card.appendChild(holder);
+
+    if (sp || isFile) {
+      lyricsBox = mk("div", "cm-lyrics");
+      nowEl = mk("div", "cm-now", "press play ♡");
+      nextEl = mk("div", "cm-next");
+      hintEl = mk("div", "cm-hint");
+      lyricsBox.append(nowEl, nextEl, hintEl);
+      lyricsBox.style.display = lyricsOn ? "" : "none";
+      card.appendChild(lyricsBox);
+    }
+
+    if (isFile) {
+      audio = new Audio(url);
+      audio.loop = true;
+      audio.preload = "metadata";
+      audio.addEventListener("loadedmetadata", () => loadLyrics(title, audio && audio.duration, my));
+      audio.addEventListener("timeupdate", () => { if (audio) setLyrics(audio.currentTime); });
+      return;
+    }
+
+    if (sp) {
+      spotifyApi().then(api => {
+        if (my !== token) return;
+        const slot = mk("div");
+        holder.appendChild(slot);
+        api.createController(slot, { uri: "spotify:track:" + sp[1], width: "100%", height: 80 }, c => {
+          if (my !== token) { try { c.destroy(); } catch (_) {} return; }
+          ctrl = c;
+          c.addListener("playback_update", ev => {
+            const d = ev && ev.data;
+            if (!d) return;
+            if (!tried && d.duration) {
+              tried = true;
+              fetch("https://open.spotify.com/oembed?url=" + encodeURIComponent(url))
+                .then(r => r.json()).catch(() => ({}))
+                .then(j => loadLyrics((j && j.title) || title, d.duration / 1000, my));
+            }
+            setLyrics(d.position / 1000);
+          });
+        });
+      });
+      return;
+    }
+
+    /* other links: small player, no lyrics */
+    const pe = plainEmbed(url);
+    if (pe) {
+      const f = document.createElement("iframe");
+      f.src = pe.src; f.height = pe.h;
+      f.setAttribute("allow", "autoplay; encrypted-media; fullscreen");
+      f.setAttribute("loading", "lazy");
+      holder.appendChild(f);
+    }
+  }
+
+  /* ---------- keep it in the right place and up to date ---------- */
+  function place() {
+    const sec = byId("viewProfileSection");
+    const anchor = sec.querySelector(".social-tabs") || sec.querySelector(".view-top");
+    if (anchor && anchor.nextElementSibling !== card) anchor.after(card);
+  }
+
+  async function tick() {
+    if (busy) return;
+    busy = true;
+    try {
+      const sec = byId("viewProfileSection");
+      if (!currentProfile || sec.classList.contains("hidden")) return;
+      place();
+      const id = viewingId || currentProfile.id;
+      const { data } = await db.from("profiles").select("music_url, music_title").eq("id", id).maybeSingle();
+      const url = (data && data.music_url) || "";
+      const title = (data && data.music_title) || "";
+      const mine = id === currentProfile.id;
+      const key = [id, url, title, mine].join("|");
+      if (key === cur.key) return;
+      cur.key = key;
+      build(url, title, mine);
+    } catch (e) {
+      console.warn("Cute music:", e);
+    } finally {
+      busy = false;
+    }
+  }
+  setInterval(tick, 2000);
+} catch (err) {
+  console.error("Cute music add-on failed:", err);
+}
 </script>
 </body>
 </html>
