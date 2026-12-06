@@ -1174,10 +1174,9 @@ byId("saveProfileButton").addEventListener("click", async () => {
     if (authError || !user) throw new Error("Please log in first.");
 
     const username = byId("editUsername").value.trim().toLowerCase();
-    if (!/^[a-z0-9_]{3,25}$/.test(username)) {
-      throw new Error("Username must contain 3–25 letters, numbers or underscores.");
-    }
-
+if (!/^[a-z0-9_]+$/.test(username)) {
+  throw new Error("Username can only contain letters, numbers or underscores.");
+}
     const avatarFile = byId("avatarUpload").files[0];
     const bannerFile = byId("bannerUpload").files[0];
     const backgroundFile = byId("backgroundUpload").files[0];
@@ -8448,7 +8447,11 @@ try {
       f.style.transition = "width " + ms + "ms linear";
       f.style.width = "100%";
       clearTimeout(me.timer);
-      me.timer = setTimeout(() => { if (V === me && me.cur === s) step(1); }, ms);
+    me.timer = setTimeout(function tick() {
+  if (V !== me || me.cur !== s) return;
+  if (window.__stPause) { me.timer = setTimeout(tick, 500); return; }
+  step(1);
+}, ms);
     };
 
     /* media */
@@ -9062,13 +9065,445 @@ try {
 } catch (err) {
   console.error("Story creator v2 failed:", err);
 }
+// ===== STORIES: recorder (filters, stickers, song) + floating comments =====
+try {
+  const css = document.createElement("style");
+  css.textContent = `
+.sr-rec { position: fixed; inset: 0; z-index: 100002; background: #000; display: flex; flex-direction: column; }
+.sr-stage { position: relative; flex: 1; min-height: 0; display: flex; justify-content: center; align-items: center; }
+.sr-canvas { max-width: 100%; max-height: 100%; touch-action: none; background: #111; }
+.sr-x { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 12px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(0,0,0,.45); color: #fff; font-size: 17px; }
+.sr-time { position: absolute; top: calc(18px + env(safe-area-inset-top)); left: 14px; color: #fff; font-weight: 700; font-size: 14px; text-shadow: 0 1px 4px #000; }
+.sr-panel { background: #000c; padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); }
+.sr-row { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0; scrollbar-width: none; align-items: center; }
+.sr-row::-webkit-scrollbar { display: none; }
+.sr-row button { flex: none; border: 0; border-radius: 999px; padding: 7px 13px; background: rgba(255,255,255,.18); color: #fff; font-size: 13px; }
+.sr-row button.on { background: #fff; color: #34445D; font-weight: 700; }
+.sr-emoji button { font-size: 24px; padding: 4px 8px; }
+.sr-main { justify-content: space-between; }
+.sr-main button { padding: 11px 16px; font-size: 15px; }
+.sr-main .sr-rbtn { width: 66px; height: 66px; padding: 0; border-radius: 50%; background: #fff; border: 5px solid #e9879f; }
+.sr-main .sr-rbtn.on { background: #e9879f; border-color: #fff; border-radius: 18px; }
+.sr-info { color: #fff; font-size: 12px; opacity: .8; }
+
+.st-bottom { padding-bottom: calc(64px + env(safe-area-inset-bottom)) !important; }
+.st-like { bottom: calc(150px + env(safe-area-inset-bottom)) !important; }
+.st-bubs { position: absolute; left: 10px; bottom: 150px; width: 66%; height: 42%; overflow: hidden; pointer-events: none; z-index: 2; }
+.st-bub { position: absolute; bottom: 0; max-width: 85%; display: flex; align-items: center; gap: 6px; padding: 4px 11px 4px 4px; border-radius: 999px; background: rgba(255,255,255,.2); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: #fff; font-size: 13px; line-height: 1.3; animation: stBub 7s ease-out forwards; text-shadow: 0 1px 3px rgba(0,0,0,.4); }
+.st-bub img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex: none; }
+.st-bub b { margin-right: 4px; }
+.st-bub span { overflow-wrap: anywhere; }
+@keyframes stBub { 0% { opacity: 0; transform: translateY(20px); } 10% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-240px); } }
+.st-cbar { position: absolute; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 6; display: flex; gap: 6px; align-items: center; }
+.st-cbar input { flex: 1; min-width: 0; margin: 0; padding: 10px 14px; font-size: 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.16); color: #fff; }
+.st-cbar input::placeholder { color: rgba(255,255,255,.7); }
+.st-cbar button { flex: none; border: 0; border-radius: 50%; width: 40px; height: 40px; background: rgba(255,255,255,.25); color: #fff; font-size: 17px; }
+`;
+  document.head.appendChild(css);
+
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+  const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+
+  /* ---------- RECORDER ---------- */
+  const FILTERS = [
+    ["Normal", null],
+    ["Warm", ["overlay", "rgba(255,160,80,.35)"]],
+    ["Pink", ["soft-light", "rgba(255,120,180,.55)"]],
+    ["Cool", ["overlay", "rgba(90,150,255,.35)"]],
+    ["Dreamy", ["screen", "rgba(255,210,235,.25)"]],
+    ["Vintage", ["multiply", "rgba(210,170,110,.45)"]],
+    ["B&W", ["saturation", "#000"]]
+  ];
+  const EMOJI = ["💖", "🎀", "🌸", "⭐", "🦋", "🐰", "🧸", "☁️", "🍓", "✨", "🫧", "🍪", "🌙", "💌", "🪽", "🐱"];
+
+  async function openRecorder(onDone) {
+    if (document.querySelector(".sr-rec")) return;
+    if (!navigator.mediaDevices || !window.MediaRecorder) {
+      alert("Recording isn't supported in this browser. Use the Camera button instead ♡");
+      return;
+    }
+    const W = 540, H = 960;
+    const wrap = mk("div", "sr-rec");
+    wrap.innerHTML = `
+      <div class="sr-stage">
+        <canvas class="sr-canvas" width="540" height="960"></canvas>
+        <button type="button" class="sr-x" data-x>✕</button>
+        <div class="sr-time" data-time></div>
+      </div>
+      <div class="sr-panel">
+        <div class="sr-row" data-filters></div>
+        <div class="sr-row sr-emoji" data-stickers></div>
+        <div class="sr-row">
+          <button type="button" data-minus>➖</button>
+          <button type="button" data-plus>➕</button>
+          <button type="button" data-del>🗑 sticker</button>
+          <span class="sr-info" data-info>Tap a sticker, drag it on the video</span>
+        </div>
+        <div class="sr-row sr-main">
+          <button type="button" data-song>🎵 Song</button>
+          <button type="button" class="sr-rbtn" data-rec aria-label="Record"></button>
+          <button type="button" data-flip>🔄 Flip</button>
+        </div>
+        <input type="file" accept="audio/*" class="hidden" data-audio>
+      </div>`;
+    document.body.appendChild(wrap);
+
+    const $ = s => wrap.querySelector(s);
+    const canvas = $("canvas"), ctx = canvas.getContext("2d");
+    const vid = document.createElement("video");
+    vid.muted = true; vid.playsInline = true; vid.setAttribute("playsinline", "");
+
+    let facing = "user", stream = null, raf = 0, filt = 0, stks = [], sel = null;
+    let ac = null, dest = null, music = null, rec = null, chunks = [];
+    let recording = false, cancelled = false, recTimer = 0, t0 = 0, cleaned = false;
+
+    function cleanup() {
+      if (cleaned) return;
+      cleaned = true;
+      cancelAnimationFrame(raf);
+      clearInterval(recTimer);
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      if (music) { music.el.pause(); URL.revokeObjectURL(music.url); }
+      if (ac) { try { ac.close(); } catch (_) {} }
+      wrap.remove();
+    }
+    function closeAll() {
+      cancelled = true;
+      if (recording) { recording = false; try { rec.stop(); } catch (_) {} }
+      cleanup();
+    }
+    $("[data-x]").addEventListener("click", closeAll);
+
+    async function startCam() {
+      if (stream) stream.getTracks().forEach(t => t.stop());
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true });
+      } catch (_) {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } });
+          $("[data-info]").textContent = "Mic is off, video only";
+        } catch (e2) {
+          alert("Couldn't open the camera: " + (e2.message || e2));
+          closeAll();
+          return false;
+        }
+      }
+      vid.srcObject = stream;
+      await vid.play().catch(() => {});
+      return true;
+    }
+
+    function draw() {
+      raf = requestAnimationFrame(draw);
+      ctx.fillStyle = "#111";
+      ctx.fillRect(0, 0, W, H);
+      const vw = vid.videoWidth, vh = vid.videoHeight;
+      if (vw) {
+        const sc = Math.max(W / vw, H / vh), dw = vw * sc, dh = vh * sc;
+        ctx.save();
+        if (facing === "user") { ctx.translate(W, 0); ctx.scale(-1, 1); }
+        ctx.drawImage(vid, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        ctx.restore();
+      }
+      const f = FILTERS[filt][1];
+      if (f) {
+        ctx.save();
+        ctx.globalCompositeOperation = f[0];
+        ctx.fillStyle = f[1];
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      stks.forEach(s => {
+        ctx.font = s.s + "px serif";
+        ctx.fillText(s.e, s.x, s.y);
+        if (s === sel && !recording) {
+          ctx.save();
+          ctx.strokeStyle = "#fff";
+          ctx.setLineDash([8, 8]);
+          ctx.lineWidth = 3;
+          ctx.strokeRect(s.x - s.s * .6, s.y - s.s * .6, s.s * 1.2, s.s * 1.2);
+          ctx.restore();
+        }
+      });
+    }
+
+    /* filters */
+    const fRow = $("[data-filters]");
+    FILTERS.forEach((f, i) => {
+      const b = mk("button", i === 0 ? "on" : "", f[0]);
+      b.type = "button";
+      b.addEventListener("click", () => {
+        filt = i;
+        fRow.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+      });
+      fRow.appendChild(b);
+    });
+
+    /* stickers */
+    const sRow = $("[data-stickers]");
+    EMOJI.forEach(e => {
+      const b = mk("button", "", e);
+      b.type = "button";
+      b.addEventListener("click", () => {
+        if (stks.length >= 15) return;
+        sel = { e, x: W / 2, y: H / 2, s: 140 };
+        stks.push(sel);
+      });
+      sRow.appendChild(b);
+    });
+    $("[data-plus]").addEventListener("click", () => { if (sel) sel.s = clamp(sel.s + 20, 50, 400); });
+    $("[data-minus]").addEventListener("click", () => { if (sel) sel.s = clamp(sel.s - 20, 50, 400); });
+    $("[data-del]").addEventListener("click", () => { if (sel) { stks = stks.filter(s => s !== sel); sel = null; } });
+
+    const pt = e => {
+      const r = canvas.getBoundingClientRect();
+      return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+    };
+    let drag = null;
+    canvas.addEventListener("pointerdown", e => {
+      const p = pt(e);
+      sel = null;
+      for (let i = stks.length - 1; i >= 0; i--) {
+        const s = stks[i];
+        if (Math.hypot(p.x - s.x, p.y - s.y) < s.s * .7) {
+          sel = s;
+          drag = { dx: s.x - p.x, dy: s.y - p.y };
+          canvas.setPointerCapture(e.pointerId);
+          break;
+        }
+      }
+    });
+    canvas.addEventListener("pointermove", e => {
+      if (!drag || !sel) return;
+      const p = pt(e);
+      sel.x = clamp(p.x + drag.dx, 0, W);
+      sel.y = clamp(p.y + drag.dy, 0, H);
+    });
+    ["pointerup", "pointercancel"].forEach(ev => canvas.addEventListener(ev, () => { drag = null; }));
+
+    /* camera flip */
+    $("[data-flip]").addEventListener("click", async () => {
+      if (recording) return;
+      facing = facing === "user" ? "environment" : "user";
+      await startCam();
+    });
+
+    /* song (plays and is recorded into the video) */
+    const audioIn = $("[data-audio]");
+    $("[data-song]").addEventListener("click", () => audioIn.click());
+    audioIn.addEventListener("change", e => {
+      const f = e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      if (!(f.type || "").startsWith("audio/")) { alert("Please choose an audio file."); return; }
+      if (f.size > 15 * 1024 * 1024) { alert("Audio must be under 15 MB."); return; }
+      if (music) { music.el.pause(); URL.revokeObjectURL(music.url); }
+      const url = URL.createObjectURL(f);
+      const el = new Audio(url);
+      el.loop = true;
+      music = { el, url };
+      $("[data-info]").textContent = "🎵 " + f.name.replace(/\.[^.]+$/, "").slice(0, 28);
+    });
+
+    /* record */
+    const recBtn = $("[data-rec]");
+    recBtn.addEventListener("click", () => { recording ? stopRec() : startRec(); });
+
+    function startRec() {
+      try {
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+        if (ac.resume) ac.resume();
+        dest = ac.createMediaStreamDestination();
+        if (stream.getAudioTracks().length) {
+          ac.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(dest);
+        }
+        if (music) {
+          const src = ac.createMediaElementSource(music.el);
+          src.connect(dest);
+          src.connect(ac.destination);
+          music.el.currentTime = 0;
+          music.el.play().catch(() => {});
+        }
+        const out = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+        const types = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+        const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || "";
+        rec = new MediaRecorder(out, mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : undefined);
+        chunks = [];
+        rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+        rec.onstop = finish;
+        rec.start(1000);
+        recording = true;
+        t0 = Date.now();
+        recBtn.classList.add("on");
+        recTimer = setInterval(() => {
+          const s = (Date.now() - t0) / 1000;
+          $("[data-time]").textContent = "● " + Math.floor(s) + "s / 30s";
+          if (s >= 30) stopRec();
+        }, 250);
+      } catch (err) {
+        alert("Couldn't start recording: " + (err.message || err));
+      }
+    }
+    function stopRec() {
+      if (!recording) return;
+      recording = false;
+      clearInterval(recTimer);
+      try { rec.stop(); } catch (_) {}
+    }
+    function finish() {
+      if (cancelled) return;
+      const ext = (rec.mimeType || "").includes("mp4") ? "mp4" : "webm";
+      const file = new File(chunks, "story." + ext, { type: ext === "mp4" ? "video/mp4" : "video/webm" });
+      cleanup();
+      if (file.size < 2000) { alert("That recording was too short. Try again ♡"); return; }
+      onDone(file);
+    }
+
+    if (await startCam()) draw();
+  }
+
+  /* add a Record button inside the story creator */
+  new MutationObserver(list => {
+    list.forEach(m => m.addedNodes.forEach(n => {
+      if (n.nodeType !== 1 || !n.classList.contains("st-create")) return;
+      const row = n.querySelector(".st-btns");
+      if (!row) return;
+      const b = mk("button", "small-btn", "🎬 Record");
+      b.type = "button";
+      b.addEventListener("click", () => openRecorder(file => {
+        const input = document.querySelector(".st-create [data-file]");
+        if (!input) return;
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        input.files = dt.files;
+        input.dispatchEvent(new Event("change"));
+      }));
+      row.appendChild(b);
+    }));
+  }).observe(document.body, { childList: true });
+
+  /* ---------- FLOATING STORY COMMENTS ---------- */
+  let ch = null, chStage = null;
+  setInterval(() => {
+    if (ch && (!chStage || !chStage.isConnected)) { db.removeChannel(ch); ch = null; window.__stPause = false; }
+  }, 2000);
+
+  document.addEventListener("story-shown", async ev => {
+    const { story, stage } = ev.detail || {};
+    if (!story || !stage || !currentProfile) return;
+    window.__stPause = false;
+    if (ch) { db.removeChannel(ch); ch = null; }
+    chStage = stage;
+
+    const me = currentProfile.id;
+    const sid = String(story.id);
+    const shown = new Set();
+    const queue = [];
+    let pumping = false;
+
+    const layer = mk("div", "st-bubs");
+    stage.appendChild(layer);
+
+    const bar = mk("div", "st-cbar");
+    const input = document.createElement("input");
+    input.maxLength = 200;
+    input.placeholder = "Send a comment...";
+    input.autocomplete = "off";
+    const send = mk("button", "", "♡");
+    send.type = "button";
+    bar.append(input, send);
+    bar.addEventListener("click", e => e.stopPropagation());
+    input.addEventListener("focus", () => { window.__stPause = true; });
+    input.addEventListener("blur", () => { window.__stPause = false; });
+    stage.appendChild(bar);
+
+    function bubble(c) {
+      const p = profileCache.get(c.user_id);
+      const b = mk("div", "st-bub");
+      const img = document.createElement("img");
+      img.src = safeUrl(p && p.avatar_url) || PLACEHOLDER_AVATAR;
+      img.alt = "";
+      b.append(img, mk("b", "", nameOfProfile(p)), mk("span", "", c.content));
+      b.style.left = Math.floor(Math.random() * 22) + "%";
+      layer.appendChild(b);
+      setTimeout(() => b.remove(), 7500);
+    }
+    async function pump() {
+      if (pumping) return;
+      pumping = true;
+      while (queue.length && stage.isConnected) {
+        const c = queue.shift();
+        await ensureProfiles([c.user_id]);
+        if (!stage.isConnected) break;
+        bubble(c);
+        await new Promise(r => setTimeout(r, 1100));
+      }
+      pumping = false;
+    }
+    function add(c) {
+      if (!c || shown.has(c.id)) return;
+      shown.add(c.id);
+      queue.push(c);
+      pump();
+    }
+
+    async function sendComment() {
+      const text = input.value.trim();
+      if (!text) return;
+      send.disabled = true;
+      try {
+        const { data, error } = await db.from("story_comments")
+          .insert({ story_id: sid, user_id: me, content: text.slice(0, 200) }).select().single();
+        if (error) throw error;
+        input.value = "";
+        add(data);
+      } catch (err) {
+        input.placeholder = "Couldn't send, try again";
+        console.warn("Story comment:", err.message);
+      } finally {
+        send.disabled = false;
+      }
+    }
+    send.addEventListener("click", sendComment);
+    input.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); sendComment(); }
+    });
+
+    try {
+      const { data, error } = await db.from("story_comments").select("*")
+        .eq("story_id", sid).order("created_at", { ascending: true }).limit(20);
+      if (error) throw error;
+      (data || []).forEach(add);
+    } catch (err) {
+      console.warn("Story comments:", err.message);
+      if (/relation|does not exist|schema cache/i.test(err.message)) { bar.remove(); layer.remove(); return; }
+    }
+
+    if (!stage.isConnected) return;
+    ch = db.channel("story-c-" + sid + "-" + Date.now())
+      .on("postgres_changes",
+        { event: "INSERT", schema: "public", table: "story_comments", filter: "story_id=eq." + sid },
+        p => { if (stage.isConnected) add(p.new); })
+      .subscribe();
+  });
+} catch (err) {
+  console.error("Story recorder + comments failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
-  const { error } = await supabase.rpc("delete_my_account");
+  const { error } = await db.rpc("delete_my_account");
   if (error) { alert(error.message); return; }
-  await supabase.auth.signOut();
+  await db.auth.signOut();
   location.reload();
+}
 }
 </script>
 <button onclick="deleteAccount()" title="Delete my account"
