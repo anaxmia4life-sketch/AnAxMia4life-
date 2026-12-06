@@ -11564,6 +11564,140 @@ try {
 } catch (err) {
   console.error("Hide add-on failed:", err);
 }
+// ===== AGE GATE (18+) =====
+try {
+  const MIN_AGE = 18;
+  const LOCK_KEY = "unknownUnderage";
+  const BLOCK_MSG = "Sorry, UNKNOWN is only for people 18 and over.";
+
+  const css = document.createElement("style");
+  css.textContent = `
+#ageField { margin-top: 6px; }
+#ageField label.chk { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.4; }
+#ageField label.chk input { width: auto; margin: 2px 0 0; }
+.age-note { display: inline-block; margin: 0 0 6px; padding: 3px 12px; border-radius: 999px; background: var(--pink); font-size: 12px; font-weight: 700; }
+#ageModal { position: fixed; inset: 0; z-index: 100010; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 14px; }
+#ageModal .age-card { background: #fff; color: #34445D; width: min(400px, 100%); border-radius: 20px; padding: 22px; text-align: center; }
+#ageModal h3 { margin: 0 0 6px; font-family: "DM Serif Display", serif; font-size: 22px; }
+`;
+  document.head.appendChild(css);
+
+  const ageOf = iso => {
+    const d = new Date(iso + "T00:00:00");
+    if (isNaN(d)) return null;
+    const n = new Date();
+    let a = n.getFullYear() - d.getFullYear();
+    const m = n.getMonth() - d.getMonth();
+    if (m < 0 || (m === 0 && n.getDate() < d.getDate())) a--;
+    return a;
+  };
+  const validDob = iso => { const a = ageOf(iso); return a !== null && a >= 0 && a < 120; };
+  const today = new Date().toISOString().slice(0, 10);
+
+  /* "18+ only" tag on the login panel */
+  const note = document.createElement("div");
+  note.className = "age-note";
+  note.textContent = "🔞 18+ only";
+  document.querySelector("#authPanel h1").after(note);
+
+  /* sign-up fields */
+  const field = document.createElement("div");
+  field.id = "ageField";
+  field.className = "hidden";
+  field.innerHTML = `
+    <label for="ageDob">Date of birth</label>
+    <input id="ageDob" type="date" max="${today}" autocomplete="bday">
+    <label class="chk"><input id="ageConfirm" type="checkbox"> I confirm I am 18 years old or older.</label>`;
+  byId("displayField").after(field);
+  const sync = () => field.classList.toggle("hidden", mode !== "signup");
+  new MutationObserver(sync).observe(byId("signupTab"), { attributes: true, attributeFilter: ["class"] });
+  sync();
+
+  /* temporary lock after an under-18 attempt (24h on this device) */
+  const locked = () => {
+    const t = Number(localStorage.getItem(LOCK_KEY) || 0);
+    return t && Date.now() - t < 24 * 3600 * 1000;
+  };
+  const lock = () => { try { localStorage.setItem(LOCK_KEY, String(Date.now())); } catch (_) {} };
+  const fail = m => ({ data: { user: null, session: null }, error: new Error(m) });
+
+  /* check the age when someone signs up, and save the birthdate on the account */
+  const signUp0 = db.auth.signUp.bind(db.auth);
+  db.auth.signUp = async function (creds) {
+    if (locked()) return fail(BLOCK_MSG);
+    const dob = byId("ageDob").value;
+    if (!dob || !validDob(dob)) return fail("Please enter your date of birth.");
+    if (ageOf(dob) < MIN_AGE) { lock(); return fail(BLOCK_MSG); }
+    if (!byId("ageConfirm").checked) return fail("Please confirm you are 18 or older.");
+    creds.options = creds.options || {};
+    creds.options.data = Object.assign({}, creds.options.data, { birthdate: dob });
+    return signUp0(creds);
+  };
+
+  /* pop-up for Discord / older accounts that have no birthdate yet */
+  function askDob(user) {
+    return new Promise(resolve => {
+      const wrap = document.createElement("div");
+      wrap.id = "ageModal";
+      wrap.innerHTML = `
+        <div class="age-card">
+          <h3>Age check 🔞</h3>
+          <p class="subtitle">UNKNOWN is for people 18 and over. Please enter your date of birth to continue.</p>
+          <input type="date" data-dob max="${today}">
+          <label class="chk" style="display:flex;gap:8px;text-align:left;font-size:13px;"><input type="checkbox" data-ok style="width:auto;margin:2px 0 0;"> I confirm I am 18 or older.</label>
+          <button type="button" class="primary full" data-go>Continue ♡</button>
+          <button type="button" class="secondary full" data-out>Log out</button>
+          <p class="status" data-msg></p>
+        </div>`;
+      document.body.appendChild(wrap);
+      const $ = s => wrap.querySelector(s);
+      const say = (t, bad) => { $("[data-msg]").textContent = t; $("[data-msg]").style.color = bad ? "#b34c64" : "#557c66"; };
+
+      $("[data-out]").addEventListener("click", async () => { await db.auth.signOut(); wrap.remove(); resolve(false); });
+      $("[data-go]").addEventListener("click", async () => {
+        const dob = $("[data-dob]").value;
+        if (!dob || !validDob(dob)) { say("Please enter your date of birth.", true); return; }
+        if (!$("[data-ok]").checked) { say("Please confirm you are 18 or older.", true); return; }
+        $("[data-go]").disabled = true;
+        say("Checking...");
+        try {
+          const { error } = await db.auth.updateUser({ data: { birthdate: dob } });
+          if (error) throw error;
+          wrap.remove();
+          if (ageOf(dob) < MIN_AGE) { await block(); resolve(false); return; }
+          user.user_metadata = Object.assign({}, user.user_metadata, { birthdate: dob });
+          resolve(true);
+        } catch (err) {
+          say(err.message || String(err), true);
+          $("[data-go]").disabled = false;
+        }
+      });
+    });
+  }
+
+  async function block() {
+    lock();
+    try { await db.auth.signOut(); } catch (_) {}
+    byId("community").style.display = "none";
+    byId("authScreen").style.display = "grid";
+    showMessage("message", BLOCK_MSG, true);
+  }
+
+  /* the gate: runs before anyone sees the community */
+  const baseCommunity = showCommunity;
+  showCommunity = async function (user) {
+    const dob = user && user.user_metadata && user.user_metadata.birthdate;
+    if (dob && validDob(dob)) {
+      if (ageOf(dob) < MIN_AGE) { await block(); return; }
+      return baseCommunity(user);
+    }
+    const ok = await askDob(user);
+    if (!ok) return;
+    return baseCommunity(user);
+  };
+} catch (err) {
+  console.error("Age gate failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
