@@ -10904,6 +10904,94 @@ try {
 } catch (err) {
   console.error("Movie night add-on failed:", err);
 }
+// ===== MOVIES: search free full-length movies (Internet Archive) =====
+try {
+  const panel = document.querySelector(".mv-panel");
+  if (!panel) throw new Error("Paste this after the Movie night block.");
+
+  const mk = (tag, css, txt) => {
+    const e = document.createElement(tag);
+    if (css) e.style.cssText = css;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+  const $ = s => panel.querySelector(s);
+  const say = (t, bad) => { const m = $("[data-msg]"); m.textContent = t || ""; m.style.color = bad ? "#b34c64" : "#557c66"; };
+
+  const box = mk("div", "margin:8px 0;");
+  box.appendChild(mk("b", "font-size:14px;", "Find a free full movie"));
+  const row = mk("div", "display:flex;gap:8px;align-items:center;margin-top:4px;");
+  const q = document.createElement("input");
+  q.placeholder = "Search movies, e.g. Nosferatu";
+  q.autocomplete = "off";
+  q.style.cssText = "flex:1;min-width:0;margin:4px 0;";
+  const go = document.createElement("button");
+  go.type = "button";
+  go.textContent = "Search";
+  row.append(q, go);
+  const list = mk("div", "display:flex;flex-direction:column;gap:6px;margin-top:6px;max-height:260px;overflow-y:auto;");
+  box.append(row, list);
+  panel.querySelector(".mv-apps").after(box);
+
+  const encPath = name => name.split("/").map(encodeURIComponent).join("/")
+    .replace(/[()'!*]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+
+  async function search() {
+    const term = q.value.trim().replace(/["\\]/g, " ");
+    if (!term) { say("Type a movie name first ♡", true); return; }
+    go.disabled = true;
+    list.replaceChildren(mk("div", "font-size:13px;opacity:.7;", "Searching..."));
+    try {
+      const query = "(" + term + ") AND collection:(feature_films) AND mediatype:(movies)";
+      const url = "https://archive.org/advancedsearch.php?q=" + encodeURIComponent(query) +
+        "&fl[]=identifier&fl[]=title&fl[]=year&sort[]=downloads+desc&rows=15&output=json";
+      const r = await fetch(url);
+      if (!r.ok) throw new Error("Search failed. Try again.");
+      const docs = ((await r.json()).response || {}).docs || [];
+      list.replaceChildren();
+      if (!docs.length) { list.appendChild(mk("div", "font-size:13px;opacity:.7;", "No free movies found for that. Try another name.")); return; }
+      docs.forEach(d => {
+        const id = String(d.identifier || "");
+        if (!/^[A-Za-z0-9][A-Za-z0-9._-]{1,100}$/.test(id)) return;
+        const title = String(Array.isArray(d.title) ? d.title[0] : d.title || id).slice(0, 80);
+        const b = document.createElement("button");
+        b.type = "button";
+        b.style.cssText = "text-align:left;border-radius:12px;";
+        b.textContent = "🎬 " + title + (d.year ? " (" + String(d.year).slice(0, 4) + ")" : "");
+        b.addEventListener("click", () => pick(id, title));
+        list.appendChild(b);
+      });
+    } catch (err) {
+      list.replaceChildren(mk("div", "font-size:13px;color:#b34c64;", err.message || String(err)));
+    } finally {
+      go.disabled = false;
+    }
+  }
+
+  async function pick(id, title) {
+    say("Getting the movie ready...");
+    try {
+      const r = await fetch("https://archive.org/metadata/" + encodeURIComponent(id));
+      const meta = await r.json();
+      const files = (meta.files || []).filter(f => /\.mp4$/i.test(f.name || ""));
+      const best = files.find(f => /h\.?264/i.test(f.format || "")) || files[0];
+      const link = best
+        ? "https://archive.org/download/" + encodeURIComponent(id) + "/" + encPath(best.name)
+        : "https://archive.org/details/" + encodeURIComponent(id);
+      $("[data-link]").value = link;
+      $("[data-name]").value = title.slice(0, 60);
+      $("[data-load]").click();
+      if (!best) say("This one plays, but can't sync play/pause. Use ⏱ Start together.");
+    } catch (err) {
+      say("Couldn't load that movie. Try another one.", true);
+    }
+  }
+
+  go.addEventListener("click", search);
+  q.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); search(); } });
+} catch (err) {
+  console.error("Movie search add-on failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
