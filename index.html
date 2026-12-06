@@ -12795,6 +12795,298 @@ try {
 } catch (err) {
   console.error("Games fix + replies + alerts failed:", err);
 }
+// ===== DAILY QUOTES + FONTS + PROFILE POST LIKES + FRAME FIX + SMALL GAMES BUTTON =====
+try {
+  const FONT_LIST = [["", "Default"], ["Quicksand", "Quicksand"], ["Comfortaa", "Comfortaa"], ["Sacramento", "Sacramento"],
+    ["Caveat", "Caveat"], ["Dancing Script", "Dancing Script"], ["Pacifico", "Pacifico"], ["Lora", "Lora"],
+    ["Playfair Display", "Playfair"], ["DM Serif Display", "DM Serif"], ["Georgia", "Georgia"], ["Courier New", "Typewriter"], ["Arial", "Arial"]];
+  const FONT_OK = new Set(FONT_LIST.map(f => f[0]).filter(Boolean));
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+
+  const fl = document.createElement("link");
+  fl.rel = "stylesheet";
+  fl.href = "https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Dancing+Script:wght@500&family=Lora&family=Pacifico&family=Playfair+Display&display=swap";
+  document.head.appendChild(fl);
+
+  const css = document.createElement("style");
+  css.textContent = `
+/* ---- frame stays put ---- */
+html { overflow-x: clip; }
+body::before { position: fixed !important; inset: 0 auto auto 0 !important; width: 100% !important; height: 100vh !important; transform: translateZ(0); will-change: transform; }
+@supports (height: 100lvh) { body::before { height: 100lvh !important; } }
+body::after { bottom: auto !important; top: calc(100vh - 46px) !important; transform: translateZ(0); }
+@supports (height: 100lvh) { body::after { top: calc(100lvh - 46px) !important; } }
+
+/* ---- small games button ---- */
+#gx-btn#gx-btn { left: 62px !important; bottom: 14px !important; width: 38px; height: 38px; padding: 0 !important; font-size: 0 !important; border-radius: 50%; opacity: .7; box-shadow: 0 2px 8px rgba(0,0,0,.12); display: flex; align-items: center; justify-content: center; }
+#gx-btn#gx-btn::before { content: "🎮"; font-size: 17px; line-height: 1; }
+#gx-btn#gx-btn:hover { opacity: 1; }
+
+/* ---- quote bubbles ---- */
+.qb { position: relative; padding: 12px 18px; border-radius: 24px; background: var(--qbg); color: var(--qink); border: var(--qbd); box-shadow: 0 6px 16px rgba(0,0,0,.08); text-align: center; line-height: 1.45; font-weight: 600; }
+.qb::before { content: attr(data-e); position: absolute; top: -12px; left: 14px; font-size: 20px; }
+.qb::after { content: attr(data-e); position: absolute; bottom: -10px; right: 16px; font-size: 14px; opacity: .8; }
+.qb-big { max-width: min(440px, 92%); margin: 0 auto; font-size: 16px; font-family: "Caveat", "Quicksand", cursive; font-size: 21px; }
+.qb-sm { flex: 1 1 220px; max-width: 430px; font-size: 12.5px; padding: 8px 14px; border-radius: 18px; margin: 6px 0; }
+.qb-sm::before { top: -10px; font-size: 16px; } .qb-sm::after { display: none; }
+@media (prefers-reduced-motion: no-preference) { .qb { animation: qbf 5s ease-in-out infinite; } }
+@keyframes qbf { 50% { transform: translateY(-3px); } }
+.qb[data-th="0"] { --qbg: #fff0f6; --qink: #704C60; --qbd: 2px dashed #f5c6d8; }
+.qb[data-th="1"] { --qbg: #eaf4ff; --qink: #34445D; --qbd: 2px solid #bfd8f5; }
+.qb[data-th="2"] { --qbg: linear-gradient(135deg,#f1ebff,#fde8f5); --qink: #51436E; --qbd: 2px dotted #c5b2f0; }
+.qb[data-th="3"] { --qbg: #fff8dc; --qink: #72583D; --qbd: 2px solid #f0d98a; }
+.qb[data-th="4"] { --qbg: #e8f9ef; --qink: #3d5e48; --qbd: 2px dashed #a8dfba; }
+.qb[data-th="5"] { --qbg: linear-gradient(135deg,#ffe9d6,#ffd9e6); --qink: #6b4430; --qbd: 2px solid #ffc9a8; }
+.qb[data-th="6"] { --qbg: linear-gradient(135deg,#2b3050,#46407a); --qink: #e7e9ff; --qbd: 2px solid #8d9bff; }
+.qb[data-th="7"] { --qbg: #fff; --qink: #a8476b; --qbd: 4px double #ffb3c9; }
+
+/* ---- lyric fonts ---- */
+#miniMusic .mm-now { font-family: var(--lyric-font, "Sacramento"), cursive !important; font-size: calc(var(--lyric-scale, 1) * 22px) !important; }
+#miniMusic .mm-next { font-family: var(--lyric-font, "Sacramento"), cursive !important; font-size: calc(var(--lyric-scale, 1) * 15px) !important; }
+#miniMusic .lf-row { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+#miniMusic .lf-row select { width: auto; margin: 0; padding: 3px 8px; font-size: 11px; border-radius: 999px; background: transparent; color: inherit; border: 1px solid var(--accent, #bfc7e8); }
+
+/* ---- profile post rows ---- */
+.mp2 { padding: 10px 0; border-bottom: 1px dashed rgba(130,149,184,.4); text-align: left; }
+.mp2-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mp2-title { overflow-wrap: anywhere; }
+.mp2-btns { display: flex; gap: 6px; flex: none; }
+.mp2-btns button { border: 0; border-radius: 999px; padding: 5px 11px; font-size: 13px; background: var(--card, rgba(255,255,255,.7)); color: inherit; border: 1px solid var(--accent, #bfc7e8); }
+.mp2-btns button.on { background: var(--accent, #F5E5EF); font-weight: 700; }
+.mp2-pane { margin-top: 8px; font-size: 14px; }
+.mp2-c { padding: 4px 0; overflow-wrap: anywhere; }
+.mp2-form { display: flex; gap: 6px; margin-top: 6px; }
+.mp2-form input { margin: 0; flex: 1; min-width: 0; }
+.mp2-form button { border: 0; border-radius: 12px; padding: 0 14px; background: var(--accent, #dcebfa); color: inherit; }
+`;
+  document.head.appendChild(css);
+
+  /* ================= DAILY QUOTE BUBBLES ================= */
+  const QUOTES = [
+    "Be gentle with yourself today. You're doing better than you think.", "Small joys are still joys. Notice one today.",
+    "You are allowed to bloom at your own pace.", "Grace is choosing kindness, even when it's quiet.",
+    "Today is a soft place to begin again.", "Your light doesn't need permission to shine.",
+    "Breathe in calm, breathe out worry.", "Every little step still counts as moving forward.",
+    "Let something beautiful surprise you today.", "You are someone's favorite hello.",
+    "Choose joy, even in tiny doses.", "Rest is productive too.",
+    "Kind words are tiny gifts anyone can give.", "Hope grows quietly, like flowers in spring.",
+    "You make the world softer just by being in it.", "Let go of perfect. Hold on to happy.",
+    "Today's sunshine is yours to keep.", "Be proud of how far you've come.",
+    "Gratitude turns ordinary days into gifts.", "Your heart knows the way. Trust it gently.",
+    "Wear your kindness like your favorite sweater.", "Even cloudy days have a little glow.",
+    "Dream softly, begin bravely.", "You deserve the love you give so easily.",
+    "Find the sparkle in something small.", "Slow mornings, warm hearts, good things ahead.",
+    "Be the calm in someone's busy day.", "Smile at yourself in the mirror today.",
+    "Grace means giving yourself room to grow.", "A little laughter is the best decoration.",
+    "You are enough, exactly as you are.", "Let today be light and lovely.",
+    "Plant good thoughts and watch them bloom.", "Every sunset is a gentle reminder to rest.",
+    "Courage can be as quiet as showing up.", "Share a smile. It travels farther than you know.",
+    "Joy is a habit. Practice it with friends.", "Water your dreams like delicate flowers.",
+    "Thankful hearts find rainbows everywhere.", "Today, choose peace over pressure."
+  ];
+  const DECO = ["🌸", "❄️", "🦋", "☀️", "🍀", "🧸", "🌙", "🎀"];
+  const dayNum = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
+  const bubbles = [];
+  const makeBubble = cls => { const d = mk("div", "qb " + cls); const t = mk("span"); d.appendChild(t); bubbles.push({ d, t }); return d; };
+  const paintQuotes = () => {
+    const n = dayNum(), q = QUOTES[n % QUOTES.length], th = (n * 3 + Math.floor(n / QUOTES.length)) % 8;
+    bubbles.forEach(({ d, t }) => { t.textContent = q; d.dataset.th = th; d.dataset.e = DECO[th]; });
+  };
+  const auth = byId("authScreen");
+  auth.insertBefore(makeBubble("qb-big"), byId("authPanel"));
+  auth.style.alignContent = "center";
+  auth.style.gap = "22px";
+  document.querySelector("header .logo").after(makeBubble("qb-sm"));
+  paintQuotes();
+  setInterval(paintQuotes, 600000);
+
+  /* ================= LYRIC FONT + SIZE ================= */
+  const root = document.documentElement;
+  const ls = k => { try { return localStorage.getItem(k) || ""; } catch (_) { return ""; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+  const applyLyric = () => {
+    const f = ls("lyricFont"), s = Number(ls("lyricScale")) || 1;
+    if (FONT_OK.has(f)) root.style.setProperty("--lyric-font", '"' + f + '"'); else root.style.removeProperty("--lyric-font");
+    root.style.setProperty("--lyric-scale", s);
+  };
+  applyLyric();
+  setInterval(() => {
+    const card = byId("miniMusic") || document.getElementById("miniMusic");
+    if (!card || !card.querySelector(".mm-lyrics") || card.querySelector(".lf-row")) return;
+    const row = mk("div", "lf-row");
+    const fs = document.createElement("select");
+    FONT_LIST.forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = v ? "Aa " + l : "Aa Lyric font"; fs.appendChild(o); });
+    fs.value = ls("lyricFont");
+    fs.addEventListener("change", () => { lsSet("lyricFont", fs.value); applyLyric(); });
+    const ss = document.createElement("select");
+    [["0.8", "Small"], ["1", "Medium"], ["1.3", "Large"], ["1.6", "Huge"]].forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; ss.appendChild(o); });
+    ss.value = ls("lyricScale") || "1";
+    ss.addEventListener("change", () => { lsSet("lyricScale", ss.value); applyLyric(); });
+    row.append(fs, ss);
+    card.appendChild(row);
+  }, 700);
+
+  /* ================= BLOG POST FONT ================= */
+  const postBox = byId("postContent");
+  if (postBox) {
+    const lab = mk("label", "", "Post font");
+    lab.setAttribute("for", "postFont");
+    const sel = document.createElement("select");
+    sel.id = "postFont";
+    FONT_LIST.forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; sel.appendChild(o); });
+    postBox.after(lab, sel);
+    sel.addEventListener("change", () => { postBox.style.fontFamily = sel.value ? '"' + sel.value + '"' : ""; });
+  }
+  const FROWS = new Map();
+  const fkey = (title, content) => (title || "Untitled post") + "|" + String(content || "").slice(0, 60);
+  const prevFrom = db.from.bind(db);
+  db.from = function (table) {
+    const q = prevFrom(table);
+    if (table !== "posts") return q;
+    const oi = q.insert.bind(q);
+    q.insert = function (row, ...rest) {
+      const f = byId("postFont") ? byId("postFont").value : "";
+      if (row && !Array.isArray(row) && f && FONT_OK.has(f)) row.font_family = f;
+      const b = oi(row, ...rest);
+      const ot = b.then.bind(b);
+      b.then = (res, rej) => ot(x => {
+        if (x && !x.error && f) setTimeout(() => { byId("postFont").value = ""; postBox.style.fontFamily = ""; }, 0);
+        return res ? res(x) : x;
+      }, rej);
+      return b;
+    };
+    const os = q.select.bind(q);
+    q.select = function (...args) {
+      const b = os(...args);
+      const ot = b.then.bind(b);
+      b.then = (res, rej) => ot(x => {
+        if (x && Array.isArray(x.data)) x.data.forEach(r => {
+          if (r && r.font_family && typeof r.content === "string") FROWS.set(fkey(r.title, r.content), r.font_family);
+        });
+        return res ? res(x) : x;
+      }, rej);
+      return b;
+    };
+    return q;
+  };
+  const fontCard = card => {
+    if (card.dataset.pf) return;
+    const h = card.querySelector("h3"), b = card.querySelector(".post-body");
+    if (!h || !b) return;
+    const f = FROWS.get(fkey(h.textContent, b.textContent));
+    if (!f || !FONT_OK.has(f)) return;
+    card.dataset.pf = "1";
+    h.style.fontFamily = b.style.fontFamily = '"' + f + '", sans-serif';
+    if (f === "Sacramento" || f === "Pacifico" || f === "Dancing Script" || f === "Caveat") b.style.fontSize = "1.2em";
+  };
+  new MutationObserver(list => list.forEach(m => m.addedNodes.forEach(n => {
+    if (n.nodeType !== 1) return;
+    if (n.matches && n.matches("article.post-card")) fontCard(n);
+    else if (n.querySelectorAll) n.querySelectorAll("article.post-card").forEach(fontCard);
+  }))).observe(document.body, { childList: true, subtree: true });
+
+  /* ================= LIKE + COMMENT ON PROFILE POSTS ================= */
+  const pbox = byId("viewPosts");
+  let busy = false;
+  async function enhance() {
+    if (busy || !currentProfile || !viewingId || !pbox.querySelector(".mini-post")) return;
+    busy = true;
+    const uid = viewingId, me = currentProfile.id;
+    try {
+      const { data: posts } = await db.from("posts").select("id, title, created_at").eq("user_id", uid).order("created_at", { ascending: false });
+      if (!posts || !posts.length || uid !== viewingId) return;
+      const ids = posts.map(p => String(p.id));
+      const [lr, cr] = await Promise.all([
+        db.from("post_likes").select("post_id, user_id").in("post_id", ids),
+        db.from("post_comments").select("*").in("post_id", ids).order("created_at", { ascending: true })
+      ]);
+      const likes = lr.data || [], comments = cr.data || [];
+      await ensureProfiles(comments.map(c => c.user_id));
+      if (uid !== viewingId) return;
+      pbox.replaceChildren();
+      posts.forEach(post => {
+        const key = String(post.id);
+        const pl = likes.filter(l => String(l.post_id) === key);
+        const pc = comments.filter(c => String(c.post_id) === key);
+        let liked = pl.some(l => l.user_id === me), lc = pl.length;
+
+        const row = mk("div", "mp2");
+        const top = mk("div", "mp2-top");
+        top.appendChild(mk("div", "mp2-title", post.title || "Untitled post"));
+        const btns = mk("div", "mp2-btns");
+        const lb = mk("button"), cb = mk("button");
+        lb.type = cb.type = "button";
+        const paintL = () => { lb.textContent = (liked ? "♥ " : "♡ ") + lc; lb.classList.toggle("on", liked); };
+        const paintC = () => { cb.textContent = "💬 " + pc.length; };
+        paintL(); paintC();
+        btns.append(lb, cb);
+        if (uid === me) {
+          const del = mk("button", "", "🗑");
+          del.type = "button";
+          del.addEventListener("click", async () => {
+            if (!confirm("Delete this post? This can't be undone.")) return;
+            const { error } = await db.from("posts").delete().eq("id", post.id).eq("user_id", me);
+            if (error) { showMessage("viewMessage", error.message, true); return; }
+            loadViewStats(uid);
+          });
+          btns.appendChild(del);
+        }
+        top.appendChild(btns);
+        row.appendChild(top);
+
+        const pane = mk("div", "mp2-pane hidden");
+        const list = mk("div");
+        const addLine = c => {
+          const line = mk("div", "mp2-c");
+          const s = mk("strong");
+          s.appendChild(profileLink(c.user_id, nameOfProfile(profileCache.get(c.user_id))));
+          line.append(s, ": " + c.content);
+          list.appendChild(line);
+        };
+        pc.forEach(addLine);
+        const form = mk("div", "mp2-form");
+        const input = document.createElement("input");
+        input.maxLength = 500; input.placeholder = "Write a comment..."; input.autocomplete = "off";
+        const send = mk("button", "", "Send ♡");
+        send.type = "button";
+        const sendC = async () => {
+          const text = input.value.trim();
+          if (!text) return;
+          send.disabled = true;
+          const { data, error } = await db.from("post_comments").insert({ post_id: key, user_id: me, content: text }).select().single();
+          send.disabled = false;
+          if (error) { showMessage("viewMessage", error.message, true); return; }
+          await ensureProfiles([me]);
+          pc.push(data); addLine(data); paintC(); input.value = "";
+        };
+        send.addEventListener("click", sendC);
+        input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); sendC(); } });
+        form.append(input, send);
+        pane.append(list, form);
+        row.appendChild(pane);
+
+        cb.addEventListener("click", () => pane.classList.toggle("hidden"));
+        lb.addEventListener("click", async () => {
+          lb.disabled = true;
+          const { error } = liked
+            ? await db.from("post_likes").delete().eq("post_id", key).eq("user_id", me)
+            : await db.from("post_likes").insert({ post_id: key, user_id: me });
+          lb.disabled = false;
+          if (error) { showMessage("viewMessage", error.message, true); return; }
+          liked = !liked; lc += liked ? 1 : -1; paintL();
+        });
+        pbox.appendChild(row);
+      });
+    } catch (err) {
+      console.warn("Profile post buttons:", err);
+    } finally {
+      busy = false;
+    }
+  }
+  new MutationObserver(() => enhance()).observe(pbox, { childList: true });
+} catch (err) {
+  console.error("Quotes / fonts / likes add-on failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
