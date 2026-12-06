@@ -11902,6 +11902,54 @@ try {
 } catch (err) {
   console.error("Age gate failed:", err);
 }
+// ===== UNIQUE USERNAMES =====
+try {
+  const NICE = "That username is already taken. Please pick another one ♡";
+
+  /* sign-up: check the name before creating the account */
+  const signUp1 = db.auth.signUp.bind(db.auth);
+  db.auth.signUp = async function (creds) {
+    const name = byId("signupUsername").value.trim().toLowerCase();
+    if (name) {
+      const { data, error } = await db.rpc("username_taken", { name });
+      if (!error && data === true) {
+        return { data: { user: null, session: null }, error: new Error(NICE) };
+      }
+    }
+    return signUp1(creds);
+  };
+
+  /* friendly message if someone tries to take a name when editing their profile */
+  const baseShow = showMessage;
+  showMessage = function (id, message, error) {
+    const m = String(message || "");
+    if (/duplicate key|unique constraint/i.test(m) && /username/i.test(m)) message = NICE;
+    return baseShow(id, message, error);
+  };
+
+  /* Discord / auto-made names that collide get a number added instead of getting stuck */
+  const baseEnsure = ensureProfile;
+  ensureProfile = async function (user) {
+    try {
+      return await baseEnsure(user);
+    } catch (err) {
+      if (!err || err.code !== "23505") throw err;
+      const base = String((user.user_metadata && user.user_metadata.username) || (user.email || "member").split("@")[0])
+        .toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 18) || "member";
+      const display = (user.user_metadata && user.user_metadata.display_name) || base;
+      for (let i = 0; i < 5; i++) {
+        const username = base + Math.floor(1000 + Math.random() * 9000);
+        const { data, error } = await db.from("profiles")
+          .insert({ id: user.id, username, display_name: display, bio: "" }).select().single();
+        if (!error) return data;
+        if (error.code !== "23505") throw error;
+      }
+      throw err;
+    }
+  };
+} catch (err) {
+  console.error("Unique usernames failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
