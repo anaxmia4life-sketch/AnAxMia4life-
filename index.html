@@ -5210,6 +5210,182 @@ checkSession();
   }, true);
 })();
 // ===== END MESSAGES v2 =====
+  
+// ===== PROFILE MUSIC =====
+(function () {
+  function getClient() {
+    const names = ['supabaseClient', 'sb', 'db', '_supabase', 'client', 'supabase'];
+    for (const n of names) {
+      try {
+        const c = eval(n);
+        if (c && c.auth && c.from) return c;
+      } catch (e) {}
+    }
+    return null;
+  }
+  const BLUE = '#9bb8e8';
+  const BUCKET = 'profile-music';
+  let state = { handle: null, prof: null, owner: false, userId: null };
+  let audio = null, playing = false;
+
+  // ---------- widget ----------
+  function box() {
+    let w = document.getElementById('profileMusic');
+    if (!w) {
+      w = document.createElement('div');
+      w.id = 'profileMusic';
+      w.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9000;display:none;align-items:center;gap:6px;background:rgba(255,255,255,.96);border:2px solid ' + BLUE + ';border-radius:999px;padding:6px 12px;box-shadow:0 4px 14px rgba(0,0,0,.15);font-size:13px;max-width:min(340px,80vw);color:#333;';
+      document.body.appendChild(w);
+    }
+    return w;
+  }
+  function btn(label, title, fn) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.title = title;
+    b.style.cssText = 'background:none;border:none;font-size:16px;padding:2px 4px;cursor:pointer;';
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function stop() {
+    if (audio) { audio.pause(); audio = null; }
+    playing = false;
+  }
+  function paint() {
+    const w = box();
+    w.innerHTML = '';
+    const p = state.prof;
+    if (!p) { w.style.display = 'none'; return; }
+    const hasMusic = !!(p.music_url && /^https:\/\//.test(p.music_url));
+    if (!hasMusic && !state.owner) { w.style.display = 'none'; return; }
+    w.style.display = 'flex';
+
+    if (!hasMusic) {
+      w.appendChild(btn('🎵 Add profile music', 'Add music', pick));
+      return;
+    }
+    const play = btn(playing ? '⏸' : '▶', 'Play / pause', toggle);
+    play.style.fontSize = '20px';
+    w.appendChild(play);
+    const t = document.createElement('span');
+    t.textContent = '🎵 ' + (p.music_title || 'Profile song');
+    t.style.cssText = 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px;';
+    w.appendChild(t);
+    if (state.owner) {
+      w.appendChild(btn('✏️', 'Change song', pick));
+      w.appendChild(btn('🗑', 'Remove song', remove));
+    }
+  }
+  function toggle() {
+    const url = state.prof && state.prof.music_url;
+    if (!url) return;
+    if (!audio) {
+      audio = new Audio(url);
+      audio.loop = true;
+      audio.addEventListener('ended', () => { playing = false; paint(); });
+    }
+    if (playing) { audio.pause(); playing = false; }
+    else { audio.play().catch(err => alert('Could not play: ' + err.message)); playing = true; }
+    paint();
+  }
+
+  // ---------- load ----------
+  async function load(handle) {
+    const sb = getClient();
+    if (!sb) return;
+    const { data: { user } } = await sb.auth.getUser();
+    const { data: prof, error } = await sb.from('profiles')
+      .select('id, music_url, music_title').eq('username', handle).single();
+    if (state.handle !== handle) return; // page changed while loading
+    if (error || !prof) {
+      console.warn('Profile music: could not load profile', error && error.message);
+      state.prof = null;
+    } else {
+      state.prof = prof;
+      state.userId = user ? user.id : null;
+      state.owner = !!user && user.id === prof.id;
+    }
+    paint();
+  }
+
+  // ---------- upload / remove ----------
+  function oldPath(url) {
+    if (!url) return null;
+    const parts = url.split('/' + BUCKET + '/');
+    return parts[1] ? decodeURIComponent(parts[1].split('?')[0]) : null;
+  }
+  function pick() {
+    const i = document.createElement('input');
+    i.type = 'file';
+    i.accept = 'audio/*';
+    i.addEventListener('change', () => upload(i.files[0]));
+    i.click();
+  }
+  async function upload(file) {
+    if (!file) return;
+    if (!(file.type || '').startsWith('audio/')) { alert('Please pick a music/audio file ♡'); return; }
+    if (file.size > 15 * 1024 * 1024) { alert('That song is bigger than 15 MB. Try a smaller file.'); return; }
+    const defaultName = (file.name || 'My song').replace(/\.[^.]+$/, '').slice(0, 60);
+    const title = prompt('Song name?', defaultName);
+    if (title === null) return;
+    const sb = getClient();
+    try {
+      const w = box();
+      w.innerHTML = 'Uploading... ⏳';
+      const ext = ((file.name.split('.').pop()) || 'mp3').replace(/[^a-z0-9]/gi, '').toLowerCase().slice(0, 8) || 'mp3';
+      const path = state.userId + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+      const up = await sb.storage.from(BUCKET).upload(path, file, { contentType: file.type });
+      if (up.error) throw up.error;
+      const url = sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+      const prev = oldPath(state.prof.music_url);
+      const res = await sb.from('profiles')
+        .update({ music_url: url, music_title: title.trim() || defaultName })
+        .eq('id', state.userId).select();
+      if (res.error) throw res.error;
+      if (!res.data || !res.data.length) throw new Error('Could not save to your profile (permission).');
+      if (prev) sb.storage.from(BUCKET).remove([prev]);
+      stop();
+      await load(state.handle);
+    } catch (err) {
+      alert('Music error: ' + (err.message || err));
+      paint();
+    }
+  }
+  async function remove() {
+    if (!confirm('Remove your profile music?')) return;
+    const sb = getClient();
+    try {
+      const prev = oldPath(state.prof.music_url);
+      const res = await sb.from('profiles')
+        .update({ music_url: null, music_title: null })
+        .eq('id', state.userId).select();
+      if (res.error) throw res.error;
+      if (prev) sb.storage.from(BUCKET).remove([prev]);
+      stop();
+      await load(state.handle);
+    } catch (err) {
+      alert('Music error: ' + (err.message || err));
+    }
+  }
+
+  // ---------- detect which profile is on screen ----------
+  function currentHandle() {
+    const txt = document.body.innerText;
+    if (!/Followers/.test(txt) || !/Friends/.test(txt)) return null;
+    const m = txt.match(/@([A-Za-z0-9_.]+)/);
+    return m ? m[1] : null;
+  }
+  setInterval(function () {
+    const h = currentHandle();
+    if (h === state.handle) return;
+    state = { handle: h, prof: null, owner: false, userId: null };
+    stop();
+    if (!h) { paint(); return; }
+    load(h);
+  }, 1000);
+})();
+// ===== END PROFILE MUSIC =====
 </script>
 </body>
 </html>
