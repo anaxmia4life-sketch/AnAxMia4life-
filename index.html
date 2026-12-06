@@ -10579,6 +10579,331 @@ try {
 } catch (err) {
   console.error("Sleepy corner failed:", err);
 }
+// ===== CHAT: Movie night room (watch together) =====
+// Paste this AFTER the "Chat rooms: shared helper" block and BEFORE "async function deleteAccount()"
+try {
+  const kit = window.__roomKit;
+  if (!kit) throw new Error("Paste the shared helper block first.");
+
+  const css = document.createElement("style");
+  css.textContent = `
+.mv-panel { display: none; margin: 0 0 12px; padding: 12px; background: #fffdfb; border: 1px solid #eadfe0; border-radius: 16px; }
+.mv-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mv-row b { font-size: 16px; }
+.mv-who { margin-left: auto; font-size: 13px; color: #5fa38a; }
+.mv-note { font-size: 13px; opacity: .75; margin: 6px 0; line-height: 1.5; }
+.mv-apps { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px; }
+.mv-apps a { text-decoration: none; background: var(--blue); color: var(--ink); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+.mv-panel input { margin: 4px 0; }
+.mv-panel .mv-row input { flex: 1; min-width: 0; margin: 4px 0; }
+.mv-panel button { border: 0; border-radius: 999px; padding: 9px 15px; background: var(--pink); color: var(--ink); font-weight: 700; }
+.mv-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 12px; overflow: hidden; margin: 10px 0; }
+.mv-stage > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.mv-stage video { object-fit: contain; background: #000; }
+.mv-empty, .mv-ext { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; color: #fff; padding: 14px; background: linear-gradient(135deg, #34445D, #6b5b95); }
+.mv-ext a { background: #fff; color: #34445D; text-decoration: none; padding: 10px 20px; border-radius: 999px; font-weight: 700; }
+.mv-count { z-index: 3; display: flex; align-items: center; justify-content: center; font-size: 72px; font-weight: 700; color: #fff; background: rgba(0,0,0,.55); pointer-events: none; }
+.mv-join { border: 0; border-radius: 999px; padding: 8px 16px; background: #fff; color: #34445D; font-weight: 700; }
+`;
+  document.head.appendChild(css);
+
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+
+  /* ---------- links ---------- */
+  const IA_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{1,100}$/;
+  const FILE_RE = /\.(mp4|webm|ogv|m4v|mov)(\?.*)?$/i;
+
+  function parse(raw) {
+    let u;
+    try { u = new URL(String(raw).trim()); } catch (_) { return null; }
+    if (u.protocol !== "https:") return null;
+    const host = u.hostname.toLowerCase().replace(/^(www|m)\./, "");
+    const parts = u.pathname.split("/").filter(Boolean);
+
+    let id = null;
+    if (host === "youtu.be") id = parts[0];
+    else if (host === "youtube.com" || host === "music.youtube.com") {
+      if (parts[0] === "watch") id = u.searchParams.get("v");
+      else if (["shorts", "embed", "live"].includes(parts[0])) id = parts[1];
+    }
+    if (id && /^[A-Za-z0-9_-]{11}$/.test(id)) return { k: "yt", id };
+
+    if (host === "archive.org" && (parts[0] === "details" || parts[0] === "embed") && IA_RE.test(parts[1] || "")) return { k: "ia", id: parts[1] };
+    if (host === "vimeo.com" && /^\d{6,12}$/.test(parts[0] || "")) return { k: "vm", id: parts[0] };
+    if (FILE_RE.test(u.pathname + u.search) && safeUrl(u.href)) return { k: "file", u: u.href };
+    if (safeUrl(u.href)) return { k: "ext", u: u.href };
+    return null;
+  }
+
+  /* everything that arrives from other people is re-checked */
+  function clean(d) {
+    if (!d || typeof d !== "object") return null;
+    if (d.k === "yt" && /^[A-Za-z0-9_-]{11}$/.test(String(d.id))) return { k: "yt", id: String(d.id) };
+    if (d.k === "ia" && IA_RE.test(String(d.id))) return { k: "ia", id: String(d.id) };
+    if (d.k === "vm" && /^\d{6,12}$/.test(String(d.id))) return { k: "vm", id: String(d.id) };
+    if (d.k === "file" && safeUrl(d.u) && FILE_RE.test(d.u)) return { k: "file", u: d.u };
+    if (d.k === "ext" && safeUrl(d.u)) return { k: "ext", u: d.u };
+    return null;
+  }
+  const defaultTitle = s => ({ yt: "YouTube movie", ia: "Internet Archive movie", vm: "Vimeo movie", file: "Movie file", ext: "Movie night" })[s.k];
+
+  /* ---------- the panel ---------- */
+  const panel = mk("div", "mv-panel");
+  panel.innerHTML = `
+    <div class="mv-row"><b>🎬 Movie night</b><span class="mv-who" data-who></span></div>
+    <p class="mv-note">Paste a movie link below and everyone in this room watches together. YouTube, Internet Archive, Vimeo and direct video files stay in sync. Apps like Tubi, Hulu, Disney+ and Peacock can’t be shown inside another website, so open them in their own app and use ⏱ Start together so everyone presses play at the same moment.</p>
+    <div class="mv-apps" data-apps></div>
+    <div class="mv-row"><input data-link placeholder="Paste a movie link..." autocomplete="off"><button type="button" data-load>Load ▶</button></div>
+    <input data-name maxlength="60" placeholder="Movie name (optional)" autocomplete="off">
+    <div class="mv-stage" data-stage></div>
+    <div class="mv-row">
+      <button type="button" data-count>⏱ Start together</button>
+      <button type="button" data-sync>🔄 Sync me</button>
+      <button type="button" data-close>✕ Leave movie</button>
+    </div>
+    <p class="status" data-msg></p>`;
+
+  const $ = s => panel.querySelector(s);
+  const stage = () => $("[data-stage]");
+  const msg = (t, bad) => { $("[data-msg]").textContent = t || ""; $("[data-msg]").style.color = bad ? "#b34c64" : "#557c66"; };
+
+  [["Tubi", "https://tubitv.com"], ["Hulu", "https://www.hulu.com"], ["Disney+", "https://www.disneyplus.com"],
+   ["Peacock", "https://www.peacocktv.com"], ["Netflix", "https://www.netflix.com"], ["Prime Video", "https://www.primevideo.com"],
+   ["Free classics (Archive)", "https://archive.org/details/movies"], ["YouTube", "https://www.youtube.com"]]
+    .forEach(([label, href]) => {
+      const a = mk("a", "", label);
+      a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer";
+      $("[data-apps]").appendChild(a);
+    });
+
+  /* ---------- state ---------- */
+  let ch = null, cur = null, title = "", vEl = null, yt = null, ytTok = 0, lock = 0, ytApi = null;
+  const me = () => currentProfile.id;
+  const myName = () => nameOfProfile(currentProfile);
+  const send = (event, payload) => { if (ch) ch.send({ type: "broadcast", event, payload }); };
+
+  const ytReady = () => ytApi || (ytApi = new Promise(res => {
+    if (window.YT && window.YT.Player) return res(window.YT);
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { if (typeof prev === "function") { try { prev(); } catch (_) {} } res(window.YT); };
+    if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+      const s = document.createElement("script");
+      s.src = "https://www.youtube.com/iframe_api";
+      s.async = true;
+      document.body.appendChild(s);
+    }
+  }));
+
+  function showEmpty() { stage().replaceChildren(mk("div", "mv-empty", "Paste a link above to start a watch party ♡")); }
+  function stopPlayer() {
+    try { if (vEl) vEl.pause(); } catch (_) {}
+    vEl = null;
+    if (yt) { try { yt.destroy(); } catch (_) {} yt = null; }
+    ytTok++; cur = null;
+  }
+  showEmpty();
+
+  /* the current play state of my player */
+  function mine() {
+    try {
+      if (vEl) return { playing: !vEl.paused, t: vEl.currentTime || 0 };
+      if (yt && yt.getPlayerState) return { playing: yt.getPlayerState() === 1, t: yt.getCurrentTime() || 0 };
+    } catch (_) {}
+    return null;
+  }
+  function broadcastState() {
+    if (Date.now() < lock) return;
+    const s = mine();
+    if (s) send("ctl", s);
+  }
+  function applyState(p) {
+    const t = Number(p && p.t);
+    if (!isFinite(t)) return;
+    lock = Date.now() + 1500;
+    try {
+      if (vEl) {
+        if (Math.abs(vEl.currentTime - t) > 1.2) vEl.currentTime = t;
+        if (p.playing) vEl.play().catch(() => msg("Tap play ▶ to join in")); else vEl.pause();
+      } else if (yt && yt.seekTo) {
+        if (Math.abs(yt.getCurrentTime() - t) > 1.5) yt.seekTo(t, true);
+        if (p.playing) yt.playVideo(); else yt.pauseVideo();
+      }
+    } catch (_) {}
+  }
+
+  function loadSource(s, t) {
+    stopPlayer();
+    cur = s; title = t || "";
+    const st = stage();
+    st.replaceChildren();
+
+    if (s.k === "file") {
+      const v = document.createElement("video");
+      v.controls = true; v.playsInline = true; v.preload = "metadata"; v.src = s.u;
+      v.addEventListener("play", broadcastState);
+      v.addEventListener("pause", broadcastState);
+      v.addEventListener("seeked", broadcastState);
+      v.addEventListener("error", () => msg("Couldn’t play that file. The link may be blocked or not a direct video file.", true));
+      st.appendChild(v);
+      vEl = v;
+    } else if (s.k === "yt") {
+      const slot = mk("div");
+      st.appendChild(slot);
+      const my = ++ytTok;
+      ytReady().then(lib => {
+        if (my !== ytTok || cur !== s) return;
+        yt = new lib.Player(slot, {
+          videoId: s.id, width: "100%", height: "100%",
+          playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+          events: { onStateChange: e => { if (e.data === 1 || e.data === 2) broadcastState(); } }
+        });
+      });
+    } else if (s.k === "ia" || s.k === "vm") {
+      const f = document.createElement("iframe");
+      f.src = s.k === "ia" ? "https://archive.org/embed/" + s.id : "https://player.vimeo.com/video/" + s.id;
+      f.setAttribute("allow", "autoplay; fullscreen; encrypted-media; picture-in-picture");
+      f.setAttribute("allowfullscreen", "");
+      st.appendChild(f);
+    } else {
+      const card = mk("div", "mv-ext");
+      card.appendChild(mk("div", "", "🎬 " + (title || "Movie night")));
+      const a = mk("a", "", "Open in its own app ↗");
+      a.href = s.u; a.target = "_blank"; a.rel = "noopener noreferrer";
+      card.append(a, mk("div", "", "Then tap ⏱ Start together so everyone presses play at the same time."));
+      st.appendChild(card);
+    }
+    msg(s.k === "file" || s.k === "yt"
+      ? "Play, pause and skip are shared with everyone ♡"
+      : "This one can’t sync by itself. Use ⏱ Start together so everyone presses play at once.");
+  }
+
+  /* ---------- countdown ---------- */
+  function startPlayback() {
+    lock = Date.now() + 1500;
+    try {
+      if (vEl) { vEl.currentTime = 0; vEl.play().catch(() => msg("Tap play ▶ to start")); }
+      else if (yt && yt.seekTo) { yt.seekTo(0, true); yt.playVideo(); }
+    } catch (_) {}
+  }
+  function runCount(ms) {
+    let left = Math.ceil(ms / 1000);
+    const o = mk("div", "mv-count");
+    stage().appendChild(o);
+    const step = () => {
+      if (!o.isConnected) return;
+      if (left > 0) { o.textContent = String(left--); setTimeout(step, 1000); }
+      else { o.textContent = "▶ PLAY!"; startPlayback(); setTimeout(() => o.remove(), 2500); }
+    };
+    step();
+  }
+
+  /* ---------- buttons ---------- */
+  $("[data-load]").addEventListener("click", () => {
+    const s = parse($("[data-link]").value);
+    if (!s) { msg("That doesn’t look like a link I can use. It needs to start with https://", true); return; }
+    const t = $("[data-name]").value.trim().slice(0, 60) || defaultTitle(s);
+    loadSource(s, t);
+    send("load", { src: s, title: t, by: myName() });
+    kit.post("movies", "::movie::", { ...s, t }).catch(() => {});
+    $("[data-link]").value = "";
+  });
+  $("[data-count]").addEventListener("click", () => {
+    if (!cur) { msg("Load a movie first ♡", true); return; }
+    send("count", { ms: 5000 });
+    runCount(5000);
+  });
+  $("[data-sync]").addEventListener("click", () => { send("hello", { id: me() }); msg("Syncing..."); });
+  $("[data-close]").addEventListener("click", () => { stopPlayer(); showEmpty(); msg(""); });
+
+  /* ---------- live connection ---------- */
+  function enter() {
+    if (ch || !currentProfile) return;
+    ch = db.channel("unknown-movie-room", { config: { broadcast: { self: false }, presence: { key: me() } } });
+    ch.on("presence", { event: "sync" }, () => {
+      $("[data-who]").textContent = "👥 " + Object.keys(ch.presenceState()).length + " here";
+    })
+    .on("broadcast", { event: "load" }, ({ payload }) => {
+      const s = clean(payload && payload.src);
+      if (!s) return;
+      loadSource(s, String(payload.title || "").slice(0, 60));
+      msg(String(payload.by || "Someone").slice(0, 24) + " loaded a movie ♡");
+    })
+    .on("broadcast", { event: "ctl" }, ({ payload }) => { if (cur) applyState(payload); })
+    .on("broadcast", { event: "count" }, () => { if (cur) runCount(5000); })
+    .on("broadcast", { event: "hello" }, ({ payload }) => {
+      if (!cur || !payload) return;
+      const s = mine() || { playing: false, t: 0 };
+      send("state", { to: payload.id, src: cur, title, playing: s.playing, t: s.t });
+    })
+    .on("broadcast", { event: "state" }, ({ payload }) => {
+      if (!payload || payload.to !== me()) return;
+      const s = clean(payload.src);
+      if (!s) return;
+      const same = cur && JSON.stringify(cur) === JSON.stringify(s);
+      if (!same) loadSource(s, String(payload.title || "").slice(0, 60));
+      setTimeout(() => applyState(payload), same ? 0 : 1500);
+    })
+    .subscribe(async status => {
+      if (status === "SUBSCRIBED") {
+        await ch.track({ name: myName() });
+        send("hello", { id: me() });
+      }
+    });
+  }
+  function leave() {
+    if (ch) { db.removeChannel(ch); ch = null; }
+    stopPlayer(); showEmpty();
+  }
+
+  /* only active while you are in the Movies room */
+  setInterval(() => {
+    const box = byId("chatMessages");
+    if (box && panel.nextElementSibling !== box) box.before(panel);
+    const active = !!currentProfile && currentRoom === "movies" && !byId("chatSection").classList.contains("hidden");
+    panel.style.display = active ? "block" : "none";
+    if (active) enter(); else if (ch) leave();
+  }, 500);
+
+  /* the "🎬 Movies" tab */
+  const tabs = byId("roomTabs");
+  if (tabs && !tabs.querySelector('[data-room="movies"]')) {
+    const b = mk("button", "room-tab", "🎬 Movies");
+    b.type = "button";
+    b.dataset.room = "movies";
+    b.addEventListener("click", () => {
+      currentRoom = "movies";
+      document.querySelectorAll(".room-tab").forEach(o => o.classList.toggle("active", o === b));
+      loadChat(true);
+    });
+    tabs.appendChild(b);
+  }
+
+  /* chat card: "X is watching ... Join" */
+  kit.render("::movie::", (box, d, m) => {
+    const s = clean(d);
+    if (!s) return;
+    const t = String(d.t || defaultTitle(s)).slice(0, 60);
+    box.appendChild(mk("div", "", "🎬 " + nameOfProfile(profileCache.get(m.user_id)) + " is watching:"));
+    box.appendChild(mk("div", "", "“" + t + "”"));
+    const b = mk("button", "mv-join", "▶ Join watch party");
+    b.type = "button";
+    b.addEventListener("click", () => {
+      if (currentRoom !== "movies") return;
+      loadSource(s, t);
+      send("hello", { id: me() });
+    });
+    box.appendChild(b);
+  });
+
+  byId("logoutButton").addEventListener("click", leave);
+} catch (err) {
+  console.error("Movie night add-on failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
