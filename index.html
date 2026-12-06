@@ -11759,7 +11759,7 @@ try {
     }
 
     await baseCommunity(user);
-    if (prof && prof.is_admin) setupAdmin();
+  if (prof && prof.is_admin && prof.username === "youlvmehuh") setupAdmin();
   };
 
   byId("logoutButton").addEventListener("click", () => {
