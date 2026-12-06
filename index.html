@@ -11564,6 +11564,210 @@ try {
 } catch (err) {
   console.error("Hide add-on failed:", err);
 }
+// ===== MEMBER APPROVAL (you approve every new member) =====
+try {
+  const css = document.createElement("style");
+  css.textContent = `
+#approvalGate { position: fixed; inset: 0; z-index: 100008; background: linear-gradient(135deg, var(--pink), var(--blue), var(--cream)); display: flex; align-items: center; justify-content: center; padding: 18px; }
+#approvalGate .ap-card { background: #fff; color: var(--ink); width: min(420px, 100%); border-radius: 22px; padding: 28px 22px; text-align: center; box-shadow: 0 10px 30px #8d829030; }
+#approvalGate h2 { margin: 6px 0; }
+.ap-badge { display: inline-block; min-width: 18px; padding: 1px 6px; margin-left: 5px; border-radius: 999px; background: #e9879f; color: #fff; font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; }
+.ap-row { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 8px; border: 1px solid #eee5dc; border-radius: 16px; background: #fffdfb; flex-wrap: wrap; }
+.ap-row img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 3px solid var(--pink); background: var(--blue); }
+.ap-mid { flex: 1; min-width: 140px; }
+.ap-mid b { display: block; overflow-wrap: anywhere; }
+.ap-mid span { display: block; font-size: 12px; color: var(--muted); }
+.ap-mid span.bad { color: #b34c64; font-weight: 700; }
+.ap-btns { display: flex; gap: 6px; }
+.ap-btns button { border: 0; border-radius: 999px; padding: 8px 14px; font-weight: 700; color: var(--ink); }
+.ap-yes { background: #d9f2e4; }
+.ap-no { background: #fde4ea; }
+.ap-btns button:disabled { opacity: .4; cursor: not-allowed; }
+`;
+  document.head.appendChild(css);
+
+  const ageOf = iso => {
+    const d = new Date(iso + "T00:00:00");
+    if (isNaN(d)) return null;
+    const n = new Date();
+    let a = n.getFullYear() - d.getFullYear();
+    const m = n.getMonth() - d.getMonth();
+    if (m < 0 || (m === 0 && n.getDate() < d.getDate())) a--;
+    return a;
+  };
+
+  /* ---------- the "waiting for approval" screen ---------- */
+  function waitForApproval(user) {
+    return new Promise(resolve => {
+      const wrap = document.createElement("div");
+      wrap.id = "approvalGate";
+      wrap.innerHTML = `
+        <div class="ap-card">
+          <div style="font-size:44px">⏳</div>
+          <h2>Almost there ♡</h2>
+          <p class="subtitle">Thanks for joining UNKNOWN! Every new member is checked before getting in, so we can keep it 18+ only. You'll get in as soon as you're approved.</p>
+          <button type="button" class="primary full" data-check>Check again</button>
+          <button type="button" class="secondary full" data-out>Log out</button>
+          <p class="status" data-msg></p>
+        </div>`;
+      document.body.appendChild(wrap);
+      const $ = s => wrap.querySelector(s);
+      let timer = 0, done = false;
+      const finish = ok => { if (done) return; done = true; clearInterval(timer); wrap.remove(); resolve(ok); };
+
+      async function check(manual) {
+        if (done) return;
+        const { data, error } = await db.from("profiles").select("approved").eq("id", user.id).maybeSingle();
+        if (done) return;
+        if (data && data.approved) { finish(true); return; }
+        if (manual) {
+          $("[data-msg]").textContent = error ? error.message : "Not approved yet. Check back soon ♡";
+          $("[data-msg]").style.color = error ? "#b34c64" : "#8996AA";
+        }
+      }
+      $("[data-check]").addEventListener("click", () => check(true));
+      $("[data-out]").addEventListener("click", async () => { try { await db.auth.signOut(); } catch (_) {} finish(false); });
+      timer = setInterval(() => check(false), 15000);
+    });
+  }
+
+  /* ---------- admin tab ---------- */
+  let adminReady = false, adminNav = null;
+
+  function paintCount(n) {
+    if (!adminNav) return;
+    adminNav.replaceChildren(document.createTextNode("Admin 🛡"));
+    if (n > 0) {
+      const b = document.createElement("span");
+      b.className = "ap-badge";
+      b.textContent = n > 9 ? "9+" : String(n);
+      adminNav.appendChild(b);
+    }
+  }
+  async function refreshCount() {
+    const { data } = await db.rpc("admin_pending");
+    if (Array.isArray(data)) paintCount(data.length);
+  }
+
+  async function loadPending() {
+    const list = byId("adminList");
+    list.textContent = "Loading...";
+    const { data, error } = await db.rpc("admin_pending");
+    if (error) { list.textContent = error.message; return; }
+    const rows = data || [];
+    paintCount(rows.length);
+    list.replaceChildren();
+    if (!rows.length) { list.textContent = "No one is waiting ♡"; return; }
+
+    rows.forEach(r => {
+      const age = r.birthdate && /^\d{4}-\d{2}-\d{2}$/.test(r.birthdate) ? ageOf(r.birthdate) : null;
+      const adult = age !== null && age >= 18;
+
+      const row = document.createElement("div");
+      row.className = "ap-row";
+
+      const img = document.createElement("img");
+      img.src = safeUrl(r.avatar_url) || PLACEHOLDER_AVATAR;
+      img.alt = "";
+
+      const mid = document.createElement("div");
+      mid.className = "ap-mid";
+      const name = document.createElement("b");
+      name.textContent = r.display_name || r.username || "New member";
+      const handle = document.createElement("span");
+      handle.textContent = r.username ? "@" + r.username : "";
+      const born = document.createElement("span");
+      if (age === null) { born.className = "bad"; born.textContent = "No birthdate given"; }
+      else if (!adult) { born.className = "bad"; born.textContent = "Born " + r.birthdate + " (age " + age + ") UNDER 18"; }
+      else born.textContent = "Born " + r.birthdate + " (age " + age + ")";
+      const when = document.createElement("span");
+      when.textContent = "Joined " + new Date(r.created_at).toLocaleDateString();
+      mid.append(name, handle, born, when);
+
+      const btns = document.createElement("div");
+      btns.className = "ap-btns";
+      const yes = document.createElement("button");
+      yes.type = "button"; yes.className = "ap-yes"; yes.textContent = "✓ Approve";
+      yes.disabled = !adult;
+      yes.addEventListener("click", async () => {
+        yes.disabled = true;
+        const { error: e } = await db.rpc("admin_approve", { uid: r.id });
+        if (e) { byId("adminMsg").textContent = e.message; byId("adminMsg").style.color = "#b34c64"; yes.disabled = false; return; }
+        loadPending();
+      });
+      const no = document.createElement("button");
+      no.type = "button"; no.className = "ap-no"; no.textContent = "✕ Reject";
+      no.addEventListener("click", async () => {
+        if (!confirm("Reject and delete this account? This can't be undone.")) return;
+        no.disabled = true;
+        const { error: e } = await db.rpc("admin_reject", { uid: r.id });
+        if (e) { byId("adminMsg").textContent = e.message; byId("adminMsg").style.color = "#b34c64"; no.disabled = false; return; }
+        loadPending();
+      });
+      btns.append(yes, no);
+
+      row.append(img, mid, btns);
+      list.appendChild(row);
+    });
+  }
+
+  function setupAdmin() {
+    if (adminReady) { adminNav.classList.remove("hidden"); refreshCount(); return; }
+    adminReady = true;
+
+    adminNav = document.createElement("button");
+    adminNav.type = "button";
+    adminNav.id = "adminNav";
+    adminNav.textContent = "Admin 🛡";
+    byId("membersNav").after(adminNav);
+
+    const sec = document.createElement("section");
+    sec.className = "panel hidden";
+    sec.id = "adminSection";
+    sec.innerHTML = `
+      <h2>NEW MEMBERS 🛡</h2>
+      <p class="subtitle">Only approve people you're sure are 18 or older.</p>
+      <p id="adminMsg" class="status"></p>
+      <div id="adminList">Loading...</div>`;
+    byId("membersSection").before(sec);
+    SECTIONS.admin = "adminSection";
+
+    adminNav.addEventListener("click", () => showSection("admin"));
+    const prevShow = showSection;
+    showSection = function (s) {
+      prevShow(s);
+      if (s === "admin") loadPending();
+    };
+
+    setInterval(() => { if (!document.hidden && currentProfile && adminReady) refreshCount(); }, 30000);
+    refreshCount();
+  }
+
+  /* ---------- the gate ---------- */
+  const baseCommunity = showCommunity;
+  showCommunity = async function (user) {
+    let prof = null;
+    try { prof = await ensureProfile(user); } catch (_) {}
+
+    /* if the SQL hasn't been run yet, don't lock everyone out */
+    const columnMissing = !!prof && !("approved" in prof);
+
+    if (!columnMissing && !(prof && prof.approved)) {
+      const ok = await waitForApproval(user);
+      if (!ok) return;
+      try { prof = await ensureProfile(user); } catch (_) {}
+    }
+
+    await baseCommunity(user);
+    if (prof && prof.is_admin) setupAdmin();
+  };
+
+  byId("logoutButton").addEventListener("click", () => {
+    if (adminNav) adminNav.classList.add("hidden");
+  });
+} catch (err) {
+  console.error("Member approval failed:", err);
+}
 // ===== AGE GATE (18+) =====
 try {
   const MIN_AGE = 18;
