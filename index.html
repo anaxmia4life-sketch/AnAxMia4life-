@@ -11950,6 +11950,36 @@ try {
 } catch (err) {
   console.error("Unique usernames failed:", err);
 }
+// ===== ADMIN BUBBLE (only shows for admins) =====
+try {
+  const css = document.createElement("style");
+  css.textContent = `
+#adminBubble { position: fixed; left: 14px; bottom: 62px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid #bfc7e8; background: #fff; font-size: 17px; line-height: 1; padding: 0; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); z-index: 50; display: none; }
+#adminBubble .ap-dot { display: none; position: absolute; top: -5px; right: -5px; min-width: 17px; padding: 1px 5px; border-radius: 999px; background: #e9879f; color: #fff; font-size: 11px; font-weight: 700; line-height: 15px; }
+`;
+  document.head.appendChild(css);
+
+  const bubble = document.createElement("button");
+  bubble.type = "button";
+  bubble.id = "adminBubble";
+  bubble.title = "Admin: approve new members";
+  const dot = document.createElement("span");
+  dot.className = "ap-dot";
+  bubble.append("🛡️", dot);
+  bubble.addEventListener("click", () => showSection("admin"));
+  document.body.appendChild(bubble);
+
+  setInterval(() => {
+    const nav = byId("adminNav");
+    const show = !!nav && !nav.classList.contains("hidden") && !!currentProfile;
+    bubble.style.display = show ? "block" : "none";
+    const badge = nav && nav.querySelector(".ap-badge");
+    dot.textContent = badge ? badge.textContent : "";
+    dot.style.display = badge ? "block" : "none";
+  }, 800);
+} catch (err) {
+  console.error("Admin bubble failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
