@@ -11,6 +11,189 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 
+/* ==================================
+   UNKNOWN CHIBI STUDIO ♡
+================================== */
+
+.unknown-chibi-studio {
+  background: linear-gradient(145deg,#fffaff,#f3edff);
+  border: 2px solid #e4d2f5;
+  border-radius: 25px;
+}
+
+.chibi-style-select {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 20px 0;
+}
+
+.chibi-style {
+  padding: 14px;
+  border: 2px solid #e3d5f1;
+  border-radius: 16px;
+  background: white;
+  color: #755b91;
+  font-weight: 700;
+}
+
+.chibi-style.active {
+  background: #f8dff0;
+  border-color: #dca9d2;
+}
+
+.chibi-editor-grid {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  gap: 15px;
+}
+
+.chibi-stage {
+  background: #fff9fc;
+  border: 2px solid #ecd8ee;
+  border-radius: 20px;
+  padding: 15px;
+  text-align: center;
+  min-width: 0;
+}
+
+.chibi-stage-title {
+  color: #94719e;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+#chibiPreview {
+  min-height: 360px;
+  display: grid;
+  place-items: center;
+  border-radius: 17px;
+  background-color: #fff2f6;
+  background-image: radial-gradient(#e8c6d9 1.5px,transparent 1.5px);
+  background-size: 20px 20px;
+  overflow: hidden;
+}
+
+#chibiPreview svg {
+  width: min(100%,280px);
+  height: 350px;
+  overflow: visible;
+}
+
+.chibi-controls {
+  background: #fff;
+  border: 2px solid #eadcf3;
+  border-radius: 20px;
+  padding: 15px;
+  min-width: 0;
+}
+
+.chibi-categories {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 7px;
+  margin: 12px 0;
+}
+
+.chibi-categories button {
+  border: 1px solid #e6d5ed;
+  background: #fbf5ff;
+  color: #80658e;
+  border-radius: 12px;
+  padding: 10px 5px;
+  font-size: 13px;
+}
+
+.chibi-categories button.active {
+  background: #f5dff0;
+  border-color: #dca9d2;
+}
+
+.chibi-options {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px;
+}
+
+.chibi-option {
+  padding: 10px 5px;
+  border-radius: 12px;
+  border: 1px solid #e8d9ee;
+  background: #fffaff;
+  color: #775e87;
+  font-size: 12px;
+}
+
+.chibi-option.selected {
+  background: #f9ddeb;
+  border: 2px solid #d99fc6;
+}
+
+.chibi-color-section {
+  border-top: 1px dashed #e4d3e9;
+  margin-top: 18px;
+  padding-top: 12px;
+}
+
+.chibi-color-section input[type="color"] {
+  height: 45px;
+  padding: 4px;
+}
+
+#unknownWalkingChibi {
+  position: fixed;
+  bottom: 5px;
+  left: 0;
+  width: 49px;
+  height: 72px;
+  z-index: 10000;
+  display: none;
+  pointer-events: none;
+  will-change: left,transform;
+}
+
+#unknownWalkingChibi img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  animation: unknownTinyWalk .45s ease-in-out infinite alternate;
+}
+
+@keyframes unknownTinyWalk {
+  from { translate: 0 0; }
+  to { translate: 0 -3px; }
+}
+
+@media(max-width:700px) {
+  .chibi-editor-grid {
+    grid-template-columns: 1fr;
+  }
+
+  #chibiPreview {
+    min-height: 320px;
+  }
+
+  #chibiPreview svg {
+    height: 310px;
+  }
+
+  #unknownWalkingChibi {
+    width: 42px;
+    height: 62px;
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  #unknownWalkingChibi img {
+    animation: none;
+  }
+}
+
 <style>
 :root {
   --blue: #DCEBFA; --pink: #F5E5EF; --cream: #FAFCFF; --yellow: #E8E4F5;
@@ -436,6 +619,65 @@ footer { text-align: center; padding: 25px; color: var(--muted); font-size: 13px
       </div>
     </div>
 
+<!-- ===== UNKNOWN CHIBI STUDIO ===== -->
+<div class="glass unknown-chibi-studio" id="unknownChibiStudio">
+
+  <h2 class="section-title">♡ CHIBI STUDIO ♡</h2>
+  <p class="subtitle">Create a little character that feels like you!</p>
+
+  <div class="chibi-style-select">
+    <button type="button" class="chibi-style active" data-style="soft">
+      🎀 Soft Chibi
+    </button>
+    <button type="button" class="chibi-style" data-style="pixel">
+      🧸 Pixel Chibi
+    </button>
+  </div>
+
+  <div class="chibi-editor-grid">
+
+    <div class="chibi-stage">
+      <div class="chibi-stage-title">LIVE PREVIEW ♡</div>
+      <div id="chibiPreview"></div>
+      <p class="subtitle">Your character updates as you customize!</p>
+    </div>
+
+    <div class="chibi-controls">
+      <h3>Customize your character</h3>
+
+      <div id="chibiCategories" class="chibi-categories">
+        <button type="button" data-category="skin">Skin</button>
+        <button type="button" data-category="hair">Hair</button>
+        <button type="button" data-category="top">Tops</button>
+        <button type="button" data-category="bottom">Bottoms</button>
+        <button type="button" data-category="shoes">Shoes</button>
+        <button type="button" data-category="accessory">Accessories</button>
+        <button type="button" data-category="background">Backgrounds</button>
+      </div>
+
+      <div id="chibiOptions" class="chibi-options"></div>
+
+      <div class="chibi-color-section">
+        <label for="chibiHairColor">Hair color</label>
+        <input type="color" id="chibiHairColor" value="#76534e">
+
+        <label for="chibiOutfitColor">Outfit color</label>
+        <input type="color" id="chibiOutfitColor" value="#b9cbed">
+      </div>
+
+      <button type="button" class="secondary full" id="chibiRandomize">
+        🎲 Randomize outfit
+      </button>
+      <button type="button" class="primary full" id="chibiSave">
+        ♡ Save my chibi
+      </button>
+
+      <p id="chibiStatus" class="status"></p>
+    </div>
+  </div>
+</div>
+<!-- ===== END CHIBI STUDIO ===== -->
+
     <div class="glass">
       <h3 class="section-title">Stickers 🎀</h3>
       <p class="subtitle">Tap a sticker to add it, then drag it anywhere on the board.</p>
@@ -680,6 +922,567 @@ const PLACEHOLDER_AVATAR = "https://placehold.co/125x125?text=%E2%99%A1";
    GENERAL HELPERS
 ================================== */
 function byId(id) { return document.getElementById(id); }
+  
+/* =========================================
+   UNKNOWN CHIBI CHARACTER ENGINE ♡
+========================================= */
+
+const chibiDefaults = {
+  style: "soft",
+  skin: "#f5d5c5",
+  hair: "long",
+  top: "sweater",
+  bottom: "skirt",
+  shoes: "maryjane",
+  accessory: "bow",
+  background: "#fff1f6",
+  hairColor: "#76534e",
+  outfitColor: "#b9cbed"
+};
+
+let chibiState = {...chibiDefaults};
+let chibiCategory = "hair";
+
+const CHIBI_CHOICES = {
+  skin: [
+    ["Porcelain","#fce8dc"],
+    ["Fair","#f5d5c5"],
+    ["Peach","#eab99d"],
+    ["Warm beige","#d69c78"],
+    ["Honey","#b97952"],
+    ["Caramel","#925c40"],
+    ["Deep brown","#603b32"],
+    ["Rich brown","#422a27"]
+  ],
+  hair: [
+    ["Long hair","long"],
+    ["Short bob","short"],
+    ["Ponytail","ponytail"],
+    ["Twin tails","twintails"],
+    ["Wavy hair","wavy"]
+  ],
+  top: [
+    ["Cozy sweater","sweater"],
+    ["Cardigan","cardigan"],
+    ["Hoodie","hoodie"],
+    ["Sailor top","sailor"],
+    ["Cute dress","dress"]
+  ],
+  bottom: [
+    ["Pleated skirt","skirt"],
+    ["Wide pants","pants"],
+    ["Shorts","shorts"],
+    ["Overall","overall"]
+  ],
+  shoes: [
+    ["Mary Janes","maryjane"],
+    ["Sneakers","sneakers"],
+    ["Boots","boots"],
+    ["Slippers","slippers"]
+  ],
+  accessory: [
+    ["No accessory","none"],
+    ["Pink bow","bow"],
+    ["Flower clip","flower"],
+    ["Glasses","glasses"],
+    ["Bunny plushie","plush"],
+    ["Heart bag","bag"]
+  ],
+  background: [
+    ["Strawberry milk","#fff0f5"],
+    ["Blueberry milk","#eaf2ff"],
+    ["Vanilla cream","#fff5d9"],
+    ["Lavender dream","#f0e9ff"],
+    ["Mint candy","#e8f7ee"],
+    ["Chocolate","#ead7cb"]
+  ]
+};
+
+function normalizeChibi(data) {
+  const d = data && typeof data === "object" ? data : {};
+  const valid = {...chibiDefaults};
+
+  for (const key of Object.keys(valid)) {
+    if (typeof d[key] === "string") valid[key] = d[key];
+  }
+
+  if (!["soft","pixel"].includes(valid.style)) valid.style = "soft";
+
+  const allowed = {};
+  Object.entries(CHIBI_CHOICES).forEach(([key,items]) => {
+    allowed[key] = items.map(x => x[1]);
+  });
+
+  for (const key of Object.keys(allowed)) {
+    if (!allowed[key].includes(valid[key])) valid[key] = chibiDefaults[key];
+  }
+
+  ["hairColor","outfitColor"].forEach(key => {
+    if (!/^#[0-9a-f]{6}$/i.test(valid[key])) {
+      valid[key] = chibiDefaults[key];
+    }
+  });
+
+  return valid;
+}
+
+function renderChibiControls() {
+  const options = byId("chibiOptions");
+  if (!options) return;
+
+  options.replaceChildren();
+
+  CHIBI_CHOICES[chibiCategory].forEach(([label,value]) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "chibi-option";
+    button.textContent = label;
+    button.classList.toggle(
+      "selected",
+      chibiState[chibiCategory] === value
+    );
+
+    button.addEventListener("click", () => {
+      chibiState[chibiCategory] = value;
+      renderChibiControls();
+      renderChibiPreview();
+    });
+
+    options.appendChild(button);
+  });
+
+  document.querySelectorAll("#chibiCategories button")
+    .forEach(button => {
+      button.classList.toggle(
+        "active",
+        button.dataset.category === chibiCategory
+      );
+    });
+}
+
+function renderChibiPreview() {
+  const stage = byId("chibiPreview");
+  if (!stage) return;
+
+  stage.style.backgroundColor = chibiState.background;
+  stage.innerHTML = renderChibiSVG(chibiState);
+}
+
+function renderChibiSVG(c) {
+  const outline = c.style === "pixel" ? "#211d20" : "#765b55";
+  const stroke = c.style === "pixel" ? 0 : 5;
+  const crisp = c.style === "pixel" ? "crispEdges" : "geometricPrecision";
+
+  const hair = c.hairColor;
+  const outfit = c.outfitColor;
+  const skin = c.skin;
+
+  let hairBack = `
+    <path d="M91 143 Q76 36 160 32 Q252 26 241 143
+    L238 250 Q227 286 204 277 L201 167
+    Q154 188 111 163 L112 265 Q79 277 77 225Z"
+    fill="${hair}"/>`;
+
+  if (c.hair === "short") {
+    hairBack = `
+      <path d="M83 150 Q70 39 160 32 Q251 32 244 151
+      L229 239 Q215 257 203 222 L110 224
+      Q91 252 78 226Z" fill="${hair}"/>`;
+  }
+
+  if (c.hair === "ponytail") {
+    hairBack += `<path d="M220 105 Q285 100 273 159
+      Q264 185 235 171Z" fill="${hair}"/>`;
+  }
+
+  if (c.hair === "twintails") {
+    hairBack += `
+      <path d="M90 115 Q35 100 55 184 Q68 213 98 174Z" fill="${hair}"/>
+      <path d="M226 115 Q280 100 260 184 Q247 213 218 174Z" fill="${hair}"/>`;
+  }
+
+  const bottom = {
+    skirt: `<path d="M111 307 L209 307 L231 407 L88 407Z" fill="${outfit}"/>`,
+    pants: `<path d="M111 307 L209 307 L210 420 L164 420 L158 350 L150 420 L105 420Z" fill="${outfit}"/>`,
+    shorts: `<path d="M111 307 L209 307 L219 372 L163 372 L157 350 L151 372 L96 372Z" fill="${outfit}"/>`,
+    overall: `<path d="M111 307 L209 307 L214 420 L164 420 L158 350 L150 420 L105 420Z" fill="${outfit}"/>`
+  }[c.bottom];
+
+  let top = `
+    <path d="M112 226 Q87 229 88 269 L103 328
+    Q160 347 217 328 L232 269 Q228 232 207 226
+    L190 214 L130 214Z" fill="${outfit}"/>`;
+
+  if (c.top === "cardigan") {
+    top += `<path d="M160 220 L160 331" stroke="#fff5f0" stroke-width="5"/>`;
+  }
+
+  if (c.top === "hoodie") {
+    top += `<path d="M126 220 Q160 190 194 220
+      L186 247 L134 247Z" fill="${outfit}" stroke="${outline}" stroke-width="3"/>`;
+  }
+
+  if (c.top === "sailor") {
+    top += `<path d="M130 215 L160 250 L190 215"
+      fill="#fff8f7" stroke="${outline}" stroke-width="3"/>`;
+  }
+
+  if (c.top === "dress") {
+    top = `<path d="M112 224 Q160 197 208 224
+      L239 402 L81 402Z" fill="${outfit}"/>`;
+  }
+
+  const hairFront = `
+    <path d="M89 145 Q95 46 160 43 Q233 39 233 139
+    Q202 119 176 105 Q150 139 108 145Z"
+    fill="${hair}"/>
+    <path d="M110 126 Q105 168 117 196"
+    fill="none" stroke="${outline}" stroke-width="5"
+    stroke-linecap="round"/>`;
+
+  let accessory = "";
+
+  if (c.accessory === "bow") {
+    accessory = `<path d="M198 74 Q167 47 173 87
+      Q181 104 199 91 Q219 107 227 84
+      Q226 54 198 74Z" fill="#f5b9d3"
+      stroke="${outline}" stroke-width="3"/>`;
+  }
+
+  if (c.accessory === "flower") {
+    accessory = `<g fill="#f7c5d8" stroke="${outline}" stroke-width="2">
+      <circle cx="100" cy="111" r="10"/>
+      <circle cx="113" cy="100" r="10"/>
+      <circle cx="125" cy="112" r="10"/>
+      <circle cx="113" cy="124" r="10"/>
+      <circle cx="113" cy="112" r="5" fill="#f5d88d"/>
+    </g>`;
+  }
+
+  if (c.accessory === "glasses") {
+    accessory = `<g fill="none" stroke="#765b55" stroke-width="4">
+      <rect x="106" y="146" width="39" height="29" rx="7"/>
+      <rect x="174" y="146" width="39" height="29" rx="7"/>
+      <path d="M145 158 L174 158"/>
+    </g>`;
+  }
+
+  if (c.accessory === "plush") {
+    accessory = `<g stroke="${outline}" stroke-width="3">
+      <circle cx="219" cy="302" r="24" fill="#fff7f4"/>
+      <ellipse cx="207" cy="275" rx="8" ry="17" fill="#fff7f4"/>
+      <ellipse cx="230" cy="275" rx="8" ry="17" fill="#fff7f4"/>
+      <circle cx="211" cy="300" r="2" fill="#765b55"/>
+      <circle cx="226" cy="300" r="2" fill="#765b55"/>
+      <path d="M214 308 Q219 313 224 308" fill="none"/>
+    </g>`;
+  }
+
+  if (c.accessory === "bag") {
+    accessory = `<g stroke="${outline}" stroke-width="3">
+      <path d="M213 260 Q245 259 245 281 L245 325 L206 325 L206 281Z"
+      fill="#f4bfd9"/>
+      <path d="M213 279 Q225 253 239 279" fill="none"/>
+      <path d="M220 292 L231 303 L220 314 L209 303Z"
+      fill="#fff3f8"/>
+    </g>`;
+  }
+
+  const soft = `
+    <g stroke="${outline}" stroke-width="${stroke}"
+       stroke-linecap="round" stroke-linejoin="round">
+      ${hairBack}
+
+      <path d="M137 397 L135 446 L113 446
+      L108 423 L113 397Z" fill="${skin}"/>
+      <path d="M179 397 L184 446 L206 446
+      L207 423 L201 397Z" fill="${skin}"/>
+
+      <path d="M106 438 Q130 431 145 444
+      L143 458 L101 458 Q90 450 106 438Z"
+      fill="#a27e70"/>
+      <path d="M176 444 Q192 430 213 440
+      Q227 453 211 459 L177 459Z"
+      fill="#a27e70"/>
+
+      ${bottom}
+      ${top}
+
+      <path d="M112 236 Q84 255 100 289"
+      fill="none" stroke="${skin}" stroke-width="17"/>
+      <path d="M207 236 Q236 256 219 287"
+      fill="none" stroke="${skin}" stroke-width="17"/>
+
+      <path d="M101 100 Q93 61 128 48
+      Q186 25 219 75 Q237 116 220 175
+      Q213 213 190 222 L126 220
+      Q91 203 91 150Z"
+      fill="${skin}"/>
+
+      ${hairFront}
+
+      <ellipse cx="130" cy="158" rx="7" ry="13" fill="#423332"/>
+      <ellipse cx="190" cy="158" rx="7" ry="13" fill="#423332"/>
+      <ellipse cx="116" cy="185" rx="10" ry="5" fill="#edaaa9" opacity=".55" stroke="none"/>
+      <ellipse cx="203" cy="185" rx="10" ry="5" fill="#edaaa9" opacity=".55" stroke="none"/>
+      <path d="M154 190 Q160 196 166 190" fill="none" stroke="#a36f69" stroke-width="2"/>
+
+      ${accessory}
+    </g>
+  `;
+
+  const pixel = `
+    <g shape-rendering="crispEdges">
+      <rect x="91" y="65" width="140" height="120" fill="${hair}"/>
+      <rect x="77" y="100" width="28" height="100" fill="${hair}"/>
+      <rect x="215" y="100" width="27" height="100" fill="${hair}"/>
+      <rect x="111" y="130" width="100" height="100" fill="${skin}"/>
+      <rect x="132" y="395" width="28" height="53" fill="${skin}"/>
+      <rect x="178" y="395" width="28" height="53" fill="${skin}"/>
+      <rect x="104" y="440" width="48" height="22" fill="#8a7068"/>
+      <rect x="176" y="440" width="48" height="22" fill="#8a7068"/>
+      <rect x="106" y="310" width="108" height="100" fill="${outfit}"/>
+      <rect x="95" y="250" width="130" height="65" fill="${outfit}"/>
+      <rect x="120" y="145" width="15" height="20" fill="#29242a"/>
+      <rect x="184" y="145" width="15" height="20" fill="#29242a"/>
+      <rect x="108" y="180" width="18" height="9" fill="#eaa8ad"/>
+      <rect x="195" y="180" width="18" height="9" fill="#eaa8ad"/>
+      <rect x="90" y="95" width="35" height="35" fill="${hair}"/>
+      <rect x="115" y="75" width="100" height="35" fill="${hair}"/>
+      <rect x="155" y="100" width="35" height="25" fill="${hair}"/>
+      ${c.accessory === "bow" ? `<rect x="198" y="76" width="30" height="20" fill="#f3aeca"/><rect x="210" y="70" width="12" height="32" fill="#f3aeca"/>` : ""}
+      ${c.accessory === "glasses" ? `<rect x="109" y="140" width="38" height="7" fill="#72554f"/><rect x="174" y="140" width="38" height="7" fill="#72554f"/>` : ""}
+    </g>
+  `;
+
+  return `
+    <svg xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 320 480"
+      role="img"
+      aria-label="${c.style === "soft" ? "Soft chibi" : "Pixel chibi"} avatar"
+      style="shape-rendering:${crisp}">
+      ${c.style === "soft" ? soft : pixel}
+    </svg>
+  `;
+}
+
+/* STYLE BUTTONS */
+
+document.querySelectorAll(".chibi-style").forEach(button => {
+  button.addEventListener("click", () => {
+    chibiState.style = button.dataset.style;
+
+    document.querySelectorAll(".chibi-style")
+      .forEach(b => b.classList.toggle("active", b === button));
+
+    renderChibiPreview();
+  });
+});
+
+/* CATEGORY BUTTONS */
+
+document.querySelectorAll("#chibiCategories button")
+  .forEach(button => {
+    button.addEventListener("click", () => {
+      chibiCategory = button.dataset.category;
+      renderChibiControls();
+    });
+  });
+
+/* COLORS */
+
+byId("chibiHairColor").addEventListener("input", event => {
+  chibiState.hairColor = event.target.value;
+  renderChibiPreview();
+});
+
+byId("chibiOutfitColor").addEventListener("input", event => {
+  chibiState.outfitColor = event.target.value;
+  renderChibiPreview();
+});
+
+/* RANDOM OUTFIT */
+
+byId("chibiRandomize").addEventListener("click", () => {
+  ["hair","top","bottom","shoes","accessory"].forEach(key => {
+    const choices = CHIBI_CHOICES[key];
+    chibiState[key] = choices[
+      Math.floor(Math.random() * choices.length)
+    ][1];
+  });
+
+  renderChibiControls();
+  renderChibiPreview();
+});
+
+/* LOAD SAVED CHARACTER */
+
+function loadChibiStudio(profile) {
+  chibiState = normalizeChibi(profile?.chibi_data);
+
+  document.querySelectorAll(".chibi-style").forEach(button => {
+    button.classList.toggle(
+      "active",
+      button.dataset.style === chibiState.style
+    );
+  });
+
+  byId("chibiHairColor").value = chibiState.hairColor;
+  byId("chibiOutfitColor").value = chibiState.outfitColor;
+
+  renderChibiControls();
+  renderChibiPreview();
+}
+
+/* INITIAL CHARACTER */
+
+loadChibiStudio(null);
+
+/* SAVE BUTTON USES YOUR EXISTING PROFILE SAVE */
+
+byId("chibiSave").addEventListener("click", () => {
+  if (!currentProfile) {
+    showMessage("chibiStatus","Please log in first.",true);
+    return;
+  }
+
+  showMessage("chibiStatus","Saving your character...");
+
+  // The existing Save Profile handler saves chibi_data too.
+  byId("saveProfileButton").click();
+});
+
+/* =========================================
+   UNKNOWN GLOBAL WALKING CHARACTER ♡
+========================================= */
+
+const unknownWalker = document.createElement("div");
+unknownWalker.id = "unknownWalkingChibi";
+
+const unknownWalkerImg = document.createElement("img");
+unknownWalkerImg.alt = "Walking UNKNOWN chibi";
+unknownWalkerImg.draggable = false;
+
+unknownWalker.appendChild(unknownWalkerImg);
+document.body.appendChild(unknownWalker);
+
+let walkerX = 10;
+let walkerDirection = 1;
+let walkerSpeed = 43;
+let walkerDragging = false;
+let walkerDragOffset = 0;
+let walkerLastFrame = 0;
+
+function updateUnknownWalker(profile) {
+  if (!profile || !profile.chibi_data) {
+    unknownWalker.style.display = "none";
+    unknownWalkerImg.removeAttribute("src");
+    return;
+  }
+
+  const character = normalizeChibi(profile.chibi_data);
+  const svg = renderChibiSVG(character);
+
+  unknownWalkerImg.src =
+    "data:image/svg+xml;charset=utf-8," +
+    encodeURIComponent(svg);
+
+  unknownWalker.style.display = "block";
+
+  walkerX = Math.min(
+    walkerX,
+    Math.max(0, window.innerWidth - unknownWalker.offsetWidth)
+  );
+
+  unknownWalker.style.left = walkerX + "px";
+}
+
+function animateUnknownWalker(time) {
+  requestAnimationFrame(animateUnknownWalker);
+
+  if (!walkerLastFrame) walkerLastFrame = time;
+
+  const delta = Math.min(
+    (time - walkerLastFrame) / 1000,
+    0.05
+  );
+
+  walkerLastFrame = time;
+
+  if (
+    walkerDragging ||
+    unknownWalker.style.display === "none"
+  ) return;
+
+  const maxX = Math.max(
+    0,
+    window.innerWidth - unknownWalker.offsetWidth
+  );
+
+  walkerX += walkerDirection * walkerSpeed * delta;
+
+  if (walkerX >= maxX) {
+    walkerX = maxX;
+    walkerDirection = -1;
+  }
+
+  if (walkerX <= 0) {
+    walkerX = 0;
+    walkerDirection = 1;
+  }
+
+  unknownWalker.style.left = walkerX + "px";
+  unknownWalker.style.transform =
+    walkerDirection < 0 ? "scaleX(-1)" : "scaleX(1)";
+}
+
+/* DRAG WITH TOUCH OR MOUSE */
+
+unknownWalkerImg.addEventListener("pointerdown", event => {
+  walkerDragging = true;
+  walkerDragOffset = event.clientX - walkerX;
+
+  unknownWalkerImg.setPointerCapture(event.pointerId);
+});
+
+unknownWalkerImg.addEventListener("pointermove", event => {
+  if (!walkerDragging) return;
+
+  const oldX = walkerX;
+
+  walkerX = Math.max(
+    0,
+    Math.min(
+      window.innerWidth - unknownWalker.offsetWidth,
+      event.clientX - walkerDragOffset
+    )
+  );
+
+  if (walkerX !== oldX) {
+    walkerDirection = walkerX > oldX ? 1 : -1;
+  }
+
+  unknownWalker.style.left = walkerX + "px";
+});
+
+function stopWalkerDrag() {
+  walkerDragging = false;
+}
+
+unknownWalkerImg.addEventListener("pointerup", stopWalkerDrag);
+unknownWalkerImg.addEventListener("pointercancel", stopWalkerDrag);
+
+window.addEventListener("resize", () => {
+  walkerX = Math.min(
+    walkerX,
+    Math.max(0, window.innerWidth - unknownWalker.offsetWidth)
+  );
+
+  unknownWalker.style.left = walkerX + "px";
+});
+
+requestAnimationFrame(animateUnknownWalker);
+
 
 function showMessage(id, message, error = false) {
   const element = byId(id);
@@ -1123,6 +1926,7 @@ async function ensureProfile(user) {
 }
 
 function fillEditForm(profile) {
+  byId("profileBio").textContent = profile.bio || "";
   byId("profileName").textContent = profile.display_name || profile.username || "UNKNOWN MEMBER";
   byId("previewName").textContent = profile.display_name || profile.username || "YOUR PROFILE";
   byId("profileBio").textContent = profile.bio || "";
@@ -1179,12 +1983,14 @@ byId("saveProfileButton").addEventListener("click", async () => {
     }
 
     const avatarFile = byId("avatarUpload").files[0];
-    const bannerFile = byId("bannerUpload").files[0];
-    const backgroundFile = byId("backgroundUpload").files[0];
+const chibiFile = byId("chibiUpload").files[0];
+const bannerFile = byId("bannerUpload").files[0];
+const backgroundFile = byId("backgroundUpload").files[0];
 
     let avatarUrl = currentProfile?.avatar_url || null;
-    let bannerUrl = currentProfile?.banner_url || null;
-    let backgroundUrl = currentProfile?.background_image_url || null;
+let chibiUrl = currentProfile?.chibi_avatar_url || null;
+let bannerUrl = currentProfile?.banner_url || null;
+let backgroundUrl = currentProfile?.background_image_url || null;
 
     if (avatarFile) avatarUrl = await uploadImage(avatarFile, user.id, "avatar");
     if (bannerFile) bannerUrl = await uploadImage(bannerFile, user.id, "banner");
@@ -1208,6 +2014,7 @@ byId("saveProfileButton").addEventListener("click", async () => {
       interests: byId("editInterests").value.trim(),
       favorites: byId("editFavorites").value.trim(),
       avatar_url: avatarUrl,
+      chibi_data: chibiState,
       stickers: JSON.stringify(stickerList),
       collage: JSON.stringify(collageUrls),
       cursor_style: byId("cursorChoice").value,
