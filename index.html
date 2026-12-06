@@ -1083,8 +1083,8 @@ byId("collageUpload").addEventListener("change", event => {
       return;
     }
 
-    if (collageUrls.length + newCollageFiles.length >= 6) {
-      showMessage("profileMessage", "Your collage can have up to 6 photos.", true);
+    if (collageUrls.length + newCollageFiles.length >= 8) {
+      showMessage("profileMessage", "Your collage can have up to 8 photos.", true);
       return;
     }
 
@@ -3147,6 +3147,10 @@ try {
 }
   /* ===== ADD-ON: sticker packs by aesthetic ===== */
 try {
+  
+    if (window.__stickerPacksLoaded) throw new Error("sticker packs already loaded");
+  window.__stickerPacksLoaded = true;
+    throw new Error("old sticker pack disabled");
   const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
   const face = y => `<circle cx="38" cy="${y}" r="3.6" fill="#4a3b4f"/><circle cx="62" cy="${y}" r="3.6" fill="#4a3b4f"/><path d="M44 ${y + 8} Q50 ${y + 14} 56 ${y + 8}" stroke="#4a3b4f" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="29" cy="${y + 7}" rx="5" ry="3" fill="#ff9fb8" opacity=".7"/><ellipse cx="71" cy="${y + 7}" rx="5" ry="3" fill="#ff9fb8" opacity=".7"/>`;
