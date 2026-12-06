@@ -7122,6 +7122,364 @@ try {
 } catch (err) {
   console.error("Cute music v4 failed:", err);
 }
+  // ===== PROFILE MUSIC v5: mini player in the bio =====
+try {
+  const css = document.createElement("style");
+  css.textContent = `
+#cuteMusic, #profileMusicBox { display: none !important; }
+#miniMusic { display: none; width: min(100%, 330px); margin: 12px 0; padding: 10px 14px 8px; box-sizing: border-box; border: 1.5px dashed var(--accent, #bfc7e8); border-radius: 18px; background: var(--card, rgba(255,255,255,.9)); color: var(--ptext, #34445D); text-align: left; }
+.layout-room #miniMusic { margin-left: auto; margin-right: auto; }
+#miniMusic button { font: inherit; color: inherit; cursor: pointer; }
+#miniMusic .mm-row { display: flex; align-items: center; gap: 10px; }
+#miniMusic .mm-play { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; padding: 0; background: var(--accent, #bfc7e8); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+#miniMusic .mm-play svg { width: 16px; height: 16px; display: block; }
+#miniMusic .mm-main { flex: 1; min-width: 0; }
+#miniMusic .mm-title { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#miniMusic .mm-bar { position: relative; height: 5px; border-radius: 99px; background: rgba(0,0,0,.12); margin: 9px 6px 0 0; cursor: pointer; touch-action: none; }
+#miniMusic .mm-bar::before { content: ""; position: absolute; inset: -10px 0; }
+#miniMusic .mm-fill { height: 100%; width: 0; border-radius: 99px; background: var(--ptext, #34445D); opacity: .5; }
+#miniMusic .mm-thumb { position: absolute; top: 50%; left: 0; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--ptext, #34445D); border: 2px solid #fff; box-sizing: border-box; pointer-events: none; }
+#miniMusic .mm-times { display: flex; justify-content: space-between; font-size: 10px; opacity: .65; margin-top: 6px; font-variant-numeric: tabular-nums; }
+#miniMusic .mm-lyrics { margin-top: 8px; text-align: center; font-family: "Sacramento", cursive; min-height: 44px; }
+#miniMusic .mm-now { font-size: 23px; line-height: 1.1; animation: mmPop .35s ease; }
+#miniMusic .mm-next { font-size: 15px; opacity: .4; margin-top: 1px; }
+@keyframes mmPop { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+#miniMusic .mm-own { margin-top: 4px; text-align: right; font-size: 10px; opacity: .55; }
+#miniMusic .mm-own button { background: none; border: 0; padding: 0 3px; font-size: 10px; text-decoration: underline dotted; }
+#miniMusic .mm-add { background: none; border: 0; padding: 4px 2px; font-size: 12px; }
+#miniMusic .mm-embed iframe { width: 100%; border: 0; border-radius: 14px; }
+#miniMusic .mm-embed.tuck { position: absolute; left: -9999px; top: 0; width: 320px; height: 80px; overflow: hidden; }
+#miniMusic .mm-embed:not(.tuck) { margin-top: 8px; }
+`;
+  document.head.appendChild(css);
+
+  const card = document.createElement("div");
+  card.id = "miniMusic";
+
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+  const textBtn = (label, fn) => {
+    const b = mk("button", "", label);
+    b.type = "button";
+    b.addEventListener("click", fn);
+    return b;
+  };
+  const fmt = s => {
+    s = Math.max(0, Math.floor(s || 0));
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  };
+  const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+  const ICON_PAUSE = '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg>';
+
+  let audio = null, ctrl = null, player = null, ticker = null;
+  let lines = null, lastIdx = -2, lastQuery = "", lastPlaying = null;
+  let token = 0, busy = false, cur = { key: null };
+  let ui = {};
+
+  /* ---------- lyrics (lrclib.net) ---------- */
+  const parseLrc = txt => {
+    const out = [];
+    String(txt || "").split("\n").forEach(l => {
+      const m = l.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/);
+      if (m) out.push({ t: (+m[1]) * 60 + parseFloat(m[2]), s: m[3].trim() });
+    });
+    return out;
+  };
+  const clean = q => String(q || "").replace(/\.[a-z0-9]{2,4}$/i, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
+
+  async function lookup(queries) {
+    let plain = null;
+    const tried = new Set();
+    for (const raw of queries) {
+      for (const q of [clean(raw), clean(String(raw).replace(/\(.*?\)|\[.*?\]/g, ""))]) {
+        if (!q || tried.has(q)) continue;
+        tried.add(q);
+        const r = await fetch("https://lrclib.net/api/search?q=" + encodeURIComponent(q));
+        if (!r.ok) continue;
+        const list = await r.json();
+        const synced = list.find(x => x.syncedLyrics && parseLrc(x.syncedLyrics).length);
+        if (synced) return parseLrc(synced.syncedLyrics);
+        if (!plain) plain = list.find(x => x.plainLyrics && x.duration);
+      }
+    }
+    if (plain) {
+      const rows = plain.plainLyrics.split("\n").map(s => s.trim()).filter(Boolean);
+      if (rows.length) {
+        const step = plain.duration / rows.length;
+        return rows.map((s, i) => ({ t: i * step, s }));
+      }
+    }
+    return null;
+  }
+
+  async function runLyrics(queries, my) {
+    let res = null;
+    try { res = await lookup(queries); } catch (_) { res = null; }
+    if (my !== token) return;
+    lines = res;
+    lastIdx = -2;
+    if (ui.prevNow) {
+      ui.now.textContent = res ? "♡" : "♡";
+      ui.next.textContent = "";
+    }
+  }
+
+  function showLyrics(pos) {
+    if (!lines || !ui.now) return;
+    let i = -1;
+    for (let k = 0; k < lines.length; k++) { if (lines[k].t <= pos) i = k; else break; }
+    if (i === lastIdx) return;
+    lastIdx = i;
+    ui.now.textContent = i < 0 ? "♪" : (lines[i].s || "♪");
+    ui.next.textContent = lines[i + 1] ? lines[i + 1].s : "";
+    ui.now.style.animation = "none";
+    void ui.now.offsetWidth;
+    ui.now.style.animation = "";
+  }
+
+  /* ---------- spotify controller ---------- */
+  let spApi = null;
+  const spotifyApi = () => spApi || (spApi = new Promise(res => {
+    if (window.__spIFrame) return res(window.__spIFrame);
+    const prev = window.onSpotifyIframeApiReady;
+    window.onSpotifyIframeApiReady = api => {
+      window.__spIFrame = api;
+      if (typeof prev === "function") { try { prev(api); } catch (_) {} }
+      res(api);
+    };
+    if (!document.querySelector('script[src*="embed/iframe-api"]')) {
+      const s = document.createElement("script");
+      s.src = "https://open.spotify.com/embed/iframe-api/v1";
+      s.async = true;
+      document.body.appendChild(s);
+    }
+  }));
+
+  function plainEmbed(url) {
+    let u; try { u = new URL(url); } catch (_) { return null; }
+    const host = u.hostname.replace(/^(www|m)\./, "");
+    const parts = u.pathname.split("/").filter(Boolean);
+    if (host === "open.spotify.com" && parts.length >= 2) return { src: "https://open.spotify.com/embed/" + parts[0] + "/" + parts[1], h: 152 };
+    if (host === "soundcloud.com") return { src: "https://w.soundcloud.com/player/?url=" + encodeURIComponent(url) + "&visual=false&show_comments=false", h: 120 };
+    if (host === "youtube.com" && u.searchParams.get("v")) return { src: "https://www.youtube.com/embed/" + u.searchParams.get("v") + "?playsinline=1", h: 150 };
+    return null;
+  }
+
+  function teardown() {
+    token++;
+    clearInterval(ticker); ticker = null;
+    if (audio) { audio.pause(); audio = null; }
+    if (ctrl) { try { ctrl.destroy(); } catch (_) {} ctrl = null; }
+    player = null; lines = null; lastIdx = -2; lastPlaying = null; ui = {};
+    card.replaceChildren();
+  }
+
+  const oldBtn = t => document.querySelector('#profileMusicBox button[title="' + t + '"]');
+
+  function frame() {
+    if (!player || !ui.play) return;
+    const s = player.state();
+    if (s.playing !== lastPlaying) {
+      lastPlaying = s.playing;
+      ui.play.innerHTML = s.playing ? ICON_PAUSE : ICON_PLAY;
+    }
+    const pct = s.dur ? Math.min(100, (s.pos / s.dur) * 100) : 0;
+    ui.fill.style.width = pct + "%";
+    ui.thumb.style.left = pct + "%";
+    ui.cur.textContent = fmt(s.pos);
+    ui.tot.textContent = s.dur ? fmt(s.dur) : "-:--";
+    if (s.playing || s.pos > 0) showLyrics(s.pos);
+  }
+
+  function build(url, title, mine) {
+    teardown();
+    const my = token;
+    if (!url && !mine) { card.style.display = "none"; return; }
+    card.style.display = "block";
+
+    if (!url) {
+      const add = textBtn("♪ add profile music", () => { const b = oldBtn("Add music"); if (b) b.click(); });
+      add.className = "mm-add";
+      card.appendChild(add);
+      return;
+    }
+
+    const sp = url.match(/^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{10,32})/);
+    const isFile = url.indexOf("/profile-music/") > -1;
+
+    /* other links: plain small player */
+    if (!sp && !isFile) {
+      const pe = plainEmbed(url);
+      if (pe) {
+        const box = mk("div", "mm-embed");
+        const f = document.createElement("iframe");
+        f.src = pe.src; f.height = pe.h;
+        f.setAttribute("allow", "autoplay; encrypted-media; fullscreen");
+        f.setAttribute("loading", "lazy");
+        box.appendChild(f);
+        card.appendChild(box);
+      }
+      if (mine) addOwnerLinks(false);
+      return;
+    }
+
+    const row = mk("div", "mm-row");
+    ui.play = mk("button", "mm-play");
+    ui.play.type = "button";
+    ui.play.innerHTML = ICON_PLAY;
+    ui.play.setAttribute("aria-label", "Play / pause");
+    ui.play.addEventListener("click", () => { if (player) player.toggle(); });
+
+    const main = mk("div", "mm-main");
+    main.appendChild(mk("div", "mm-title", title || "Profile song"));
+    const bar = mk("div", "mm-bar");
+    ui.fill = mk("div", "mm-fill");
+    ui.thumb = mk("div", "mm-thumb");
+    bar.append(ui.fill, ui.thumb);
+    const times = mk("div", "mm-times");
+    ui.cur = mk("span", "", "0:00");
+    ui.tot = mk("span", "", "-:--");
+    times.append(ui.cur, ui.tot);
+    main.append(bar, times);
+    row.append(ui.play, main);
+    card.appendChild(row);
+
+    let dragging = false;
+    const seekTo = e => {
+      if (!player) return;
+      const s = player.state();
+      if (!s.dur) return;
+      const r = bar.getBoundingClientRect();
+      player.seek(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * s.dur);
+      lastIdx = -2;
+    };
+    bar.addEventListener("pointerdown", e => { dragging = true; bar.setPointerCapture(e.pointerId); seekTo(e); });
+    bar.addEventListener("pointermove", e => { if (dragging) seekTo(e); });
+    bar.addEventListener("pointerup", () => { dragging = false; });
+    bar.addEventListener("pointercancel", () => { dragging = false; });
+
+    const lyr = mk("div", "mm-lyrics");
+    ui.now = mk("div", "mm-now", "♡");
+    ui.next = mk("div", "mm-next");
+    ui.prevNow = true;
+    lyr.append(ui.now, ui.next);
+    card.appendChild(lyr);
+
+    function addOwnerLinks() {
+      const own = mk("div", "mm-own");
+      own.append(
+        textBtn("change", () => { const b = oldBtn("Change song"); if (b) b.click(); }),
+        document.createTextNode("·"),
+        textBtn("fix lyrics", () => {
+          const q = prompt("Type the song name + artist (example: Count a Hunnit Montana 700):", lastQuery || title || "");
+          if (q && q.trim()) { lastQuery = q.trim(); runLyrics([lastQuery], token); }
+        }),
+        document.createTextNode("·"),
+        textBtn("remove", () => { const b = oldBtn("Remove song"); if (b) b.click(); })
+      );
+      card.appendChild(own);
+    }
+    if (mine) addOwnerLinks();
+
+    ticker = setInterval(frame, 250);
+
+    if (isFile) {
+      audio = new Audio(url);
+      audio.loop = true;
+      audio.preload = "metadata";
+      player = {
+        state: () => ({ pos: audio.currentTime || 0, dur: isFinite(audio.duration) ? audio.duration : 0, playing: !audio.paused }),
+        toggle: () => { if (audio.paused) audio.play().catch(() => {}); else audio.pause(); },
+        seek: s => { audio.currentTime = s; }
+      };
+      lastQuery = title || "";
+      runLyrics([lastQuery], my);
+      return;
+    }
+
+    /* spotify track (Spotify's own player stays hidden unless needed) */
+    ui.embed = mk("div", "mm-embed tuck");
+    card.appendChild(ui.embed);
+
+    const sync = { pos: 0, dur: 0, playing: false, at: 0 };
+    player = {
+      state: () => {
+        let p = sync.pos;
+        if (sync.playing) p += (Date.now() - sync.at) / 1000;
+        if (sync.dur) p = Math.min(p, sync.dur);
+        return { pos: p, dur: sync.dur, playing: sync.playing };
+      },
+      toggle: () => {
+        if (!ctrl) return;
+        const was = sync.playing;
+        ctrl.togglePlay();
+        /* if the browser blocks it, show Spotify's own button so one tap on it starts the song */
+        if (!was) setTimeout(() => {
+          if (my === token && !sync.playing && ui.embed) ui.embed.classList.remove("tuck");
+        }, 1800);
+      },
+      seek: s => { if (ctrl) { ctrl.seek(s); sync.pos = s; sync.at = Date.now(); } }
+    };
+
+    fetch("https://open.spotify.com/oembed?url=" + encodeURIComponent(url))
+      .then(r => r.json()).catch(() => ({}))
+      .then(j => { lastQuery = (j && j.title) || title || ""; if (my === token) runLyrics([lastQuery], my); });
+
+    spotifyApi().then(api => {
+      if (my !== token) return;
+      const slot = mk("div");
+      ui.embed.appendChild(slot);
+      api.createController(slot, { uri: "spotify:track:" + sp[1], width: "100%", height: 80 }, c => {
+        if (my !== token) { try { c.destroy(); } catch (_) {} return; }
+        ctrl = c;
+        c.addListener("playback_update", ev => {
+          const d = ev && ev.data;
+          if (!d) return;
+          sync.pos = (d.position || 0) / 1000;
+          sync.dur = (d.duration || 0) / 1000;
+          sync.playing = !d.isPaused;
+          sync.at = Date.now();
+        });
+      });
+    });
+  }
+
+  /* ---------- placement (right under the bio) + refresh ---------- */
+  function place() {
+    const bio = byId("viewBio");
+    if (bio && bio.nextElementSibling !== card) bio.after(card);
+  }
+
+  async function tick() {
+    if (busy) return;
+    busy = true;
+    try {
+      const sec = byId("viewProfileSection");
+      if (!currentProfile || sec.classList.contains("hidden")) return;
+      place();
+      const id = viewingId || currentProfile.id;
+      const { data } = await db.from("profiles").select("music_url, music_title").eq("id", id).maybeSingle();
+      const url = (data && data.music_url) || "";
+      const title = (data && data.music_title) || "";
+      const mine = id === currentProfile.id;
+      const key = [id, url, title, mine].join("|");
+      if (key === cur.key) return;
+      cur.key = key;
+      build(url, title, mine);
+    } catch (e) {
+      console.warn("Mini music:", e);
+    } finally {
+      busy = false;
+    }
+  }
+  setInterval(tick, 2000);
+} catch (err) {
+  console.error("Mini music v5 failed:", err);
+}
 </script>
 </body>
 </html>
