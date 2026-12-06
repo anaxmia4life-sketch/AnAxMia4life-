@@ -7863,6 +7863,25 @@ try {
 } catch (err) {
   console.error("Fuller player add-on failed:", err);
 }
+  // ===== PROFILE MUSIC: slimmer box so it doesn't touch the photo =====
+try {
+  const slim = document.createElement("style");
+  slim.textContent = `
+#miniMusic { width: min(100%, 350px); max-width: 100%; padding: 14px 16px 10px; }
+#miniMusic .mm-row { gap: 12px; }
+#miniMusic .mm-cover { width: 84px; height: 84px; }
+#miniMusic .mm-play { width: 42px; height: 42px; }
+#miniMusic .mm-title { font-size: 14px; }
+#miniMusic .mm-now { font-size: 22px; }
+#miniMusic .mm-next { font-size: 15px; }
+@media (max-width: 480px) {
+  #miniMusic .mm-cover { width: 70px; height: 70px; }
+}
+`;
+  document.head.appendChild(slim);
+} catch (err) {
+  console.error("Slim player add-on failed:", err);
+}
 </script>
 </body>
 </html>
