@@ -4925,6 +4925,274 @@ try {
 } catch (err) {
   console.error("Profile drop-down add-on failed:", err);
 }
+  /* ===== ADD-ON: decorate the whole page with stickers ===== */
+try {
+  const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+  const vsec = byId("viewProfileSection");
+  const canvas = byId("stickerCanvas");
+  const viewBoard = byId("viewStickerBoard");
+  const oldCard = canvas.closest(".glass");
+
+  const css = document.createElement("style");
+  css.textContent = `
+#viewProfileSection { position: relative; }
+#viewStickersCard { display: none !important; }
+#viewStickerBoard, #stickerCanvas { position: absolute !important; inset: 0 !important; height: auto !important; margin: 0 !important; border: 0 !important; border-radius: 18px !important; background: none !important; z-index: 6; pointer-events: none; }
+#viewStickerBoard .sticker { pointer-events: none; }
+#viewProfileSection > #stickerCanvas { display: none; }
+#viewProfileSection.decorating > #stickerCanvas { display: block; }
+#viewProfileSection.decorating > #viewStickerBoard { display: none; }
+#stickerCanvas .sticker { pointer-events: auto; cursor: grab; touch-action: none; }
+#stickerCanvas .board-hint { display: none; }
+body.deco-on { padding-bottom: 46vh; }
+#decoBar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9600; background: #fff; color: #34445D; border-radius: 20px 20px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,.18); padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); max-height: 44vh; overflow-y: auto; }
+#decoBar .deco-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+#decoBar .deco-actions { display: flex; gap: 6px; }
+#decoBar .deco-actions button { margin: 0; }
+#decoBar .deco-tip { font-size: 13px; color: #8996AA; margin: 6px 0; }
+#decoBar.min #decoBody, #decoBar.min .deco-tip { display: none; }
+.deco-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.deco-row .small-btn { margin: 0; }
+`;
+  document.head.appendChild(css);
+
+  /* the pop-up tray */
+  const bar = document.createElement("div");
+  bar.id = "decoBar";
+  bar.className = "hidden";
+  bar.innerHTML = `
+    <div class="deco-head">
+      <b>🎀 Decorate your page</b>
+      <div class="deco-actions">
+        <button type="button" class="small-btn" id="decoMin">▾</button>
+        <button type="button" class="primary" id="decoSave">✓ Save &amp; finish</button>
+        <button type="button" class="small-btn" id="decoCancel">✕ Cancel</button>
+      </div>
+    </div>
+    <p class="deco-tip">Tap a sticker below to add it, then drag it anywhere on your page. Tap a sticker on the page to select it, then use Bigger / Tilt / Delete.</p>
+    <div id="decoBody"></div>
+    <p id="decoMsg" class="status"></p>`;
+  document.body.appendChild(bar);
+  const body = byId("decoBody");
+
+  /* move the sticker board onto the page, and the sticker tools into the tray */
+  vsec.appendChild(canvas);
+  vsec.appendChild(viewBoard);
+  [".sticker-tabs", ".sticker-pack", 'label[for="stickerPhoto"]', "#stickerPhoto",
+   ".sticker-tools", "#undoStickerButton", "#clearStickersButton"].forEach(sel => {
+    const el = document.querySelector(sel);
+    if (el) body.appendChild(el);
+  });
+  if (oldCard) oldCard.classList.add("hidden");
+
+  const redraw = () => renderStickerBoard(canvas, stickerList, true);
+  const msg = (t, err) => showMessage("decoMsg", t, !!err);
+
+  /* put a new sticker where you are looking, not somewhere far down the page */
+  function placeInView(item) {
+    const r = canvas.getBoundingClientRect();
+    if (!r.height) return;
+    const vy = Math.max(80, (window.innerHeight - bar.offsetHeight) / 2);
+    item.y = clamp(((vy - r.top) / r.height) * 100, 0, 92);
+    item.x = clamp(15 + Math.random() * 55, 0, 92);
+  }
+
+  let lenBefore = 0;
+  bar.addEventListener("click", () => { lenBefore = stickerList.length; }, true);
+  bar.addEventListener("click", e => {
+    if (stickerList.length > lenBefore && e.target.closest(".sticker-pack")) {
+      placeInView(stickerList[stickerList.length - 1]);
+      redraw();
+    }
+  });
+
+  /* extra buttons: add words/emoji, duplicate */
+  const row = document.createElement("div");
+  row.className = "deco-row";
+
+  const textBtn = document.createElement("button");
+  textBtn.type = "button";
+  textBtn.className = "small-btn";
+  textBtn.textContent = "🔤 Add emoji / words";
+  textBtn.addEventListener("click", () => {
+    if (stickerList.length >= 20) { msg("You can use up to 20 stickers.", true); return; }
+    const t = (prompt("Type an emoji or a short word (up to 8 characters):") || "").trim().slice(0, 8);
+    if (!t) return;
+    const item = { e: t, x: 30, y: 30, s: 40, r: 0 };
+    stickerList.push(item);
+    placeInView(item);
+    redraw();
+  });
+
+  const dupBtn = document.createElement("button");
+  dupBtn.type = "button";
+  dupBtn.className = "small-btn";
+  dupBtn.textContent = "⧉ Duplicate selected";
+  dupBtn.addEventListener("click", () => {
+    const i = Array.from(canvas.querySelectorAll(".sticker")).findIndex(el => el.classList.contains("selected"));
+    if (i < 0) { msg("Tap a sticker on the page first ♡", true); return; }
+    if (stickerList.length >= 20) { msg("You can use up to 20 stickers.", true); return; }
+    const c = stickerList[i];
+    stickerList.push({ ...c, x: clamp(c.x + 5, 0, 92), y: clamp(c.y + 1.5, 0, 92) });
+    redraw();
+  });
+
+  row.append(textBtn, dupBtn);
+  body.prepend(row);
+
+  byId("decoMin").addEventListener("click", () => {
+    bar.classList.toggle("min");
+    byId("decoMin").textContent = bar.classList.contains("min") ? "▴" : "▾";
+  });
+
+  /* decorate mode on / off */
+  let decorating = false;
+
+  function startDeco() {
+    decorating = true;
+    vsec.classList.add("decorating");
+    document.body.classList.add("deco-on");
+    bar.classList.remove("hidden");
+    msg("");
+    redraw();
+  }
+  function leaveDeco() {
+    decorating = false;
+    vsec.classList.remove("decorating");
+    document.body.classList.remove("deco-on");
+    bar.classList.add("hidden");
+  }
+  function refreshViewBoard() {
+    renderStickerBoard(viewBoard, parseStickers(currentProfile && currentProfile.stickers), false);
+  }
+  function cancelDeco() {
+    if (!decorating) return;
+    stickerList = parseStickers(currentProfile && currentProfile.stickers);
+    leaveDeco();
+    refreshViewBoard();
+  }
+
+  byId("decoCancel").addEventListener("click", cancelDeco);
+
+  byId("decoSave").addEventListener("click", async () => {
+    const b = byId("decoSave");
+    b.disabled = true;
+    msg("Saving...");
+    try {
+      const { data, error } = await db.from("profiles")
+        .update({ stickers: JSON.stringify(stickerList) })
+        .eq("id", currentProfile.id).select().single();
+      if (error) throw error;
+      currentProfile = { ...currentProfile, ...data };
+      profileCache.set(currentProfile.id, currentProfile);
+      leaveDeco();
+      refreshViewBoard();
+    } catch (err) {
+      msg(err.message, true);
+    } finally {
+      b.disabled = false;
+    }
+  });
+
+  /* the button on your profile */
+  const decoBtn = document.createElement("button");
+  decoBtn.type = "button";
+  decoBtn.id = "decorateBtn";
+  decoBtn.className = "secondary full hidden";
+  decoBtn.textContent = "🎀 DECORATE MY PAGE";
+  byId("viewEditButton").after(decoBtn);
+  decoBtn.addEventListener("click", startDeco);
+
+  /* only show it on your own profile, and leave decorate mode when you go elsewhere */
+  const prevRender = renderProfileView;
+  renderProfileView = async function (profile) {
+    if (decorating) cancelDeco();
+    const mine = !!currentProfile && profile.id === currentProfile.id;
+    decoBtn.classList.toggle("hidden", !mine);
+    return prevRender(profile);
+  };
+
+  const prevShow = showSection;
+  showSection = function (s) {
+    if (s !== "view" && decorating) cancelDeco();
+    return prevShow(s);
+  };
+} catch (err) {
+  console.error("Page decorating add-on failed:", err);
+}
+  /* ===== FIX: edit profile lives in a menu, not on the profile page ===== */
+try {
+  /* 1. put the editing cards back on their own page, remove the bar from the profile */
+  const drawer = byId("editDrawer");
+  if (drawer) {
+    const prof = byId("profileSection");
+    const holder = drawer.querySelector(".drawer-body");
+    if (holder) Array.from(holder.children).forEach(c => prof.appendChild(c));
+    drawer.remove();
+  }
+
+  /* 2. fresh buttons (this clears the old click handlers) */
+  const oldNav = byId("profileNav");
+  const nav = oldNav.cloneNode(true);
+  nav.textContent = "My Profile ♡ ▾";
+  oldNav.replaceWith(nav);
+
+  const oldEdit = byId("viewEditButton");
+  const editBtn = oldEdit.cloneNode(true);
+  oldEdit.replaceWith(editBtn);
+  editBtn.addEventListener("click", () => {
+    showSection("profile");
+    window.scrollTo({ top: 0 });
+  });
+
+  /* 3. the drop-down menu */
+  const css = document.createElement("style");
+  css.textContent = `
+#profileMenu { position: fixed; z-index: 9500; min-width: 210px; background: #fff; border: 1px solid #dce7f5; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 6px; }
+#profileMenu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 12px 14px; border-radius: 10px; font-size: 15px; color: #34445D; }
+#profileMenu button:hover { background: #f0f6ff; }
+`;
+  document.head.appendChild(css);
+
+  const menu = document.createElement("div");
+  menu.id = "profileMenu";
+  menu.className = "hidden";
+
+  [
+    ["👤 View my profile", () => openProfile(currentProfile.id)],
+    ["✏️ Edit my profile", () => { showSection("profile"); window.scrollTo({ top: 0 }); }],
+    ["🎀 Decorate my page", async () => {
+      await openProfile(currentProfile.id);
+      const b = byId("decorateBtn");
+      if (b) b.click();
+    }]
+  ].forEach(([label, fn]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.addEventListener("click", () => {
+      menu.classList.add("hidden");
+      if (currentProfile) fn();
+    });
+    menu.appendChild(b);
+  });
+  document.body.appendChild(menu);
+
+  nav.addEventListener("click", e => {
+    e.stopPropagation();
+    if (!menu.classList.contains("hidden")) { menu.classList.add("hidden"); return; }
+    const r = nav.getBoundingClientRect();
+    menu.style.top = (r.bottom + 6) + "px";
+    menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 226)) + "px";
+    menu.classList.remove("hidden");
+  });
+
+  document.addEventListener("click", e => {
+    if (!menu.contains(e.target)) menu.classList.add("hidden");
+  });
+} catch (err) {
+  console.error("Profile menu fix failed:", err);
+}
 /* START WEBSITE */
   checkSession();
 
