@@ -7480,6 +7480,296 @@ try {
 } catch (err) {
   console.error("Mini music v5 failed:", err);
 }
+  // ===== PROFILE MUSIC v6: full songs from YouTube =====
+try {
+  const css = document.createElement("style");
+  css.textContent = `#miniMusic .yt-embed.tuck { height: 180px; }`;
+  document.head.appendChild(css);
+
+  const ICON_PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+  const ICON_PAUSE = '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg>';
+
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+  const textBtn = (label, fn) => {
+    const b = mk("button", "", label);
+    b.type = "button";
+    b.addEventListener("click", fn);
+    return b;
+  };
+  const fmt = s => {
+    s = Math.max(0, Math.floor(s || 0));
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  };
+  const oldBtn = t => document.querySelector('#profileMusicBox button[title="' + t + '"]');
+
+  /* ---------- lyrics ---------- */
+  const parseLrc = txt => {
+    const out = [];
+    String(txt || "").split("\n").forEach(l => {
+      const m = l.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/);
+      if (m) out.push({ t: (+m[1]) * 60 + parseFloat(m[2]), s: m[3].trim() });
+    });
+    return out;
+  };
+  const tidy = q => String(q || "")
+    .replace(/\(.*?\)|\[.*?\]/g, " ")
+    .replace(/official|video|audio|lyrics?|visuali[sz]er|music|\bhd\b|\b4k\b|\bmv\b/gi, " ")
+    .replace(/[-–|]/g, " ")
+    .replace(/\s+/g, " ").trim();
+
+  async function lookup(queries, dur) {
+    let plain = null;
+    const tried = new Set();
+    for (const raw of queries) {
+      for (const q of [String(raw || "").replace(/\s+/g, " ").trim(), tidy(raw)]) {
+        if (!q || tried.has(q)) continue;
+        tried.add(q);
+        const r = await fetch("https://lrclib.net/api/search?q=" + encodeURIComponent(q));
+        if (!r.ok) continue;
+        const list = await r.json();
+        const synced = list.filter(x => x.syncedLyrics && parseLrc(x.syncedLyrics).length);
+        if (synced.length) {
+          const best = (dur && synced.find(x => Math.abs(x.duration - dur) <= 4)) || synced[0];
+          return parseLrc(best.syncedLyrics);
+        }
+        if (!plain) plain = list.find(x => x.plainLyrics && x.duration);
+      }
+    }
+    if (plain) {
+      const rows = plain.plainLyrics.split("\n").map(s => s.trim()).filter(Boolean);
+      if (rows.length) {
+        const step = plain.duration / rows.length;
+        return rows.map((s, i) => ({ t: i * step, s }));
+      }
+    }
+    return null;
+  }
+
+  /* ---------- youtube player ---------- */
+  let yt = null, ticker = null, lines = null, lastIdx = -2, lastPlaying = null;
+  let ui = {}, lastQuery = "", token = 0, busy = false, broken = false, ytApi = null;
+
+  const ytReady = () => ytApi || (ytApi = new Promise(res => {
+    if (window.YT && window.YT.Player) return res(window.YT);
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      if (typeof prev === "function") { try { prev(); } catch (_) {} }
+      res(window.YT);
+    };
+    if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+      const s = document.createElement("script");
+      s.src = "https://www.youtube.com/iframe_api";
+      s.async = true;
+      document.body.appendChild(s);
+    }
+  }));
+
+  function teardown() {
+    token++;
+    clearInterval(ticker); ticker = null;
+    if (yt) { try { yt.destroy(); } catch (_) {} yt = null; }
+    lines = null; lastIdx = -2; lastPlaying = null; ui = {}; broken = false;
+  }
+
+  function showLyrics(pos) {
+    if (!lines || !ui.now || broken) return;
+    let i = -1;
+    for (let k = 0; k < lines.length; k++) { if (lines[k].t <= pos) i = k; else break; }
+    if (i === lastIdx) return;
+    lastIdx = i;
+    ui.now.textContent = i < 0 ? "♪" : (lines[i].s || "♪");
+    ui.next.textContent = lines[i + 1] ? lines[i + 1].s : "";
+    ui.now.style.animation = "none";
+    void ui.now.offsetWidth;
+    ui.now.style.animation = "";
+  }
+
+  async function runLyrics(queries, my) {
+    /* wait a moment for the real song length so we pick the matching lyric version */
+    let dur = 0;
+    for (let i = 0; i < 14 && !dur; i++) {
+      try { dur = yt && yt.getDuration ? yt.getDuration() : 0; } catch (_) {}
+      if (!dur) await new Promise(r => setTimeout(r, 300));
+      if (my !== token) return;
+    }
+    let res = null;
+    try { res = await lookup(queries, dur); } catch (_) { res = null; }
+    if (my !== token) return;
+    lines = res;
+    lastIdx = -2;
+    if (ui.now && !broken) { ui.now.textContent = "♡"; ui.next.textContent = ""; }
+  }
+
+  function frame() {
+    if (!yt || !ui.play) return;
+    let pos = 0, dur = 0, playing = false;
+    try {
+      pos = yt.getCurrentTime() || 0;
+      dur = yt.getDuration() || 0;
+      playing = yt.getPlayerState() === 1;
+    } catch (_) {}
+    if (playing !== lastPlaying) {
+      lastPlaying = playing;
+      ui.play.innerHTML = playing ? ICON_PAUSE : ICON_PLAY;
+    }
+    const pct = dur ? Math.min(100, (pos / dur) * 100) : 0;
+    ui.fill.style.width = pct + "%";
+    ui.thumb.style.left = pct + "%";
+    ui.cur.textContent = fmt(pos);
+    ui.tot.textContent = dur ? fmt(dur) : "-:--";
+    if (playing || pos > 0) showLyrics(pos);
+  }
+
+  async function build(card, vid, mine) {
+    teardown();
+    const my = token;
+    card.replaceChildren();
+    card.style.display = "block";
+    const root = mk("div", "yt-ui");
+    card.appendChild(root);
+
+    let title = "Profile song";
+    try {
+      const id = (typeof viewingId !== "undefined" && viewingId) || currentProfile.id;
+      const { data } = await db.from("profiles").select("music_title").eq("id", id).maybeSingle();
+      if (data && data.music_title) title = data.music_title;
+    } catch (_) {}
+    if (my !== token || !card.contains(root)) return;
+
+    const row = mk("div", "mm-row");
+    ui.play = mk("button", "mm-play");
+    ui.play.type = "button";
+    ui.play.innerHTML = ICON_PLAY;
+    ui.play.setAttribute("aria-label", "Play / pause");
+
+    const main = mk("div", "mm-main");
+    main.appendChild(mk("div", "mm-title", title));
+    const bar = mk("div", "mm-bar");
+    ui.fill = mk("div", "mm-fill");
+    ui.thumb = mk("div", "mm-thumb");
+    bar.append(ui.fill, ui.thumb);
+    const times = mk("div", "mm-times");
+    ui.cur = mk("span", "", "0:00");
+    ui.tot = mk("span", "", "-:--");
+    times.append(ui.cur, ui.tot);
+    main.append(bar, times);
+    row.append(ui.play, main);
+    root.appendChild(row);
+
+    const lyr = mk("div", "mm-lyrics");
+    ui.now = mk("div", "mm-now", "♡");
+    ui.next = mk("div", "mm-next");
+    lyr.append(ui.now, ui.next);
+    root.appendChild(lyr);
+
+    if (mine) {
+      const own = mk("div", "mm-own");
+      own.append(
+        textBtn("change", () => { const b = oldBtn("Change song"); if (b) b.click(); }),
+        document.createTextNode("·"),
+        textBtn("fix lyrics", () => {
+          const q = prompt("Type the song name + artist (example: Count a Hunnit Montana 700):", lastQuery || title);
+          if (q && q.trim()) { lastQuery = q.trim(); runLyrics([lastQuery], token); }
+        }),
+        document.createTextNode("·"),
+        textBtn("remove", () => { const b = oldBtn("Remove song"); if (b) b.click(); })
+      );
+      root.appendChild(own);
+    }
+
+    ui.embed = mk("div", "mm-embed yt-embed tuck");
+    root.appendChild(ui.embed);
+
+    ui.play.addEventListener("click", () => {
+      if (!yt) return;
+      try {
+        if (yt.getPlayerState() === 1) { yt.pauseVideo(); return; }
+        yt.playVideo();
+        /* if the browser blocks it, show YouTube's own button so one tap on it starts the song */
+        setTimeout(() => {
+          if (my !== token || !yt) return;
+          const st = yt.getPlayerState();
+          if (st !== 1 && st !== 3 && ui.embed) ui.embed.classList.remove("tuck");
+        }, 1800);
+      } catch (_) {}
+    });
+
+    let dragging = false;
+    const seekTo = e => {
+      if (!yt) return;
+      let dur = 0;
+      try { dur = yt.getDuration() || 0; } catch (_) {}
+      if (!dur) return;
+      const r = bar.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      try { yt.seekTo(ratio * dur, true); } catch (_) {}
+      lastIdx = -2;
+    };
+    bar.addEventListener("pointerdown", e => { dragging = true; bar.setPointerCapture(e.pointerId); seekTo(e); });
+    bar.addEventListener("pointermove", e => { if (dragging) seekTo(e); });
+    bar.addEventListener("pointerup", () => { dragging = false; });
+    bar.addEventListener("pointercancel", () => { dragging = false; });
+
+    const lib = await ytReady();
+    if (my !== token || !card.contains(root)) return;
+
+    const slot = mk("div");
+    ui.embed.appendChild(slot);
+    yt = new lib.Player(slot, {
+      videoId: vid, width: "320", height: "180",
+      playerVars: { playsinline: 1, controls: 0, rel: 0, modestbranding: 1, disablekb: 1 },
+      events: {
+        onStateChange: e => { if (e.data === 0 && yt) { yt.seekTo(0, true); yt.playVideo(); } },
+        onError: () => {
+          if (my !== token) return;
+          broken = true;
+          if (ui.now) { ui.now.textContent = "can’t play this one here ♡"; ui.next.textContent = "try another link or upload"; }
+        }
+      }
+    });
+    ticker = setInterval(frame, 250);
+
+    /* lyrics: the video's own title usually has song + artist */
+    const queries = [];
+    try {
+      const r = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + vid));
+      const j = await r.json();
+      if (j && j.title) queries.push(j.title);
+    } catch (_) {}
+    if (title && title !== "Profile song") queries.push(title);
+    lastQuery = queries[0] || title;
+    if (my === token) runLyrics(queries.length ? queries : [title], my);
+  }
+
+  /* ---------- notice a YouTube song on the profile and take it over ---------- */
+  async function poll() {
+    if (busy) return;
+    busy = true;
+    try {
+      const card = document.getElementById("miniMusic");
+      if (!card) return;
+      const f = card.querySelector('.mm-embed:not(.yt-embed) iframe[src*="youtube.com/embed/"]');
+      if (f) {
+        const m = (f.getAttribute("src") || "").match(/embed\/([A-Za-z0-9_-]{11})/);
+        if (m) await build(card, m[1], !!card.querySelector(".mm-own"));
+      } else if (yt && !card.querySelector(".yt-ui")) {
+        teardown();
+      }
+    } catch (e) {
+      console.warn("YouTube music:", e);
+    } finally {
+      busy = false;
+    }
+  }
+  setInterval(poll, 1000);
+} catch (err) {
+  console.error("YouTube music v6 failed:", err);
+}
 </script>
 </body>
 </html>
