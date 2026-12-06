@@ -7912,6 +7912,247 @@ try {
 } catch (err) {
   console.error("Music layout fit failed:", err);
 }
+  // ===== MESSAGES INBOX (friends) =====
+try {
+  const css = document.createElement("style");
+  css.textContent = `
+#inboxNav .inbox-badge { display: inline-block; min-width: 18px; padding: 1px 6px; margin-left: 5px; border-radius: 999px; background: #e9879f; color: #fff; font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; }
+#inboxSection .inbox-friends { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 12px; scrollbar-width: none; }
+#inboxSection .inbox-friends::-webkit-scrollbar { display: none; }
+#inboxSection .inbox-friend { flex: none; width: 66px; background: none; border: 0; padding: 0; text-align: center; color: var(--ink); }
+#inboxSection .inbox-friend img { width: 54px; height: 54px; border-radius: 50%; object-fit: cover; border: 3px solid var(--pink); background: var(--blue); display: block; margin: 0 auto 4px; }
+#inboxSection .inbox-friend span { font-size: 11px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#inboxSection .inbox-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; margin-bottom: 8px; border: 1px solid #eee5dc; border-radius: 16px; background: #fffdfb; text-align: left; color: var(--ink); }
+#inboxSection .inbox-row img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 3px solid var(--pink); background: var(--blue); flex: none; }
+#inboxSection .inbox-mid { flex: 1; min-width: 0; }
+#inboxSection .inbox-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#inboxSection .inbox-prev { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+#inboxSection .inbox-row.unread .inbox-prev { color: var(--ink); font-weight: 700; }
+#inboxSection .inbox-side { flex: none; text-align: right; font-size: 11px; color: var(--muted); }
+#inboxSection .inbox-dot { display: inline-block; min-width: 18px; padding: 1px 6px; margin-top: 4px; border-radius: 999px; background: #e9879f; color: #fff; font-weight: 700; line-height: 16px; text-align: center; }
+`;
+  document.head.appendChild(css);
+
+  const nav = document.createElement("button");
+  nav.type = "button";
+  nav.id = "inboxNav";
+  nav.append("Messages 💌");
+  byId("chatNav").after(nav);
+
+  const sec = document.createElement("section");
+  sec.className = "panel hidden";
+  sec.id = "inboxSection";
+  sec.innerHTML = `
+    <h2>MESSAGES 💌</h2>
+    <p class="subtitle">Private chats with your friends.</p>
+    <h3 class="section-title">Start a chat ♡</h3>
+    <div id="inboxFriends" class="inbox-friends"></div>
+    <h3 class="section-title">Your chats</h3>
+    <div id="inboxList">Loading...</div>`;
+  byId("membersSection").before(sec);
+  SECTIONS.inbox = "inboxSection";
+  nav.addEventListener("click", () => showSection("inbox"));
+
+  /* ---------- unread tracking (kept on this device, uses SERVER timestamps) ---------- */
+  const readKey = () => "msgRead:" + (currentProfile ? currentProfile.id : "x");
+  const getRead = () => { try { return JSON.parse(localStorage.getItem(readKey()) || "{}"); } catch (_) { return {}; } };
+  const saveRead = (id, iso) => {
+    const r = getRead();
+    r[id] = iso;
+    try { localStorage.setItem(readKey(), JSON.stringify(r)); } catch (_) {}
+  };
+  async function markRead(otherId) {
+    if (!currentProfile) return;
+    const me = currentProfile.id;
+    try {
+      const { data } = await db.from("messages").select("created_at")
+        .or("and(sender_id.eq." + me + ",receiver_id.eq." + otherId + "),and(sender_id.eq." + otherId + ",receiver_id.eq." + me + ")")
+        .order("created_at", { ascending: false }).limit(1);
+      if (data && data[0]) saveRead(otherId, data[0].created_at);
+    } catch (_) {}
+  }
+  const isNewer = (a, b) => !b || new Date(a).getTime() > new Date(b).getTime();
+  const countsAsMessage = m => m.kind !== "game" || (m.meta && m.meta.action === "start");
+
+  let openFriend = null;
+  let openedAt = 0;
+
+  async function fetchChats() {
+    if (!currentProfile) return [];
+    const me = currentProfile.id;
+    const { data, error } = await db.from("messages")
+      .select("sender_id, receiver_id, kind, content, meta, created_at")
+      .or("sender_id.eq." + me + ",receiver_id.eq." + me)
+      .order("created_at", { ascending: false }).limit(300);
+    if (error) throw error;
+    const read = getRead();
+    const map = new Map();
+    (data || []).forEach(m => {
+      const other = m.sender_id === me ? m.receiver_id : m.sender_id;
+      let c = map.get(other);
+      if (!c) { c = { id: other, last: null, unread: 0 }; map.set(other, c); }
+      if (!c.last && countsAsMessage(m)) c.last = m;
+      if (other !== openFriend && m.receiver_id === me && countsAsMessage(m) && isNewer(m.created_at, read[other])) c.unread++;
+    });
+    return [...map.values()].filter(c => c.last);
+  }
+
+  function paintBadge(chats) {
+    const total = chats.reduce((n, c) => n + c.unread, 0);
+    nav.replaceChildren(document.createTextNode("Messages 💌"));
+    if (total > 0) {
+      const b = document.createElement("span");
+      b.className = "inbox-badge";
+      b.textContent = total > 9 ? "9+" : String(total);
+      nav.appendChild(b);
+    }
+  }
+  async function refreshBadge() {
+    if (!currentProfile) return;
+    try { paintBadge(await fetchChats()); } catch (_) {}
+  }
+
+  const preview = m => {
+    if (m.kind === "image") return "📷 Photo";
+    if (m.kind === "video") return "🎬 Video";
+    if (m.kind === "audio") return "🎵 Music";
+    if (m.kind === "game") return "🎮 Started a game";
+    return m.content || "";
+  };
+  const when = iso => {
+    const d = new Date(iso), n = new Date();
+    return d.toDateString() === n.toDateString()
+      ? d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+      : d.toLocaleDateString([], { month: "short", day: "numeric" });
+  };
+
+  /* open the existing chat window with someone */
+  async function openChatWith(userId) {
+    await ensureProfiles([userId]);
+    const p = profileCache.get(userId);
+    if (!p || !p.username) { alert("Couldn't open that chat."); return; }
+    const prev = viewingId;
+    viewingId = userId;
+    openFriend = userId;
+    openedAt = Date.now();
+    byId("viewMessageButton").click();
+    viewingId = prev;
+  }
+
+  async function loadInbox() {
+    const list = byId("inboxList");
+    const fbox = byId("inboxFriends");
+    list.textContent = "Loading...";
+    try {
+      const me = currentProfile.id;
+      const chats = await fetchChats();
+
+      const fr = await db.from("friendships").select("*")
+        .or("requester_id.eq." + me + ",addressee_id.eq." + me).eq("status", "accepted");
+      const friendIds = (fr.data || []).map(r => r.requester_id === me ? r.addressee_id : r.requester_id);
+
+      await ensureProfiles([...chats.map(c => c.id), ...friendIds]);
+
+      fbox.replaceChildren();
+      if (!friendIds.length) fbox.textContent = "Add friends and they'll show up here ♡";
+      friendIds.forEach(id => {
+        const p = profileCache.get(id);
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "inbox-friend";
+        const img = document.createElement("img");
+        img.src = safeUrl(p && p.avatar_url) || PLACEHOLDER_AVATAR;
+        img.alt = "";
+        const nm = document.createElement("span");
+        nm.textContent = nameOfProfile(p);
+        b.append(img, nm);
+        b.addEventListener("click", () => openChatWith(id));
+        fbox.appendChild(b);
+      });
+
+      list.replaceChildren();
+      if (!chats.length) list.textContent = "No messages yet. Tap a friend above to say hi ♡";
+      chats.forEach(c => {
+        const p = profileCache.get(c.id);
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "inbox-row" + (c.unread ? " unread" : "");
+
+        const img = document.createElement("img");
+        img.src = safeUrl(p && p.avatar_url) || PLACEHOLDER_AVATAR;
+        img.alt = "";
+
+        const mid = document.createElement("div");
+        mid.className = "inbox-mid";
+        const name = document.createElement("div");
+        name.className = "inbox-name";
+        name.textContent = nameOfProfile(p);
+        const prev = document.createElement("div");
+        prev.className = "inbox-prev";
+        prev.textContent = (c.last.sender_id === currentProfile.id ? "You: " : "") + preview(c.last);
+        mid.append(name, prev);
+
+        const side = document.createElement("div");
+        side.className = "inbox-side";
+        side.textContent = when(c.last.created_at);
+        if (c.unread) {
+          side.appendChild(document.createElement("br"));
+          const dot = document.createElement("span");
+          dot.className = "inbox-dot";
+          dot.textContent = c.unread > 9 ? "9+" : String(c.unread);
+          side.appendChild(dot);
+        }
+
+        row.append(img, mid, side);
+        row.addEventListener("click", () => openChatWith(c.id));
+        list.appendChild(row);
+      });
+
+      paintBadge(chats);
+    } catch (err) {
+      list.textContent = err.message;
+    }
+  }
+
+  const baseShow = showSection;
+  showSection = function (s) {
+    baseShow(s);
+    if (s === "inbox") loadInbox();
+  };
+
+  /* badge right after login */
+  const baseCommunity = showCommunity;
+  showCommunity = async function (user) {
+    await baseCommunity(user);
+    refreshBadge();
+  };
+
+  /* watch the chat window: when it closes, mark that chat read and refresh */
+  setInterval(async () => {
+    if (!currentProfile || !openFriend) return;
+    const modal = document.getElementById("chatModal");
+    const isOpen = !!modal && modal.style.display === "flex";
+    if (isOpen || Date.now() - openedAt < 4000) return;
+    const id = openFriend;
+    openFriend = null;
+    await markRead(id);
+    if (!byId("inboxSection").classList.contains("hidden")) loadInbox();
+    else refreshBadge();
+  }, 1000);
+
+  /* keep the badge fresh (skips hidden tabs) */
+  setInterval(() => { if (!document.hidden) refreshBadge(); }, 10000);
+
+  /* clear on log out */
+  byId("logoutButton").addEventListener("click", () => {
+    openFriend = null;
+    nav.replaceChildren(document.createTextNode("Messages 💌"));
+    byId("inboxList").replaceChildren();
+    byId("inboxFriends").replaceChildren();
+  });
+} catch (err) {
+  console.error("Inbox add-on failed:", err);
+}
 </script>
 </body>
 </html>
