@@ -5691,9 +5691,352 @@ try {
       busy = false;
     }
   }
-  setInterval(poll, 1000);
+  // setInterval(poll, 1000);
 })();
 // ===== END PROFILE MUSIC v2 =====
+ 
+// ===== PROFILE MUSIC v3 (links + files) =====
+(function () {
+  const BLUE = '#9bb8e8';
+  const BUCKET = 'profile-music';
+  let state = { key: null, prof: null, owner: false, err: null, t: 0, targetId: null };
+  let audio = null, playing = false, busy = false, expanded = false;
+
+  function mk(tag, css, text) {
+    const e = document.createElement(tag);
+    if (css) e.style.cssText = css;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  // ---------- link parsing (only these sites are allowed) ----------
+  function parseMusicLink(raw) {
+    let u;
+    try { u = new URL(String(raw).trim()); } catch (e) { return null; }
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+    const host = u.hostname.toLowerCase().replace(/^(www|m)\./, '');
+    const parts = u.pathname.split('/').filter(Boolean);
+
+    if (host === 'spotify.link' || host === 'link.tospotify.com' || host === 'on.soundcloud.com') {
+      return { error: 'short' };
+    }
+
+    if (host === 'open.spotify.com') {
+      let i = 0;
+      if (parts[0] && /^intl-/.test(parts[0])) i = 1;
+      const type = parts[i], id = parts[i + 1] || '';
+      if (['track', 'album', 'playlist', 'artist', 'episode', 'show'].indexOf(type) > -1 && /^[A-Za-z0-9]{10,32}$/.test(id)) {
+        return {
+          provider: 'spotify', label: 'Spotify',
+          canonical: 'https://open.spotify.com/' + type + '/' + id,
+          embed: 'https://open.spotify.com/embed/' + type + '/' + id,
+          height: (type === 'track' || type === 'episode') ? 152 : 352
+        };
+      }
+      return null;
+    }
+
+    if (host === 'soundcloud.com') {
+      if (!parts.length) return null;
+      for (let i = 0; i < parts.length; i++) {
+        if (!/^[A-Za-z0-9_%.~\-]+$/.test(parts[i])) return null;
+      }
+      const canonical = 'https://soundcloud.com/' + parts.join('/');
+      return {
+        provider: 'soundcloud', label: 'SoundCloud', canonical,
+        embed: 'https://w.soundcloud.com/player/?url=' + encodeURIComponent(canonical) + '&color=%239bb8e8&auto_play=false&hide_related=true&show_comments=false&visual=false',
+        height: 166
+      };
+    }
+
+    let vid = null;
+    if (host === 'youtu.be') vid = parts[0];
+    else if (host === 'youtube.com' || host === 'music.youtube.com') {
+      if (parts[0] === 'watch') vid = u.searchParams.get('v');
+      else if (parts[0] === 'shorts' || parts[0] === 'embed' || parts[0] === 'live') vid = parts[1];
+    }
+    if (vid && /^[A-Za-z0-9_-]{11}$/.test(vid)) {
+      return {
+        provider: 'youtube', label: 'YouTube',
+        canonical: 'https://www.youtube.com/watch?v=' + vid,
+        embed: 'https://www.youtube.com/embed/' + vid + '?rel=0&playsinline=1',
+        height: 180
+      };
+    }
+    return null;
+  }
+
+  function classify(url) {
+    if (!url) return null;
+    const p = parseMusicLink(url);
+    if (p && p.embed) return { kind: 'embed', embed: p.embed, height: p.height, label: p.label };
+    if (!p && /^https:\/\//.test(url) && url.indexOf('/' + BUCKET + '/') > -1) return { kind: 'file', url, label: 'Profile song' };
+    return null;
+  }
+
+  // ---------- widget ----------
+  function box() {
+    let w = document.getElementById('profileMusicBox');
+    if (!w) {
+      w = mk('div', 'position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9000;display:none;gap:6px;background:rgba(255,255,255,.97);border:2px solid ' + BLUE + ';padding:6px 12px;box-shadow:0 4px 14px rgba(0,0,0,.15);font-size:13px;max-width:min(340px,86vw);color:#34445D;');
+      w.id = 'profileMusicBox';
+      document.body.appendChild(w);
+    }
+    return w;
+  }
+  function btn(label, title, fn) {
+    const b = mk('button', 'background:none;border:none;font-size:16px;padding:2px 4px;cursor:pointer;', label);
+    b.type = 'button';
+    b.title = title;
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function stop() {
+    if (audio) { audio.pause(); audio = null; }
+    playing = false;
+  }
+  function toggleOpen() { expanded = !expanded; paint(); }
+
+  function paint() {
+    const w = box();
+    w.innerHTML = '';
+    w.style.borderRadius = '999px';
+    w.style.flexDirection = 'row';
+    w.style.alignItems = 'center';
+    w.style.width = 'auto';
+
+    if (state.err) {
+      w.style.display = 'flex';
+      w.appendChild(btn('⚠ Music not ready (tap)', state.err, () => alert('Profile music problem: ' + state.err)));
+      return;
+    }
+    const p = state.prof;
+    if (!p) { w.style.display = 'none'; return; }
+    const info = classify(p.music_url);
+    if (!info && !state.owner) { w.style.display = 'none'; return; }
+    w.style.display = 'flex';
+
+    if (!info) {
+      w.appendChild(btn('🎵 Add profile music', 'Add music', chooser));
+      return;
+    }
+    const title = '🎵 ' + (p.music_title || info.label);
+
+    if (info.kind === 'file') {
+      const play = btn(playing ? '⏸' : '▶', 'Play / pause', toggle);
+      play.style.fontSize = '20px';
+      w.appendChild(play);
+      w.appendChild(mk('span', 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px;', title));
+      if (state.owner) {
+        w.appendChild(btn('✏️', 'Change song', chooser));
+        w.appendChild(btn('🗑', 'Remove song', remove));
+      }
+      return;
+    }
+
+    // link player (Spotify / SoundCloud / YouTube)
+    w.style.flexDirection = 'column';
+    w.style.alignItems = 'stretch';
+    w.style.borderRadius = '18px';
+    w.style.width = expanded ? 'min(330px, 86vw)' : 'auto';
+    const row = mk('div', 'display:flex;align-items:center;gap:6px;');
+    row.appendChild(btn(expanded ? '▾' : '▸', 'Open / close player', toggleOpen));
+    const t = mk('span', 'flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;cursor:pointer;', title);
+    t.addEventListener('click', toggleOpen);
+    row.appendChild(t);
+    if (state.owner) {
+      row.appendChild(btn('✏️', 'Change song', chooser));
+      row.appendChild(btn('🗑', 'Remove song', remove));
+    }
+    w.appendChild(row);
+    if (expanded) {
+      const f = document.createElement('iframe');
+      f.src = info.embed;
+      f.height = info.height;
+      f.style.cssText = 'width:100%;border:0;border-radius:12px;margin-top:6px;';
+      f.setAttribute('allow', 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture');
+      f.setAttribute('loading', 'lazy');
+      f.setAttribute('allowfullscreen', '');
+      w.appendChild(f);
+    }
+  }
+
+  function toggle() {
+    const info = classify(state.prof && state.prof.music_url);
+    if (!info || info.kind !== 'file') return;
+    if (!audio) {
+      audio = new Audio(info.url);
+      audio.loop = true;
+    }
+    if (playing) { audio.pause(); playing = false; }
+    else { audio.play().catch(err => alert('Could not play: ' + err.message)); playing = true; }
+    paint();
+  }
+
+  // ---------- load ----------
+  async function load(targetId) {
+    const { data: prof, error } = await db.from('profiles')
+      .select('id, music_url, music_title').eq('id', targetId).single();
+    if (state.targetId !== targetId) return;
+    if (error || !prof) {
+      state.prof = null;
+      state.err = error ? error.message : 'Profile not found';
+      if (/music_/.test(state.err)) state.err += ' (run the profile music SQL in Supabase first)';
+    } else {
+      state.prof = prof;
+      state.owner = !!currentProfile && currentProfile.id === prof.id;
+    }
+    paint();
+  }
+
+  // ---------- saving ----------
+  function oldPath(url) {
+    if (!url) return null;
+    const parts = url.split('/' + BUCKET + '/');
+    return parts[1] ? decodeURIComponent(parts[1].split('?')[0]) : null;
+  }
+  async function saveMusic(url, title) {
+    const prev = oldPath(state.prof && state.prof.music_url);
+    const res = await db.from('profiles')
+      .update({ music_url: url, music_title: title })
+      .eq('id', currentProfile.id).select();
+    if (res.error) throw res.error;
+    if (!res.data || !res.data.length) throw new Error('Could not save to your profile (permission).');
+    if (prev && prev !== oldPath(url)) db.storage.from(BUCKET).remove([prev]);
+    stop();
+    expanded = false;
+    await load(state.targetId);
+  }
+
+  function pickFile() {
+    const i = document.createElement('input');
+    i.type = 'file';
+    i.accept = 'audio/*';
+    i.addEventListener('change', () => upload(i.files[0]));
+    i.click();
+  }
+  async function upload(file) {
+    if (!file) return;
+    if (!(file.type || '').startsWith('audio/')) { alert('Please pick a music/audio file ♡'); return; }
+    if (file.size > 15 * 1024 * 1024) { alert('That song is bigger than 15 MB. Try a smaller file.'); return; }
+    const defaultName = (file.name || 'My song').replace(/\.[^.]+$/, '').slice(0, 60);
+    const title = prompt('Song name?', defaultName);
+    if (title === null) return;
+    try {
+      box().innerHTML = 'Uploading... ⏳';
+      const ext = ((file.name.split('.').pop()) || 'mp3').replace(/[^a-z0-9]/gi, '').toLowerCase().slice(0, 8) || 'mp3';
+      const path = currentProfile.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+      const up = await db.storage.from(BUCKET).upload(path, file, { contentType: file.type });
+      if (up.error) throw up.error;
+      const url = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+      await saveMusic(url, title.trim() || defaultName);
+    } catch (err) {
+      alert('Music error: ' + (err.message || err));
+      paint();
+    }
+  }
+  async function remove() {
+    if (!confirm('Remove your profile music?')) return;
+    try {
+      const prev = oldPath(state.prof.music_url);
+      const res = await db.from('profiles')
+        .update({ music_url: null, music_title: null })
+        .eq('id', currentProfile.id).select();
+      if (res.error) throw res.error;
+      if (prev) db.storage.from(BUCKET).remove([prev]);
+      stop();
+      expanded = false;
+      await load(state.targetId);
+    } catch (err) {
+      alert('Music error: ' + (err.message || err));
+    }
+  }
+
+  // ---------- chooser window ----------
+  function chooser() {
+    if (document.getElementById('musicChooser')) return;
+    const ov = mk('div', 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100000;display:flex;align-items:center;justify-content:center;');
+    ov.id = 'musicChooser';
+    const card = mk('div', 'background:#fff;color:#34445D;width:min(380px,92vw);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;');
+    const close = () => ov.remove();
+    ov.addEventListener('click', e => { if (e.target === ov) close(); });
+
+    card.appendChild(mk('b', 'font-size:16px;', 'Choose profile music ♡'));
+    card.appendChild(mk('div', 'font-size:13px;color:#666;', 'Paste a link from Spotify, SoundCloud or YouTube:'));
+    const inCss = 'padding:10px;border-radius:12px;border:1px solid #ddd;font-size:16px;width:100%;box-sizing:border-box;margin:0;';
+    const link = mk('input', inCss);
+    link.type = 'url';
+    link.placeholder = 'https://open.spotify.com/track/...';
+    link.setAttribute('autocapitalize', 'off');
+    link.setAttribute('autocorrect', 'off');
+    card.appendChild(link);
+    const name = mk('input', inCss);
+    name.placeholder = 'Song name (optional)';
+    card.appendChild(name);
+    const msg = mk('div', 'font-size:12px;color:#d33;min-height:16px;');
+    card.appendChild(msg);
+
+    const bCss = 'padding:10px 14px;border-radius:12px;border:none;font-size:14px;';
+    const save = mk('button', bCss + 'background:' + BLUE + ';color:#fff;', 'Save link');
+    save.type = 'button';
+    save.addEventListener('click', async () => {
+      const p = parseMusicLink(link.value);
+      if (!p) { msg.textContent = "That doesn't look like a Spotify, SoundCloud or YouTube link."; return; }
+      if (p.error) { msg.textContent = "That's a short share link. Open it in your browser and copy the full address (it starts with open.spotify.com or soundcloud.com)."; return; }
+      msg.style.color = '#666';
+      msg.textContent = 'Saving...';
+      try {
+        await saveMusic(p.canonical, name.value.trim().slice(0, 60) || (p.label + ' song'));
+        close();
+      } catch (err) {
+        msg.style.color = '#d33';
+        msg.textContent = 'Could not save: ' + (err.message || err);
+      }
+    });
+    card.appendChild(save);
+
+    const up = mk('button', bCss + 'background:#f0f4ff;color:#34445D;', '📁 Or upload a music file');
+    up.type = 'button';
+    up.addEventListener('click', () => { close(); pickFile(); });
+    card.appendChild(up);
+
+    const cancel = mk('button', bCss + 'background:none;color:#888;', 'Cancel');
+    cancel.type = 'button';
+    cancel.addEventListener('click', close);
+    card.appendChild(cancel);
+
+    ov.appendChild(card);
+    document.body.appendChild(ov);
+  }
+
+  // ---------- which profile is on screen? (uses your site's own data) ----------
+  function target() {
+    if (!currentProfile) return null;
+    const viewing = !byId('viewProfileSection').classList.contains('hidden');
+    if (viewing && viewingId) return viewingId;
+    return currentProfile.id;
+  }
+  async function poll() {
+    if (busy) return;
+    busy = true;
+    try {
+      const t = target();
+      const key = t || 'none';
+      if (key === state.key && !(state.err && Date.now() - state.t > 5000)) return;
+      state = { key, prof: null, owner: false, err: null, t: Date.now(), targetId: t };
+      stop();
+      expanded = false;
+      if (!t) { paint(); return; }
+      await load(t);
+    } catch (e) {
+      console.warn('Profile music:', e);
+    } finally {
+      busy = false;
+    }
+  }
+  setInterval(poll, 700);
+})();
+// ===== END PROFILE MUSIC v3 ===== 
 </script>
 </body>
 </html>
