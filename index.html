@@ -652,7 +652,7 @@ footer { text-align: center; padding: 25px; color: var(--muted); font-size: 13px
 const SUPABASE_URL = "https://axroeufkhinxutgmceho.supabase.co";
 const SUPABASE_KEY = "sb_publishable_pOXd767HQdXxZJFE57WPdg_cyQTz6Nl";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
+window.GX_SB = db;
 /* ==================================
    GLOBAL STATE + CONSTANTS
 ================================== */
@@ -12250,5 +12250,353 @@ async function deleteAccount() {
   style="position:fixed;left:14px;bottom:14px;width:38px;height:38px;border-radius:50%;border:1px solid #e8b4c4;background:#fff;color:#b34a6a;font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);z-index:50;opacity:.8;">
   🗑️
 </button>
+<!-- 🎮 UNKNOWN GAME AREA -->
+<style>
+#gx,#gx-btn{--g-main:var(--pink,#ff7eb6);--g-soft:var(--pink-soft,#ffe6f1);--g-bg:var(--bg,#fff7fb);--g-text:var(--text,#4a2c3b);font-family:inherit}
+#gx-btn{position:fixed;left:14px;bottom:14px;z-index:9998;border:0;border-radius:99px;padding:12px 18px;font-weight:700;font-size:15px;background:var(--g-main);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer}
+#gx{position:fixed;inset:0;z-index:9999;background:var(--g-bg);color:var(--g-text);display:flex;flex-direction:column}
+#gx[hidden]{display:none}
+.gx-top{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--g-soft);font-size:17px}
+.gx-top button{border:0;background:#fff;border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer}
+#gx-body{flex:1;overflow:auto;padding:14px;max-width:640px;width:100%;margin:0 auto;box-sizing:border-box;text-align:center}
+.gx-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gx-card{background:#fff;border-radius:20px;padding:16px 10px;box-shadow:0 4px 14px rgba(0,0,0,.08);border:2px solid var(--g-soft);cursor:pointer}
+.gx-card .e{font-size:42px}.gx-card small{display:block;opacity:.65;margin-top:4px}
+.gx-b{border:0;border-radius:14px;padding:11px 16px;margin:5px;font-weight:700;font-size:15px;background:var(--g-main);color:#fff;cursor:pointer}
+.gx-b.alt{background:var(--g-soft);color:var(--g-text)}
+#gx input{border:2px solid var(--g-soft);border-radius:12px;padding:10px;font-size:15px;margin:5px;max-width:100%;box-sizing:border-box;background:#fff;color:var(--g-text)}
+.gx-bar{height:14px;background:var(--g-soft);border-radius:9px;overflow:hidden;margin:10px 0}
+.gx-bar i{display:block;height:100%;width:0;background:var(--g-main)}
+.gx-ing{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0}
+.gx-ing button{border:2px solid var(--g-soft);background:#fff;border-radius:14px;padding:10px 12px;font-size:15px;cursor:pointer}
+.gx-ing button:disabled{opacity:.3}
+.gx-stage{position:relative;width:260px;height:260px;margin:10px auto;border-radius:50%;background:var(--g-soft);touch-action:manipulation;user-select:none;overflow:hidden}
+.gx-bake{position:relative;height:30px;background:var(--g-soft);border-radius:15px;margin:16px 0}
+.gx-zone{position:absolute;left:40%;width:20%;top:0;bottom:0;background:#9be7b0;border-radius:15px}
+.gx-mk{position:absolute;top:-4px;width:8px;height:38px;background:var(--g-text);border-radius:4px}
+.gx-ord{font-size:38px;margin:8px 0}
+.gx-wc{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;margin:10px 0}
+.gx-w{display:flex;gap:3px}
+.gx-w i{width:22px;height:22px;border-radius:6px;background:var(--g-soft);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px}
+.gx-w i.on{background:var(--g-main);color:#fff}
+.gx-cur{font-size:30px;font-weight:800;letter-spacing:4px;min-height:44px}
+#gx canvas{width:100%;border-radius:16px;background:#fff;border:3px solid var(--g-soft);touch-action:none;box-sizing:border-box}
+.gx-tools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.gx-tools button{min-width:34px;height:34px;border-radius:50%;border:2px solid var(--g-soft);background:#fff;cursor:pointer}
+.gx-chip{display:inline-block;background:var(--g-soft);border-radius:99px;padding:5px 10px;margin:3px;font-size:13px}
+.gx-chip.d{background:var(--g-main);color:#fff}
+.gx-info{display:flex;justify-content:space-between;font-weight:700}
+.gx-hint{margin:6px 0;font-size:17px}
+.gx-log{text-align:left;font-size:14px;max-height:110px;overflow:auto;margin:6px 0}
+.gx-toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--g-text);color:#fff;padding:9px 16px;border-radius:99px;font-size:14px;z-index:10000}
+</style>
+<script>
+(function(){
+// If your Supabase client has an unusual name, add above this script:  const GX_SB = yourClientName;
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const getSB=()=>[()=>GX_SB,()=>sb,()=>supabaseClient,()=>_supabase,()=>db,()=>supabase].map(f=>{try{return f()}catch(e){}}).find(x=>x&&x.channel)||null;
+const h=html=>{const d=document.createElement('div');d.innerHTML=html;return d.firstElementChild};
+const root=h('<div id="gx" hidden><div class="gx-top"><button id="gx-back">←</button><b id="gx-title">Games ♡</b><button id="gx-x">✕</button></div><div id="gx-body"></div></div>');
+const btn=h('<button id="gx-btn">🎮 Games</button>');
+document.body.append(root,btn);
+let stop=null;
+const title=t=>{$('#gx-title').textContent=t;$('#gx-back').style.visibility=t==='Games ♡'?'hidden':'visible'};
+const toast=t=>{const d=h('<div class="gx-toast"></div>');d.textContent=t;root.append(d);setTimeout(()=>d.remove(),1500)};
+btn.onclick=()=>{root.hidden=false;lobby()};
+$('#gx-x').onclick=()=>{stop&&stop();stop=null;root.hidden=true};
+$('#gx-back').onclick=()=>lobby();
+
+const G=[['🧁','Baking','solo',baking],['🍳','Kitchen Rush','solo · timed',cooking],['🎨','Draw & Guess','solo or with friends',drawGame],['🔤','Word Cross','solo · 5 levels',wordCross]];
+window.GX_GAMES=G;window.GX={$,$$,esc,rnd,title,toast,getSB,setStop:f=>{stop=f}};
+function lobby(){stop&&stop();stop=null;title('Games ♡');
+ $('#gx-body').innerHTML=`<div class="gx-grid">${G.map((g,i)=>`<div class="gx-card" data-g="${i}"><div class="e">${g[0]}</div><b>${g[1]}</b><small>${g[2]}</small></div>`).join('')}</div><p style="opacity:.6;font-size:13px">more games coming soon ♡</p>`;
+ $$('[data-g]').forEach(c=>c.onclick=()=>G[c.dataset.g][3]())}
+
+/* ---------- 🧁 BAKING ---------- */
+function baking(){
+ title('Baking 🧁');const B=$('#gx-body');
+ const need={'🌾 Flour':3,'🍬 Sugar':2,'🥚 Egg':1,'🧈 Butter':2},k=Object.keys(need),sc={};let have={};
+ function s1(){have={};k.forEach(i=>have[i]=0);
+  B.innerHTML=`<h3>Step 1 · Measure</h3><p>Recipe: ${k.map(i=>need[i]+' × '+i).join(' · ')}</p><div class="gx-ing">${k.map(i=>`<button data-i="${i}">${i} <b>0</b></button>`).join('')}</div><button class="gx-b" id="nx">Next ➜</button>`;
+  $$('[data-i]',B).forEach(b=>b.onclick=()=>{have[b.dataset.i]++;$('b',b).textContent=have[b.dataset.i]});
+  $('#nx').onclick=()=>{const miss=k.reduce((a,i)=>a+Math.abs(have[i]-need[i]),0);sc.m=Math.max(0,100-miss*20);toast(miss?'Not exact, but let\'s go 😅':'Perfect measuring ✨');s2()}}
+ function s2(){let n=0;
+  B.innerHTML=`<h3>Step 2 · Mix</h3><p>Tap the bowl fast!</p><div class="gx-stage" id="bw" style="font-size:110px;line-height:260px;cursor:pointer">🥣</div><div class="gx-bar"><i id="pg"></i></div>`;
+  $('#bw').onclick=e=>{n++;e.currentTarget.style.transform=`rotate(${n*25}deg)`;$('#pg').style.width=Math.min(100,n*6)+'%';if(n>=17){sc.x=100;s3()}}}
+ function s3(){
+  B.innerHTML=`<h3>Step 3 · Bake</h3><p>Tap when it's golden!</p><div class="gx-bake"><div class="gx-zone"></div><div class="gx-mk" id="mk"></div></div><div style="font-size:60px">🔥</div><button class="gx-b" id="tk">Take it out!</button>`;
+  let p=0,dir=1,raf;const mk=$('#mk');
+  const loop=()=>{p+=dir*1.1;if(p>=100||p<=0)dir*=-1;mk.style.left=p+'%';raf=requestAnimationFrame(loop)};loop();
+  stop=()=>cancelAnimationFrame(raf);
+  $('#tk').onclick=()=>{stop();stop=null;sc.b=Math.max(0,Math.round(100-Math.abs(p-50)*3));toast(sc.b>80?'Golden! 🍯':'Hmm… ok!');s4()}}
+ function s4(){
+  const cols=['#ff9ec7','#fff3b0','#a8e6cf','#cdb4ff','#8b5a3c'],tops=['🍓','🌸','⭐','🍒','💖','🌈'];let top='🍓';
+  B.innerHTML=`<h3>Step 4 · Decorate</h3><div class="gx-ing">${cols.map(c=>`<button data-c="${c}" style="background:${c};width:42px;height:42px"></button>`).join('')}</div><div class="gx-stage" id="st" style="cursor:pointer"><div style="position:absolute;left:50px;top:140px;width:160px;height:90px;background:#e8b27d;clip-path:polygon(0 0,100% 0,85% 100%,15% 100%)"></div><div id="fr" style="position:absolute;left:40px;top:50px;width:180px;height:110px;border-radius:50% 50% 35% 35%;background:${cols[0]}"></div></div><p>Pick a topping, tap the cupcake!</p><div class="gx-ing">${tops.map(t=>`<button data-t="${t}">${t}</button>`).join('')}</div><button class="gx-b" id="dn">Done ✔</button>`;
+  $$('[data-c]',B).forEach(b=>b.onclick=()=>$('#fr').style.background=b.dataset.c);
+  $$('[data-t]',B).forEach(b=>b.onclick=()=>top=b.dataset.t);
+  $('#st').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),s=document.createElement('span');s.textContent=top;s.style.cssText=`position:absolute;font-size:26px;left:${e.clientX-r.left-13}px;top:${e.clientY-r.top-15}px;pointer-events:none`;e.currentTarget.append(s)};
+  $('#dn').onclick=()=>{const sc2=Math.round((sc.m+sc.x+sc.b)/3),st=sc2>=85?3:sc2>=60?2:1,cake=$('#st').outerHTML;
+   B.innerHTML=`${cake}<h2>${'⭐'.repeat(st)}</h2><p>Score ${sc2}/100</p><button class="gx-b" id="ag">Bake again</button>`;$('#ag').onclick=baking}}
+ s1()}
+
+/* ---------- 🍳 KITCHEN RUSH ---------- */
+function cooking(){
+ title('Kitchen Rush 🍳');const B=$('#gx-body'),I=['🍞','🥬','🍅','🧀','🥩','🥓','🥒','🍳'];
+ B.innerHTML=`<p>Tap the ingredients in the right order!<br>60 seconds ⏰ (wrong tap = −2s)</p><button class="gx-b" id="go">Start</button>`;
+ $('#go').onclick=()=>{let pts=0,left=60,ord,pos;
+  B.innerHTML=`<div>⏰ <b id="tl">60</b> · ⭐ <b id="pt">0</b></div><div id="cu" style="font-size:50px"></div><div id="od" class="gx-ord"></div><div class="gx-ing">${I.map(i=>`<button data-i="${i}" style="font-size:34px">${i}</button>`).join('')}</div>`;
+  const show=()=>{$('#od').innerHTML=ord.map((x,i)=>`<span style="opacity:${i<pos?.25:1}">${x}</span>`).join('')};
+  const newOrder=()=>{ord=Array.from({length:3+Math.floor(Math.random()*3)},()=>rnd(I));pos=0;$('#cu').textContent=rnd(['🧑','👩','👧','🧒','🐱','🐰','🐻']);show()};
+  $$('[data-i]',B).forEach(b=>b.onclick=()=>{
+   if(b.dataset.i===ord[pos]){pos++;if(pos>=ord.length){pts+=10*ord.length;$('#pt').textContent=pts;newOrder()}else show()}
+   else{left=Math.max(0,left-2);b.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],200)}});
+  newOrder();
+  const end=()=>{const best=Math.max(pts,+localStorage.gxcb||0);localStorage.gxcb=best;
+   B.innerHTML=`<h2>Time's up! 🍽️</h2><p>Score ${pts} · Best ${best}</p><button class="gx-b" id="ag">Play again</button>`;$('#ag').onclick=cooking};
+  const t=setInterval(()=>{left--;$('#tl').textContent=left;if(left<=0){clearInterval(t);stop=null;end()}},1000);
+  stop=()=>clearInterval(t)}}
+
+/* ---------- 🔤 WORD CROSS ---------- */
+const LV=[
+{l:'HEART',w:'HEART EARTH HATER RATE HEAR HARE HEAT TEAR EAT ART RAT ATE EAR HAT TEA'},
+{l:'PLANET',w:'PLANET PLATE PANEL PLANT PLEAT PLAN PANT LANE LATE PALE NEAT TEAL LEAP PEN PET ANT EAT NET'},
+{l:'GARDEN',w:'GARDEN DANGER GANDER GRADE GRAND RAGED DEAR DARE READ GEAR RAGE EARN NEAR AGED RAN END RED AGE'},
+{l:'BAKERY',w:'BAKERY BAKER BRAKE BREAK BAKE BEAK BEAR BARE YEAR RAKE KEY BYE BAY RAY ARK ARE BAR'},
+{l:'STREAM',w:'STREAM MASTER STEAM TEAMS MATES MEAT TEAM STAR ARTS SEAT EAST TRAM ARMS SEA SET ART RAT'}];
+function wordCross(){
+ title('Word Cross 🔤');const B=$('#gx-body');let li=Math.min(+localStorage.gxwl||0,LV.length-1);
+ function lvl(){
+  const L=LV[li],ws=L.w.split(' ').sort((a,b)=>a.length-b.length||a.localeCompare(b));
+  let found=new Set(),cur=[],ls=[...L.l].map(c=>({c})).sort(()=>Math.random()-.5);
+  const paint=()=>{
+   B.innerHTML=`<p>Level ${li+1} · found ${found.size}/${ws.length}</p><div class="gx-wc">${ws.map(w=>`<div class="gx-w">${[...w].map(c=>`<i class="${found.has(w)?'on':''}">${found.has(w)?c:''}</i>`).join('')}</div>`).join('')}</div><div class="gx-cur">${cur.map(x=>ls[x].c).join('')||'&nbsp;'}</div><div class="gx-ing">${ls.map((x,i)=>`<button data-k="${i}" ${cur.includes(i)?'disabled':''} style="font-size:24px;width:52px;height:52px">${x.c}</button>`).join('')}</div><button class="gx-b alt" id="sh">🔀</button><button class="gx-b alt" id="dl">⌫</button><button class="gx-b" id="ok">Submit</button>`;
+   $$('[data-k]',B).forEach(b=>b.onclick=()=>{cur.push(+b.dataset.k);paint()});
+   $('#sh').onclick=()=>{ls.sort(()=>Math.random()-.5);cur=[];paint()};
+   $('#dl').onclick=()=>{cur.pop();paint()};
+   $('#ok').onclick=()=>{const w=cur.map(x=>ls[x].c).join('');cur=[];
+    if(found.has(w))toast('Already found 🙂');else if(ws.includes(w)){found.add(w);toast('✨ Nice!')}else if(w)toast('Not in this puzzle');
+    if(found.size===ws.length){localStorage.gxwl=Math.min(li+1,LV.length-1);done()}else paint()}};
+  const done=()=>{const last=li>=LV.length-1;
+   B.innerHTML=`<h2>${last?'All levels done! 🎉':'Level complete! 🎉'}</h2><p>${last?'More levels coming soon ♡':''}</p><button class="gx-b" id="nl">${last?'Play level 1 again':'Next level ➜'}</button>`;
+   $('#nl').onclick=()=>{li=last?0:li+1;lvl()}};
+  paint()}
+ lvl()}
+
+/* ---------- 🎨 DRAW & GUESS ---------- */
+const WORDS='cat,bunny,cake,pizza,rainbow,flower,house,sun,moon,star,fish,heart,tree,car,apple,ice cream,butterfly,cupcake,dog,pancake,umbrella,robot,ghost,strawberry,snowman,balloon,guitar,castle,cloud,crown,candy,mushroom,penguin,teddy bear,donut'.split(',');
+function mkCanvas(box,o){
+ box.innerHTML=`<canvas width="600" height="450"></canvas><div class="gx-tools">${['#4a2c3b','#ff4d6d','#ff9f1c','#ffd93d','#4cc9a0','#4d96ff','#b983ff','#ffffff'].map(c=>`<button data-c="${c}" style="background:${c}"></button>`).join('')}<button data-w="3">·</button><button data-w="7">●</button><button data-w="16">⬤</button><button id="cl">🗑</button>${o.save?'<button id="sv">💾</button>':''}</div>`;
+ const cv=$('canvas',box),cx=cv.getContext('2d'),tl=$('.gx-tools',box);let col='#4a2c3b',w=5,down=false,buf=[],last=null,tm;
+ cx.lineCap=cx.lineJoin='round';
+ const line=(c,wd,a,b)=>{cx.strokeStyle=c;cx.lineWidth=wd;cx.beginPath();cx.moveTo(a[0]*600,a[1]*450);cx.lineTo(b[0]*600,b[1]*450);cx.stroke()};
+ const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+ const flush=()=>{if(buf.length>1&&o.onSeg)o.onSeg({c:col,w,p:buf});buf=buf.slice(-1)};
+ const api={can:!!o.can,
+  setCan(v){api.can=v;tl.style.display=v?'flex':'none'},
+  seg(m){for(let i=1;i<m.p.length;i++)line(m.c,m.w,m.p[i-1],m.p[i])},
+  clear(){cx.fillStyle='#fff';cx.fillRect(0,0,600,450)}};
+ cv.onpointerdown=e=>{if(!api.can)return;down=true;cv.setPointerCapture(e.pointerId);last=pos(e);buf=[last];line(col,w,last,last);tm=setInterval(flush,60)};
+ cv.onpointermove=e=>{if(!down)return;const p=pos(e);line(col,w,last,p);last=p;buf.push(p)};
+ cv.onpointerup=cv.onpointercancel=()=>{if(!down)return;down=false;clearInterval(tm);if(buf.length===1)buf.push(buf[0]);flush();buf=[]};
+ $$('[data-c]',box).forEach(b=>b.onclick=()=>col=b.dataset.c);
+ $$('[data-w]',box).forEach(b=>b.onclick=()=>w=+b.dataset.w);
+ $('#cl',box).onclick=()=>{api.clear();o.onClear&&o.onClear()};
+ if(o.save)$('#sv',box).onclick=()=>{const a=document.createElement('a');a.download='my-drawing.png';a.href=cv.toDataURL();a.click()};
+ api.setCan(api.can);api.clear();return api}
+
+function drawGame(){
+ title('Draw & Guess ✏️');const B=$('#gx-body'),S=getSB();
+ B.innerHTML=`<input id="gx-nm" placeholder="Your name" maxlength="14" value="${esc(localStorage.gxn||'')}"><br><button class="gx-b" id="gx-solo">🎨 Free draw (solo)</button>${S?`<br><button class="gx-b" id="gx-mk">➕ Create a room</button><br><input id="gx-cd" placeholder="Room code" maxlength="5" style="width:110px"><button class="gx-b alt" id="gx-jn">Join</button>`:`<p style="opacity:.7">Friend rooms need your Supabase client — see setup note ♡</p>`}`;
+ const nm=()=>{const n=($('#gx-nm').value.trim()||'Guest'+Math.floor(Math.random()*90+10)).slice(0,14);localStorage.gxn=n;return n};
+ $('#gx-solo').onclick=()=>{B.innerHTML='<div id="gx-cv"></div>';mkCanvas($('#gx-cv'),{can:true,save:true})};
+ if(S){$('#gx-mk').onclick=()=>room(Math.random().toString(36).slice(2,6).toUpperCase(),true,nm());
+  $('#gx-jn').onclick=()=>{const c=$('#gx-cd').value.trim().toUpperCase();if(c)room(c,false,nm())}}}
+
+function room(code,host,name){
+ const S=getSB(),B=$('#gx-body'),id=Math.random().toString(36).slice(2,8);
+ B.innerHTML=`<div class="gx-info"><span>Room ${code} (share it!)</span><span id="gx-time"></span></div><div id="gx-hint" class="gx-hint">Waiting for players…</div><div id="gx-cv"></div><div id="gx-pl"></div><div class="gx-ing"><input id="gx-gs" placeholder="Type your guess…" style="flex:1"><button class="gx-b" id="gx-send">Send</button></div><div id="gx-log" class="gx-log"></div><button class="gx-b" id="gx-go">▶ Start game</button>`;
+ if(!host)$('#gx-go').style.display='none';
+ const ch=S.channel('gx-draw-'+code,{config:{broadcast:{self:false},presence:{key:id}}});
+ let players={},scores={},order=[],turn=0,drawer=null,word='',guessed=new Set(),t0=0,tm=null,guard=null,ended=true;
+ const send=(event,payload)=>ch.send({type:'broadcast',event,payload});
+ const log=t=>$('#gx-log').insertAdjacentHTML('afterbegin',`<div>${t}</div>`);
+ const cv=mkCanvas($('#gx-cv'),{can:false,onSeg:m=>send('seg',m),onClear:()=>send('clear',{})});
+ const pl=()=>{$('#gx-pl').innerHTML=Object.keys(players).map(k=>`<span class="gx-chip ${k===drawer?'d':''}">${k===drawer?'✏️ ':''}${esc(players[k])}${k===id?' (you)':''} · ${scores[k]||0}</span>`).join('')};
+ const endTurn=()=>{const m={word};send('end',m);H.end(m)};
+ const next=()=>{
+  if(turn>=order.length*2){const m={s:scores};send('over',m);H.over(m);return}
+  const d=order[turn%order.length];turn++;if(!players[d]){next();return}
+  const m={d};send('turn',m);H.turn(m);clearTimeout(guard);
+  guard=setTimeout(()=>{if(!ended){const e={word:'?'};send('end',e);H.end(e)}},75000)};
+ const H={
+  start(p){order=p.order;scores={};turn=0;$('#gx-go').style.display='none';log('Game started! 🎉')},
+  turn(p){drawer=p.d;guessed=new Set();ended=false;t0=Date.now();cv.clear();cv.setCan(drawer===id);
+   word=drawer===id?rnd(WORDS):'';
+   $('#gx-hint').innerHTML=drawer===id?`Draw: <b>${word}</b>`:`✏️ ${esc(players[drawer]||'?')} is drawing — guess it!`;
+   clearInterval(tm);tm=setInterval(()=>{const left=60-Math.floor((Date.now()-t0)/1000);$('#gx-time').textContent='⏰ '+Math.max(0,left);if(left<=0&&drawer===id&&!ended)endTurn()},500);pl()},
+  seg(m){if(drawer!==id)cv.seg(m)},
+  clear(){if(drawer!==id)cv.clear()},
+  guess(p){
+   if(drawer!==id||ended||guessed.has(p.id))return;
+   if(p.text.trim().toLowerCase()===word.toLowerCase()){
+    const el=(Date.now()-t0)/1000,m={g:p.id,n:p.name,gp:Math.max(20,Math.round(100-el*1.2)),dp:25};
+    send('correct',m);H.correct(m);if(guessed.size>=Object.keys(players).length-1)endTurn()}
+   else{const m={n:p.name,t:p.text};send('chat',m);H.chat(m)}},
+  chat(m){log(`${esc(m.n)}: ${esc(m.t)}`)},
+  correct(m){guessed.add(m.g);scores[m.g]=(scores[m.g]||0)+m.gp;scores[drawer]=(scores[drawer]||0)+m.dp;log(`🎉 ${esc(m.n)} got it! +${m.gp}`);pl()},
+  end(p){ended=true;clearInterval(tm);clearTimeout(guard);cv.setCan(false);log(`The word was <b>${esc(p.word)}</b>`);$('#gx-hint').textContent='Next round soon…';if(host)setTimeout(next,4000)},
+  over(m){ended=true;scores=m.s;clearInterval(tm);cv.setCan(false);pl();
+   const top=Object.keys(players).sort((a,b)=>(scores[b]||0)-(scores[a]||0))[0];
+   $('#gx-hint').innerHTML=`🏆 ${esc(players[top]||'?')} wins!`;if(host){$('#gx-go').textContent='▶ Play again';$('#gx-go').style.display=''}}};
+ Object.keys(H).forEach(ev=>ch.on('broadcast',{event:ev},({payload})=>H[ev](payload)));
+ ch.on('presence',{event:'sync'},()=>{const s=ch.presenceState();players={};Object.keys(s).forEach(k=>players[k]=s[k][0].name);pl()});
+ ch.subscribe(st=>{if(st==='SUBSCRIBED')ch.track({name})});
+ $('#gx-go').onclick=()=>{const ids=Object.keys(players);if(ids.length<2)return toast('Need at least 2 players');const m={order:ids};send('start',m);H.start(m);next()};
+ const sg=()=>{const i=$('#gx-gs'),t=i.value.trim();if(!t||!drawer||drawer===id||ended)return;send('guess',{id,name,text:t});i.value=''};
+ $('#gx-send').onclick=sg;$('#gx-gs').onkeydown=e=>{if(e.key==='Enter')sg()};
+ stop=()=>{clearInterval(tm);clearTimeout(guard);S.removeChannel(ch)}}
+})();
+</script>
+<!-- 🎮 UNKNOWN GAME AREA · BATCH 2 -->
+<style>
+.gx-board{display:grid;gap:6px;margin:12px auto;max-width:360px}
+.gx-cell{aspect-ratio:1;border:0;border-radius:14px;background:var(--g-soft);font-size:30px;cursor:pointer;display:grid;place-items:center;padding:0}
+.gx-cell.c4{border-radius:50%}
+.gx-mm .gx-cell{font-size:0;background:var(--g-main)}
+.gx-mm .gx-cell::after{content:'♡';font-size:22px;color:#fff}
+.gx-mm .gx-cell.up,.gx-mm .gx-cell.ok{font-size:32px;background:#fff;border:2px solid var(--g-soft)}
+.gx-mm .gx-cell.up::after,.gx-mm .gx-cell.ok::after{content:''}
+.gx-mm .gx-cell.ok{opacity:.55}
+.gx-stack{display:flex;flex-direction:column-reverse;align-items:center;justify-content:flex-start;min-height:210px;margin:6px auto}
+.gx-sc{width:54px;height:54px;border-radius:50%;margin-bottom:-16px;border:2px solid rgba(0,0,0,.08)}
+.gx-cone{width:0;height:0;border-left:34px solid transparent;border-right:34px solid transparent;border-top:70px solid #e8b27d}
+.gx-bubble{display:inline-block;background:#fff;border:2px solid var(--g-soft);border-radius:16px;padding:6px 14px;font-size:24px}
+.gx-stat{display:flex;align-items:center;gap:8px;text-align:left;font-size:14px}
+.gx-stat .gx-bar{flex:1}
+</style>
+<script>
+(function(){
+if(!window.GX)return;
+const {$,$$,esc,rnd,title,toast,getSB,setStop}=window.GX;
+
+/* ---------- 🃏 MEMORY MATCH ---------- */
+function memory(){
+ title('Memory Match 🃏');const B=$('#gx-body');
+ B.innerHTML=`<p>Pick a size</p><button class="gx-b" data-n="6">Easy</button><button class="gx-b" data-n="8">Medium</button><button class="gx-b" data-n="12">Hard</button>`;
+ $$('[data-n]',B).forEach(b=>b.onclick=()=>play(+b.dataset.n));
+ function play(n){
+  const E=['🐰','🐱','🍓','🧁','🌸','⭐','🍩','🦋','🐻','🍒','🌈','🐧'].slice(0,n);
+  const cards=[...E,...E].sort(()=>Math.random()-.5);let open=[],moves=0,done=0,lock=false;
+  B.innerHTML=`<p>Moves: <b id="mv">0</b> · Best: ${localStorage['gxmm'+n]||'-'}</p><div class="gx-board gx-mm" style="grid-template-columns:repeat(4,1fr)">${cards.map(c=>`<button class="gx-cell">${c}</button>`).join('')}</div>`;
+  const cs=$$('.gx-cell',B);
+  cs.forEach((b,i)=>b.onclick=()=>{
+   if(lock||b.classList.contains('up')||b.classList.contains('ok'))return;
+   b.classList.add('up');open.push(i);
+   if(open.length===2){moves++;$('#mv').textContent=moves;const[a,c]=open;
+    if(cards[a]===cards[c]){cs[a].classList.replace('up','ok');cs[c].classList.replace('up','ok');open=[];done++;
+     if(done===n){const best=Math.min(moves,+localStorage['gxmm'+n]||999);localStorage['gxmm'+n]=best;
+      setTimeout(()=>{B.innerHTML=`<h2>You did it! 🎉</h2><p>${moves} moves · Best ${best}</p><button class="gx-b" id="ag">Play again</button>`;$('#ag').onclick=memory},500)}}
+    else{lock=true;setTimeout(()=>{cs[a].classList.remove('up');cs[c].classList.remove('up');open=[];lock=false},800)}}})}}
+
+/* ---------- 🍦 ICE CREAM SHOP ---------- */
+function iceCream(){
+ title('Ice Cream Shop 🍦');const B=$('#gx-body');
+ const FL={'🍓':'#ff9ec7','🍫':'#8b5a3c','🍋':'#ffe66d','🍃':'#a8e6cf','🫐':'#b9a3ff'},fk=Object.keys(FL),TP=['🍒','✨','🍪'];
+ let n=0,coins=0;
+ function order(){
+  if(n>=5)return fin();
+  const c=rnd(['👧','🧒','👩','🐰','🐱','🐻','🦊']);
+  const want=Array.from({length:1+Math.floor(Math.random()*3)},()=>rnd(fk)),wt=rnd(TP);let mine=[],mt='';
+  const paint=()=>{
+   B.innerHTML=`<p>Customer ${n+1}/5 · 🪙 ${coins}</p><div style="font-size:44px">${c}</div><div class="gx-bubble">${want.join(' ')} + ${wt}</div><p style="font-size:12px;opacity:.6">(scoops bottom → top, then topping)</p><div class="gx-stack"><div class="gx-cone"></div>${mine.map(f=>`<div class="gx-sc" style="background:${FL[f]}"></div>`).join('')}${mt?`<div style="font-size:26px;margin-bottom:-10px">${mt}</div>`:''}</div><div class="gx-ing">${fk.map(f=>`<button data-f="${f}">${f}</button>`).join('')}</div><div class="gx-ing">${TP.map(t=>`<button data-t="${t}">${t}</button>`).join('')}<button id="un">↩</button></div><button class="gx-b" id="sv">Serve 🍦</button>`;
+   $$('[data-f]',B).forEach(b=>b.onclick=()=>{if(mine.length<3){mine.push(b.dataset.f);paint()}});
+   $$('[data-t]',B).forEach(b=>b.onclick=()=>{mt=b.dataset.t;paint()});
+   $('#un').onclick=()=>{if(mt)mt='';else mine.pop();paint()};
+   $('#sv').onclick=()=>{
+    const m=want.reduce((a,f,i)=>a+(mine[i]===f?1:0),0)+(mt===wt?1:0),tot=want.length+1;
+    const pts=Math.round(20*Math.max(0,m-(mine.length>want.length?1:0))/tot);
+    coins+=pts;toast(pts>=20?'Perfect! 🌟':'+'+pts+' 🪙');n++;order()}};
+  paint()}
+ function fin(){const st=coins>=85?3:coins>=55?2:1,best=Math.max(coins,+localStorage.gxic||0);localStorage.gxic=best;
+  B.innerHTML=`<h2>${'⭐'.repeat(st)}</h2><p>You earned 🪙 ${coins}/100 · Best ${best}</p><button class="gx-b" id="ag">Open again</button>`;$('#ag').onclick=iceCream}
+ order()}
+
+/* ---------- 🐰 MY PET ---------- */
+function pet(){
+ title('My Pet 🐰');const B=$('#gx-body');
+ let s=null;try{s=JSON.parse(localStorage.gxpet||'null')}catch(e){}
+ const save=()=>localStorage.gxpet=JSON.stringify(s);
+ const clamp=v=>Math.max(0,Math.min(100,v));
+ const decay=()=>{const m=(Date.now()-s.t)/60000;s.h=clamp(s.h-m*.5);s.f=clamp(s.f-m*.4);s.c=clamp(s.c-m*.3);s.t=Date.now()};
+ function adopt(){
+  B.innerHTML=`<p>Choose a pet to adopt ♡</p><div class="gx-ing">${['🐰','🐱','🐻','🐶','🦊'].map(p=>`<button data-p="${p}" style="font-size:40px">${p}</button>`).join('')}</div><input id="pn" placeholder="Name it" maxlength="12">`;
+  $$('[data-p]',B).forEach(b=>b.onclick=()=>{s={p:b.dataset.p,n:$('#pn').value.trim()||'Mochi',h:80,f:80,c:80,t:Date.now()};save();home()})}
+ function home(){
+  decay();save();
+  B.innerHTML=`<h3>${esc(s.n)}</h3><div id="pe" style="font-size:110px;line-height:1.1">${s.p}</div><div id="pm" style="margin:6px"></div>
+  <div class="gx-stat">🥕<div class="gx-bar"><i id="bh"></i></div></div><div class="gx-stat">🧶<div class="gx-bar"><i id="bf"></i></div></div><div class="gx-stat">🫧<div class="gx-bar"><i id="bc"></i></div></div>
+  <div class="gx-ing"><button id="a1">🥕 Feed</button><button id="a2">🧶 Play</button><button id="a3">🫧 Wash</button></div><button class="gx-b alt" id="nw">Adopt a new pet</button>`;
+  const upd=()=>{$('#bh').style.width=s.h+'%';$('#bf').style.width=s.f+'%';$('#bc').style.width=s.c+'%';
+   const a=(s.h+s.f+s.c)/3;$('#pm').textContent=a>70?'😊 Happy':a>40?'😐 Doing okay':'😢 Needs you!'};
+  const act=fn=>{decay();fn();s.h=clamp(s.h);s.f=clamp(s.f);s.c=clamp(s.c);save();upd();$('#pe').animate([{transform:'translateY(0)'},{transform:'translateY(-18px)'},{transform:'none'}],350)};
+  $('#a1').onclick=()=>act(()=>s.h+=25);
+  $('#a2').onclick=()=>act(()=>{s.f+=25;s.h-=5});
+  $('#a3').onclick=()=>act(()=>s.c+=30);
+  $('#nw').onclick=()=>{if(confirm('Adopt a new pet? Your current one will go away 🥺')){s=null;localStorage.removeItem('gxpet');adopt()}};
+  upd();const t=setInterval(()=>{decay();upd()},20000);setStop(()=>clearInterval(t))}
+ s?home():adopt()}
+
+/* ---------- ⭕ TIC-TAC-TOE & 🔴 CONNECT 4 ---------- */
+const DU={ttt:{t:'Tic-Tac-Toe ⭕',w:3,h:3,n:3,g:0,sy:['❤️','⭐']},c4:{t:'Connect 4 🔴',w:7,h:6,n:4,g:1,sy:['🌸','💙']}};
+function duelMenu(k){
+ const d=DU[k],B=$('#gx-body'),S=getSB();title(d.t);
+ B.innerHTML=`<button class="gx-b" id="lo">👥 Same device (2 players)</button>${S?`<br><button class="gx-b" id="mk">➕ Create room</button><br><input id="cd" placeholder="Room code" maxlength="5" style="width:110px"><button class="gx-b alt" id="jn">Join</button>`:'<p style="opacity:.7">Friend rooms need your Supabase client ♡</p>'}`;
+ $('#lo').onclick=()=>duel(k,'local');
+ if(S){$('#mk').onclick=()=>duel(k,'host',Math.random().toString(36).slice(2,6).toUpperCase());
+  $('#jn').onclick=()=>{const c=$('#cd').value.trim().toUpperCase();if(c)duel(k,'guest',c)}}}
+function duel(k,mode,code){
+ const d=DU[k],B=$('#gx-body'),S=mode==='local'?null:getSB(),me=mode==='guest'?2:1,{w,h,n,g,sy}=d;
+ let b=Array(w*h).fill(0),turn=1,win=0,full=false,pc=1,ch=null;
+ B.innerHTML=`<div id="dst" style="font-weight:700;font-size:17px"></div><div id="dbd" class="gx-board" style="grid-template-columns:repeat(${w},1fr)"></div><button class="gx-b alt" id="rs">🔄 Rematch</button>`;
+ const chk=idx=>{const x=idx%w,y=(idx/w)|0,p=b[idx];
+  return [[1,0],[0,1],[1,1],[1,-1]].some(([dx,dy])=>{let c=1;for(const s of[1,-1]){let X=x+dx*s,Y=y+dy*s;while(X>=0&&X<w&&Y>=0&&Y<h&&b[Y*w+X]===p){c++;X+=dx*s;Y+=dy*s}}return c>=n})};
+ const place=i=>{let idx=i;
+  if(g){const c=i%w;idx=-1;for(let r=h-1;r>=0;r--)if(!b[r*w+c]){idx=r*w+c;break}}
+  if(idx<0||b[idx]||win||full)return false;
+  b[idx]=turn;
+  if(chk(idx))win=turn;else if(b.every(x=>x))full=true;else turn=3-turn;
+  return true};
+ const tap=i=>{if(mode!=='local'&&(pc<2||turn!==me))return;
+  if(place(i)){if(ch)ch.send({type:'broadcast',event:'move',payload:{i:g?i%w:i}});draw()}};
+ function draw(){
+  $('#dbd').innerHTML=b.map((v,i)=>`<button class="gx-cell ${g?'c4':''}" data-i="${i}">${v?sy[v-1]:''}</button>`).join('');
+  $$('.gx-cell',B).forEach(c=>c.onclick=()=>tap(+c.dataset.i));
+  let t;
+  if(mode!=='local'&&pc<2)t='Waiting for a friend… code: <b>'+code+'</b>';
+  else if(win)t=mode==='local'?`${sy[win-1]} wins! 🎉`:win===me?'You win! 🎉':'They win 🥺';
+  else if(full)t='Draw! 🤝';
+  else t=mode==='local'?`${sy[turn-1]}'s turn`:turn===me?`Your turn ${sy[turn-1]}`:'Their turn…';
+  $('#dst').innerHTML=t}
+ const reset=()=>{b=Array(w*h).fill(0);turn=1;win=0;full=false;draw()};
+ $('#rs').onclick=()=>{reset();if(ch)ch.send({type:'broadcast',event:'reset',payload:{}})};
+ if(S){
+  ch=S.channel('gx-'+k+'-'+code,{config:{broadcast:{self:false},presence:{key:Math.random().toString(36).slice(2,8)}}});
+  ch.on('broadcast',{event:'move'},({payload})=>{if(place(payload.i))draw()});
+  ch.on('broadcast',{event:'reset'},()=>reset());
+  ch.on('presence',{event:'sync'},()=>{pc=Object.keys(ch.presenceState()).length;draw()});
+  ch.subscribe(s=>{if(s==='SUBSCRIBED')ch.track({on:1})});
+  setStop(()=>S.removeChannel(ch))}
+ draw()}
+
+GX_GAMES.push(
+ ['🃏','Memory Match','solo',memory],
+ ['🍦','Ice Cream Shop','solo',iceCream],
+ ['🐰','My Pet','solo · come back daily',pet],
+ ['⭕','Tic-Tac-Toe','friends or same device',()=>duelMenu('ttt')],
+ ['🔴','Connect 4','friends or same device',()=>duelMenu('c4')]);
+})();
+</script>
 </body>
 </html>
