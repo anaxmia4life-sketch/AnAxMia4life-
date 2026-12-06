@@ -12237,6 +12237,276 @@ try {
 } catch (err) {
   console.error("Multi-picture blog posts failed:", err);
 }
+// ===== STORIES: smaller like heart =====
+try {
+  const s = document.createElement("style");
+  s.textContent = `
+.st-like { padding: 6px 7px 4px !important; }
+.st-like > span:first-child { width: 22px !important; height: 22px !important; }
+.st-like small { font-size: 10px !important; min-height: 0 !important; }
+`;
+  document.head.appendChild(s);
+} catch (err) {
+  console.error("Smaller story heart failed:", err);
+}
+
+// ===== BLOG: see who liked your posts + reply to comments =====
+try {
+  const sec = byId("blogSection");
+  const createPanel = sec && Array.from(sec.children).find(el => el.classList.contains("panel"));
+  if (!createPanel) throw new Error("Blog section not found.");
+
+  const css = document.createElement("style");
+  css.textContent = `
+#myPosts { margin-top: 24px; }
+#myPosts .mp-card { padding: 16px; background: #fffdfb; border: 1px solid #eee5dc; border-radius: 15px; margin: 12px 0; text-align: left; }
+#myPosts .mp-card h3 { margin: 0 0 2px; font-size: 17px; overflow-wrap: anywhere; }
+#myPosts .mp-date { font-size: 12px; color: var(--muted); }
+#myPosts .mp-text { margin: 8px 0 10px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+#myPosts .mp-row { display: flex; gap: 8px; flex-wrap: wrap; }
+#myPosts .mp-row button { border: 0; border-radius: 20px; padding: 8px 15px; background: var(--blue); color: var(--ink); }
+#myPosts .mp-row button.on { background: var(--pink); font-weight: 700; }
+#myPosts .mp-pane { margin-top: 12px; padding-top: 8px; border-top: 1px dashed #dce7f5; }
+#myPosts .mp-person, #myPosts .mp-c { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; }
+#myPosts .mp-person { align-items: center; }
+#myPosts .mp-person img, #myPosts .mp-c img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid var(--pink); background: var(--blue); flex: none; margin: 0; }
+#myPosts .mp-n { margin-left: 30px; }
+#myPosts .mp-n img { width: 28px; height: 28px; }
+#myPosts .mp-cb { flex: 1; min-width: 0; }
+#myPosts .mp-ch { font-size: 12px; color: var(--muted); }
+#myPosts .mp-ch .link-btn { color: var(--ink); font-size: 13px; }
+#myPosts .mp-ct { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; margin-top: 2px; }
+#myPosts .mp-to { color: var(--muted); }
+#myPosts .mp-rb { border: 0; background: none; padding: 2px 0; font-size: 12px; font-weight: 700; color: #8295b8; }
+#myPosts .mp-form { display: flex; gap: 8px; margin-top: 6px; }
+#myPosts .mp-form input { margin: 0; flex: 1; min-width: 0; }
+#myPosts .mp-form button { border: 0; border-radius: 12px; padding: 0 14px; background: var(--blue); color: var(--ink); white-space: nowrap; }
+`;
+  document.head.appendChild(css);
+
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+  const when = iso => iso ? new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+  const PREFIX_RE = /^↪ @([^:]{1,60}): /;
+
+  const box = mk("div");
+  box.id = "myPosts";
+  box.innerHTML = '<h3 class="section-title">YOUR POSTS ♡</h3><p class="subtitle">Tap ♡ to see who liked a post. Tap 💬 to read comments and reply.</p><p id="mpMsg" class="status"></p><div id="myPostsList">Loading...</div>';
+  createPanel.after(box);
+
+  let DATA = { posts: [], likes: [], comments: [] };
+  const OPEN = {};
+  let token = 0;
+
+  async function load() {
+    if (!currentProfile) return;
+    const list = byId("myPostsList");
+    const my = ++token;
+    try {
+      const { data: posts, error } = await db.from("posts").select("*")
+        .eq("user_id", currentProfile.id).order("created_at", { ascending: false }).limit(30);
+      if (error) throw error;
+      if (my !== token) return;
+      if (!posts || !posts.length) { list.textContent = "You haven't posted yet. Your posts will show up here ♡"; return; }
+
+      const ids = posts.map(p => String(p.id));
+      const [lr, cr] = await Promise.all([
+        db.from("post_likes").select("post_id, user_id").in("post_id", ids),
+        db.from("post_comments").select("*").in("post_id", ids).order("created_at", { ascending: true })
+      ]);
+      const likes = lr.data || [], comments = cr.data || [];
+      await ensureProfiles([...likes.map(l => l.user_id), ...comments.map(c => c.user_id)]);
+      if (my !== token) return;
+      DATA = { posts, likes, comments };
+      render();
+    } catch (err) {
+      list.textContent = err.message || String(err);
+    }
+  }
+
+  function render() {
+    const list = byId("myPostsList");
+    list.replaceChildren();
+
+    DATA.posts.forEach(post => {
+      const key = String(post.id);
+      const pl = [...new Set(DATA.likes.filter(l => String(l.post_id) === key).map(l => l.user_id))];
+      const pc = DATA.comments.filter(c => String(c.post_id) === key);
+
+      const card = mk("article", "mp-card");
+      card.appendChild(mk("h3", "", post.title || "Untitled post"));
+      card.appendChild(mk("div", "mp-date", when(post.created_at)));
+
+      const body = String(post.content || "").replace(/\u200b/g, "").trim();
+      if (body) card.appendChild(mk("div", "mp-text", body.length > 160 ? body.slice(0, 160) + "…" : body));
+
+      const row = mk("div", "mp-row");
+      const lb = mk("button", "", "♡ " + pl.length);
+      const cb = mk("button", "", "💬 " + pc.length);
+      lb.type = "button"; cb.type = "button";
+      row.append(lb, cb);
+      card.appendChild(row);
+
+      const pane = mk("div", "mp-pane hidden");
+      card.appendChild(pane);
+
+      const paint = () => {
+        const which = OPEN[key] || "";
+        lb.classList.toggle("on", which === "likes");
+        cb.classList.toggle("on", which === "comments");
+        pane.classList.toggle("hidden", !which);
+        pane.replaceChildren();
+        if (which === "likes") likesPane(pane, pl);
+        if (which === "comments") commentsPane(pane, pc);
+      };
+      lb.addEventListener("click", () => { OPEN[key] = OPEN[key] === "likes" ? "" : "likes"; paint(); });
+      cb.addEventListener("click", () => { OPEN[key] = OPEN[key] === "comments" ? "" : "comments"; paint(); });
+      paint();
+
+      list.appendChild(card);
+    });
+  }
+
+  function likesPane(pane, ids) {
+    if (!ids.length) { pane.textContent = "No likes yet ♡"; return; }
+    ids.forEach(id => {
+      const p = profileCache.get(id);
+      const row = mk("div", "mp-person");
+      const img = document.createElement("img");
+      img.src = safeUrl(p && p.avatar_url) || PLACEHOLDER_AVATAR;
+      img.alt = "";
+      row.append(img, profileLink(id, nameOfProfile(p)));
+      pane.appendChild(row);
+    });
+  }
+
+  function commentsPane(pane, pc) {
+    if (!pc.length) { pane.textContent = "No comments yet ♡"; return; }
+
+    const byKey = new Map(pc.filter(c => c.id !== undefined && c.id !== null).map(c => [String(c.id), c]));
+    const rootOf = c => {
+      let r = c, g = 0;
+      while (r.reply_to != null && byKey.has(String(r.reply_to)) && g++ < 5) r = byKey.get(String(r.reply_to));
+      return r;
+    };
+
+    const tops = [], kids = new Map();
+    pc.forEach(c => {
+      const r = rootOf(c);
+      if (r === c) tops.push(c);
+      else {
+        const k = String(r.id);
+        if (!kids.has(k)) kids.set(k, []);
+        kids.get(k).push(c);
+      }
+    });
+
+    tops.forEach(c => {
+      pane.appendChild(node(c, c, false));
+      (kids.get(String(c.id)) || []).forEach(k => pane.appendChild(node(k, c, true)));
+    });
+  }
+
+  function node(c, root, nested) {
+    const p = profileCache.get(c.user_id);
+    const name = nameOfProfile(p);
+    const rootName = nameOfProfile(profileCache.get(root.user_id));
+
+    let txt = String(c.content || ""), to = "";
+    if (nested) {
+      const m = txt.match(PREFIX_RE);
+      if (m) { txt = txt.slice(m[0].length); if (m[1] !== rootName) to = "@" + m[1] + " "; }
+    }
+
+    const wrap = mk("div", "mp-c" + (nested ? " mp-n" : ""));
+    const img = document.createElement("img");
+    img.src = safeUrl(p && p.avatar_url) || PLACEHOLDER_AVATAR;
+    img.alt = "";
+
+    const cbox = mk("div", "mp-cb");
+    const head = mk("div", "mp-ch");
+    head.appendChild(profileLink(c.user_id, name));
+    head.append(" · " + when(c.created_at));
+
+    const text = mk("div", "mp-ct");
+    if (to) text.appendChild(mk("span", "mp-to", to));
+    text.append(txt);
+
+    const rb = mk("button", "mp-rb", "Reply");
+    rb.type = "button";
+
+    const form = mk("div", "mp-form hidden");
+    const input = document.createElement("input");
+    input.maxLength = 400;
+    input.placeholder = "Reply to " + name + "...";
+    input.autocomplete = "off";
+    const send = mk("button", "", "Send ♡");
+    send.type = "button";
+    form.append(input, send);
+
+    rb.addEventListener("click", () => {
+      form.classList.toggle("hidden");
+      if (!form.classList.contains("hidden")) input.focus();
+    });
+    send.addEventListener("click", () => reply(c, root, input, send));
+    input.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); reply(c, root, input, send); }
+    });
+
+    cbox.append(head, text, rb, form);
+    wrap.append(img, cbox);
+    return wrap;
+  }
+
+  async function reply(c, root, input, send) {
+    const text = input.value.trim();
+    if (!text || !currentProfile) return;
+    const toName = nameOfProfile(profileCache.get(c.user_id));
+    const row = {
+      post_id: String(c.post_id),
+      user_id: currentProfile.id,
+      content: ("↪ @" + toName + ": " + text).slice(0, 480)
+    };
+    if (root.id !== undefined && root.id !== null) row.reply_to = String(root.id);
+
+    send.disabled = true;
+    try {
+      let res = await db.from("post_comments").insert(row).select().single();
+      if (res.error && /reply_to/i.test(res.error.message)) {
+        delete row.reply_to;
+        res = await db.from("post_comments").insert(row).select().single();
+      }
+      if (res.error) throw res.error;
+      await ensureProfiles([currentProfile.id]);
+      DATA.comments.push(res.data);
+      OPEN[String(c.post_id)] = "comments";
+      showMessage("mpMsg", "");
+      render();
+    } catch (err) {
+      showMessage("mpMsg", err.message || String(err), true);
+      send.disabled = false;
+    }
+  }
+
+  /* refresh whenever the Blog tab opens or a post is published */
+  const prevLoadPosts = loadPosts;
+  loadPosts = async function () {
+    const r = await prevLoadPosts.apply(this, arguments);
+    if (!byId("blogSection").classList.contains("hidden")) load();
+    return r;
+  };
+
+  byId("logoutButton").addEventListener("click", () => {
+    token++;
+    byId("myPostsList").replaceChildren();
+  });
+} catch (err) {
+  console.error("Blog likes + replies add-on failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
