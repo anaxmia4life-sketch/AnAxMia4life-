@@ -11122,6 +11122,88 @@ try {
 } catch (err) {
   console.error("Story progress + error add-on failed:", err);
 }
+// ===== AUTH: forgot password =====
+try {
+  const cameFromReset = /type=recovery/.test(location.hash || "");
+
+  const css = document.createElement("style");
+  css.textContent = `
+#forgotBtn { display: block; margin: 12px auto 0; font-size: 14px; color: var(--muted); }
+#pwReset { position: fixed; inset: 0; z-index: 100003; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 14px; }
+#pwReset .pw-card { background: #fff; color: #34445D; width: min(400px, 100%); border-radius: 20px; padding: 20px; }
+#pwReset h3 { margin: 0 0 6px; font-family: "DM Serif Display", serif; font-size: 22px; }
+`;
+  document.head.appendChild(css);
+
+  const forgot = document.createElement("button");
+  forgot.type = "button";
+  forgot.id = "forgotBtn";
+  forgot.className = "link-btn";
+  forgot.textContent = "Forgot password?";
+  byId("authForm").after(forgot);
+
+  const syncVisibility = () => forgot.classList.toggle("hidden", mode !== "login");
+  new MutationObserver(syncVisibility).observe(byId("loginTab"), { attributes: true, attributeFilter: ["class"] });
+  syncVisibility();
+
+  forgot.addEventListener("click", async () => {
+    const email = byId("email").value.trim();
+    if (!email) { showMessage("message", "Type your email above first, then tap Forgot password.", true); byId("email").focus(); return; }
+    forgot.disabled = true;
+    showMessage("message", "Sending...");
+    try {
+      const { error } = await db.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname
+      });
+      if (error) throw error;
+      showMessage("message", "If that email has an account, a reset link is on its way. Check your inbox and spam.");
+    } catch (err) {
+      showMessage("message", err.message, true);
+    }
+    setTimeout(() => { forgot.disabled = false; }, 60000);
+  });
+
+  function openReset() {
+    if (document.getElementById("pwReset")) return;
+    const wrap = document.createElement("div");
+    wrap.id = "pwReset";
+    wrap.innerHTML = `
+      <div class="pw-card">
+        <h3>Choose a new password</h3>
+        <input type="password" data-a placeholder="New password" minlength="6" autocomplete="new-password">
+        <input type="password" data-b placeholder="Type it again" minlength="6" autocomplete="new-password">
+        <button type="button" class="primary full" data-save>Save password ♡</button>
+        <p class="status" data-msg></p>
+      </div>`;
+    document.body.appendChild(wrap);
+    const $ = s => wrap.querySelector(s);
+    const say = (t, bad) => { $("[data-msg]").textContent = t; $("[data-msg]").style.color = bad ? "#b34c64" : "#557c66"; };
+
+    $("[data-save]").addEventListener("click", async () => {
+      const a = $("[data-a]").value, b = $("[data-b]").value;
+      if (a.length < 6) { say("Use at least 6 characters.", true); return; }
+      if (a !== b) { say("Those two don't match.", true); return; }
+      $("[data-save]").disabled = true;
+      say("Saving...");
+      try {
+        const { error } = await db.auth.updateUser({ password: a });
+        if (error) throw error;
+        say("Password changed! ♡");
+        setTimeout(() => wrap.remove(), 1200);
+      } catch (err) {
+        say(err.message, true);
+        $("[data-save]").disabled = false;
+      }
+    });
+  }
+
+  db.auth.onAuthStateChange(event => {
+    if (event === "PASSWORD_RECOVERY") setTimeout(openReset, 300);
+  });
+  if (cameFromReset) setTimeout(openReset, 1500);
+} catch (err) {
+  console.error("Forgot password add-on failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
