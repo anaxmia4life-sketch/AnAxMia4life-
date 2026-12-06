@@ -12769,5 +12769,171 @@ GX_GAMES.push(
  ['☕','Cozy Café','solo · upgrade shop',cafe]);
 })();
 </script>
+<!-- 🎮 UNKNOWN GAME AREA · BATCH 4 + THEME -->
+<style>
+/* 🎨 your colors for ALL games */
+#gx,#gx-btn{--g-main:var(--purple,#BFC7E8);--g-soft:var(--blue,#DCEBFA);--g-bg:var(--cream,#FAFCFF);--g-text:var(--ink,#34445D);--g-pink:var(--pink,#F5E5EF)}
+#gx-btn,#gx .gx-b,#gx .gx-cx.sl,#gx .gx-chip.d,#gx .gx-w i.on{color:var(--ink,#34445D)}
+#gx .gx-b.alt{background:var(--pink,#F5E5EF)}
+#gx-btn{border:2px solid #fff}
+#gx .gx-mm .gx-cell::after{color:var(--ink,#34445D)}
+#gx .gx-w i.th{background:var(--pink,#F5E5EF);color:var(--ink,#34445D)}
+/* piano */
+.gx-pk{position:relative;display:flex;height:200px;max-width:380px;margin:12px auto;touch-action:none;user-select:none}
+.gx-wk{flex:1;background:#fff;border:2px solid var(--g-soft);border-radius:0 0 10px 10px;cursor:pointer}
+.gx-wk.on{background:var(--g-main)}
+.gx-wk.tg{background:var(--pink,#F5E5EF);box-shadow:inset 0 0 0 3px var(--g-main)}
+.gx-bk{position:absolute;top:0;width:7%;height:62%;background:var(--ink,#34445D);border-radius:0 0 8px 8px;z-index:2;cursor:pointer}
+.gx-bk.on{background:var(--g-main)}
+.gx-bk.tg{background:var(--muted,#8996AA)}
+/* scrapbook */
+.gx-pg{position:relative;width:100%;max-width:320px;aspect-ratio:4/5;margin:10px auto;border-radius:16px;border:3px solid var(--g-soft);overflow:hidden;touch-action:none;box-sizing:border-box}
+.gx-st{position:absolute;transform:translate(-50%,-50%);line-height:1;cursor:grab;user-select:none;white-space:nowrap}
+.gx-st.sel{outline:2px dashed var(--g-text);outline-offset:4px;border-radius:6px}
+</style>
+<script>
+(function(){
+if(!window.GX)return;
+const {$,$$,esc,rnd,title,toast,getSB,setStop}=window.GX;
+
+/* ---------- 🎹 PIANO ---------- */
+function piano(){
+ title('Piano 🎹');const B=$('#gx-body');
+ const WK=[0,2,4,5,7,9,11,12],BK=[[1,0],[3,1],[6,3],[8,4],[10,5]];
+ const SONG=[0,0,7,7,9,9,7,5,5,4,4,2,2,0,7,7,5,5,4,4,2,7,7,5,5,4,4,2,0,0,7,7,9,9,7,5,5,4,4,2,2,0];
+ let ac=null,oct=0,wave='triangle',rec=null,tape=[],learn=-1,tms=[];
+ B.innerHTML=`<div class="gx-pk" id="pk">${WK.map(s=>`<div class="gx-wk" data-s="${s}"></div>`).join('')}${BK.map(([s,i])=>`<div class="gx-bk" data-s="${s}" style="left:${(i+1)*12.5-3.5}%"></div>`).join('')}</div>
+ <div class="gx-ing"><button id="o1">⬇ Octave</button><b id="ov">0</b><button id="o2">⬆ Octave</button></div>
+ <div class="gx-ing"><button data-w="sine">🌙 Soft</button><button data-w="triangle">🔔 Bell</button><button data-w="square">👾 Chip</button></div>
+ <button class="gx-b alt" id="rc">⏺ Record</button><button class="gx-b alt" id="pl">▶ Play</button><button class="gx-b" id="ln">🎓 Learn a song</button>`;
+ const sound=m=>{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+  const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=wave;o.frequency.value=440*Math.pow(2,(m-69)/12);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+1.3);
+  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+1.4)};
+ const mark=()=>{$$('#pk [data-s]').forEach(k=>k.classList.remove('tg'));
+  if(learn>=0&&learn<SONG.length){const k=$('#pk [data-s="'+SONG[learn]+'"]');if(k)k.classList.add('tg')}};
+ const hit=(s,el)=>{const m=60+12*oct+s;sound(m);el.classList.add('on');setTimeout(()=>el.classList.remove('on'),160);
+  if(rec!==null)tape.push([Date.now()-rec,m]);
+  if(learn>=0&&oct===0&&s===SONG[learn]){learn++;if(learn>=SONG.length){learn=-1;toast('🎉 You played the whole song!')}mark()}};
+ $('#pk').onpointerdown=e=>{const k=e.target.closest('[data-s]');if(k)hit(+k.dataset.s,k)};
+ $('#o1').onclick=()=>{oct=Math.max(-1,oct-1);$('#ov').textContent=oct};
+ $('#o2').onclick=()=>{oct=Math.min(1,oct+1);$('#ov').textContent=oct};
+ $$('[data-w]',B).forEach(b=>b.onclick=()=>{wave=b.dataset.w;toast('Sound changed ♪')});
+ $('#rc').onclick=()=>{if(rec===null){rec=Date.now();tape=[];$('#rc').textContent='⏹ Stop'}else{rec=null;$('#rc').textContent='⏺ Record';toast(tape.length+' notes saved')}};
+ $('#pl').onclick=()=>{if(!tape.length)return toast('Record something first 🎶');tms.forEach(clearTimeout);const t0=tape[0][0];tms=tape.map(([t,m])=>setTimeout(()=>sound(m),t-t0))};
+ $('#ln').onclick=()=>{oct=0;$('#ov').textContent=0;learn=0;mark();toast('Press the glowing key ✨')};
+ setStop(()=>{tms.forEach(clearTimeout);if(ac&&ac.close)ac.close()})}
+
+/* ---------- 🖼️ PIXEL ART ---------- */
+function pixel(){
+ title('Pixel Art 🖼️');const B=$('#gx-body');
+ const PAL=['#34445D','#8996AA','#C8CED8','#ffffff','#F5E5EF','#DCEBFA','#BFC7E8','#ff9ec7','#ff6b8a','#ffb86b','#ffe66d','#a8e6cf','#4cc9a0','#6bb6ff','#b983ff','#8b5a3c'];
+ const S=336;let N=16,g=[],col=PAL[0],tool='p',down=false;
+ try{const d=JSON.parse(localStorage.gxpx||'null');if(d&&d.g&&d.g.length===d.n*d.n){N=d.n;g=d.g}}catch(e){}
+ if(!g.length)g=Array(N*N).fill('');
+ const save=()=>localStorage.gxpx=JSON.stringify({n:N,g});
+ B.innerHTML=`<canvas id="px" width="${S}" height="${S}" style="max-width:${S}px"></canvas><div class="gx-ing" id="pp"></div><div class="gx-ing"><button data-t="p">✏️</button><button data-t="e">🧽</button><button data-t="f">🪣</button><button id="s16">16×16</button><button id="s24">24×24</button></div><button class="gx-b alt" id="pc">🗑 Clear</button><button class="gx-b" id="ps">💾 Save picture</button>`;
+ const cv=$('#px'),x=cv.getContext('2d');
+ const draw=(gl=true)=>{const c=S/N;x.fillStyle='#fff';x.fillRect(0,0,S,S);
+  g.forEach((v,i)=>{if(v){x.fillStyle=v;x.fillRect((i%N)*c,((i/N)|0)*c,c,c)}});
+  if(gl){x.strokeStyle='rgba(52,68,93,.12)';x.lineWidth=1;x.beginPath();for(let i=0;i<=N;i++){x.moveTo(i*c,0);x.lineTo(i*c,S);x.moveTo(0,i*c);x.lineTo(S,i*c)}x.stroke()}};
+ const pal=()=>{$('#pp').innerHTML=PAL.map(c=>`<button data-c="${c}" style="background:${c};width:34px;height:34px;${c===col?'border-color:#34445D;border-width:3px':''}"></button>`).join('');
+  $$('[data-c]',B).forEach(b=>b.onclick=()=>{col=b.dataset.c;if(tool==='e')tool='p';pal()})};
+ const fill=(i,c)=>{const t=g[i];if(t===c)return;const st=[i];
+  while(st.length){const k=st.pop();if(g[k]!==t)continue;g[k]=c;const px=k%N,py=(k/N)|0;
+   if(px>0)st.push(k-1);if(px<N-1)st.push(k+1);if(py>0)st.push(k-N);if(py<N-1)st.push(k+N)}};
+ const cell=e=>{const r=cv.getBoundingClientRect(),cx=Math.floor((e.clientX-r.left)/r.width*N),cy=Math.floor((e.clientY-r.top)/r.height*N);return cx<0||cy<0||cx>=N||cy>=N?-1:cy*N+cx};
+ const paint=i=>{if(i<0)return;if(tool==='f')fill(i,col);else g[i]=tool==='e'?'':col;draw()};
+ cv.onpointerdown=e=>{down=true;cv.setPointerCapture(e.pointerId);paint(cell(e))};
+ cv.onpointermove=e=>{if(down&&tool!=='f')paint(cell(e))};
+ cv.onpointerup=cv.onpointercancel=()=>{if(down){down=false;save()}};
+ $$('[data-t]',B).forEach(b=>b.onclick=()=>{tool=b.dataset.t;toast(tool==='p'?'Pencil ✏️':tool==='e'?'Eraser 🧽':'Bucket 🪣')});
+ const resize=n=>{if(confirm('Changing size clears your picture. Continue?')){N=n;g=Array(N*N).fill('');save();draw()}};
+ $('#s16').onclick=()=>resize(16);$('#s24').onclick=()=>resize(24);
+ $('#pc').onclick=()=>{if(confirm('Clear the whole picture?')){g=Array(N*N).fill('');save();draw()}};
+ $('#ps').onclick=()=>{draw(false);const a=document.createElement('a');a.download='my-pixel-art.png';a.href=cv.toDataURL();a.click();draw(true)};
+ pal();draw()}
+
+/* ---------- 📔 STICKER SCRAPBOOK ---------- */
+function scrap(){
+ title('Scrapbook 📔');const B=$('#gx-body');
+ const ST=['🌸','🌷','⭐','💖','🦋','🐰','🐱','🍓','🧁','🌈','☁️','🎀','✨','🍀','🐻','🎵','🌙','☕','🍰','💌'];
+ const BGS=['#FAFCFF','#F5E5EF','#DCEBFA','#E8E4F5','#fff8e1','#e6f7ee'];
+ let s=null;try{s=JSON.parse(localStorage.gxsb||'null')}catch(e){}
+ s=s||{bg:0,it:[]};let sel=-1,drag=false;
+ const save=()=>localStorage.gxsb=JSON.stringify(s);
+ B.innerHTML=`<div id="pg" class="gx-pg"></div><div class="gx-ing"><button id="zp">➕ Bigger</button><button id="zm">➖ Smaller</button><button id="fr">⬆ Front</button><button id="dl">🗑 Delete</button></div><div class="gx-ing">${BGS.map((c,i)=>`<button data-b="${i}" style="background:${c};width:34px;height:34px"></button>`).join('')}</div><div class="gx-ing" style="max-height:130px;overflow:auto">${ST.map(e=>`<button data-e="${e}" style="font-size:24px">${e}</button>`).join('')}</div><div><input id="tx" placeholder="Write something…" maxlength="24"><button class="gx-b alt" id="ta">Add text</button></div><button class="gx-b" id="sv">💾 Save picture</button><button class="gx-b alt" id="cl">Clear page</button>`;
+ const pg=$('#pg');
+ const render=()=>{pg.style.background=BGS[s.bg];const W=pg.clientWidth;
+  pg.innerHTML=s.it.map((t,i)=>`<div class="gx-st ${i===sel?'sel':''}" data-i="${i}" style="left:${t.x*100}%;top:${t.y*100}%;font-size:${t.z*W}px;${t.tx?'font-weight:800;color:#34445D;font-family:sans-serif;font-size:'+(t.z*W*.5)+'px':''}">${esc(t.e)}</div>`).join('')};
+ const add=o=>{s.it.push(Object.assign({x:.5,y:.45,z:.14},o));sel=s.it.length-1;save();render()};
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ pg.onpointerdown=e=>{const d=e.target.closest('[data-i]');if(!d){sel=-1;render();return}sel=+d.dataset.i;drag=true;pg.setPointerCapture(e.pointerId);render()};
+ pg.onpointermove=e=>{if(!drag||sel<0)return;const r=pg.getBoundingClientRect(),t=s.it[sel];
+  t.x=clamp((e.clientX-r.left)/r.width,0,1);t.y=clamp((e.clientY-r.top)/r.height,0,1);
+  const el=pg.querySelector('[data-i="'+sel+'"]');if(el){el.style.left=t.x*100+'%';el.style.top=t.y*100+'%'}};
+ pg.onpointerup=pg.onpointercancel=()=>{if(drag){drag=false;save()}};
+ $$('[data-e]',B).forEach(b=>b.onclick=()=>add({e:b.dataset.e}));
+ $$('[data-b]',B).forEach(b=>b.onclick=()=>{s.bg=+b.dataset.b;save();render()});
+ $('#ta').onclick=()=>{const v=$('#tx').value.trim();if(v){add({e:v,tx:1});$('#tx').value=''}};
+ const sz=d=>{if(sel<0)return toast('Tap a sticker first ✨');const t=s.it[sel];t.z=clamp(t.z+d,.05,.5);save();render()};
+ $('#zp').onclick=()=>sz(.02);$('#zm').onclick=()=>sz(-.02);
+ $('#fr').onclick=()=>{if(sel<0)return;s.it.push(s.it.splice(sel,1)[0]);sel=s.it.length-1;save();render()};
+ $('#dl').onclick=()=>{if(sel<0)return;s.it.splice(sel,1);sel=-1;save();render()};
+ $('#cl').onclick=()=>{if(confirm('Clear the whole page?')){s.it=[];sel=-1;save();render()}};
+ $('#sv').onclick=()=>{const c=document.createElement('canvas');c.width=640;c.height=800;const x=c.getContext('2d');
+  x.fillStyle=BGS[s.bg];x.fillRect(0,0,640,800);x.textAlign='center';x.textBaseline='middle';
+  s.it.forEach(t=>{x.fillStyle='#34445D';x.font=t.tx?`800 ${t.z*320}px sans-serif`:`${t.z*640}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif`;x.fillText(t.e,t.x*640,t.y*800)});
+  const a=document.createElement('a');a.download='my-scrapbook.png';a.href=c.toDataURL();a.click()};
+ render()}
+
+/* ---------- ⚔️ WORD BATTLE (2 players) ---------- */
+const WB=['HEART|HEART EARTH HATER RATE HEAR HARE HEAT TEAR EAT ART RAT ATE EAR HAT TEA','PLANET|PLANET PLATE PANEL PLANT PLEAT PLAN PANT LANE LATE PALE NEAT TEAL LEAP PEN PET ANT EAT NET','GARDEN|GARDEN DANGER GANDER GRADE GRAND RAGED DEAR DARE READ GEAR RAGE EARN NEAR AGED RAN END RED AGE','FLOWER|FLOWER LOWER FLOW FOWL FLEW WORE ROLE LORE FORE OWE ROW LOW FEW FOR OWL ELF ORE','CANDLE|CANDLE LANCED CLEAN LANCE DANCE CANE CLAN DEAL LEAD LAND DEAN ACED LACE DALE LAD CAN CAD AND ACE END DEN','SPRING|SPRING SPRIG RINGS GRIPS GRIN GRIP RING SING SPIN PINS RIPS PIGS SIP PIG RIP PIN SIN RIG GIN'];
+function wbMenu(){
+ title('Word Battle ⚔️');const B=$('#gx-body'),S=getSB();
+ B.innerHTML=S?`<p>Race a friend! Same letters — the first to find a word claims it ⚡</p><button class="gx-b" id="mk">➕ Create room</button><br><input id="cd" placeholder="Room code" maxlength="5" style="width:110px"><button class="gx-b alt" id="jn">Join</button>`:'<p style="opacity:.7">Friend rooms need your Supabase client ♡</p>';
+ if(S){$('#mk').onclick=()=>battle(true,Math.random().toString(36).slice(2,6).toUpperCase());
+  $('#jn').onclick=()=>{const c=$('#cd').value.trim().toUpperCase();if(c)battle(false,c)}}}
+function battle(host,code){
+ const S=getSB(),B=$('#gx-body'),id=Math.random().toString(36).slice(2,8);
+ let pc=1,ls=[],cur=[],words=[],claimed={},sc={me:0,th:0},tm=null,tl=0,live=false,over=false;
+ const ch=S.channel('gx-wb-'+code,{config:{broadcast:{self:false},presence:{key:id}}});
+ const send=(event,payload)=>ch.send({type:'broadcast',event,payload});
+ const resolve=(w,by)=>{if(!live||!words.includes(w)||claimed[w])return;const m={w,by,pts:w.length*10};send('claim',m);H.claim(m)};
+ const submit=()=>{const w=cur.map(i=>ls[i]).join('');cur=[];if(!w)return render();
+  if(claimed[w])toast('Already taken!');else if(!words.includes(w))toast('Not in this puzzle');
+  else if(host)resolve(w,id);else send('tryw',{w,by:id});
+  render()};
+ const start=()=>{const[l,w]=rnd(WB).split('|');const m={l:[...l].sort(()=>Math.random()-.5).join(''),w};send('round',m);H.round(m)};
+ function render(){
+  const ws=[...words].sort((a,b)=>a.length-b.length||a.localeCompare(b));
+  const msg=live?'Find words — first to claim gets the points! ⚡':over?(sc.me>sc.th?'You win! 🎉':sc.me<sc.th?'They win 🥺':'Draw! 🤝'):pc<2?`Waiting for a friend… code <b>${code}</b>`:host?'Friend is here! Start when ready ✨':'Waiting for the host to start…';
+  B.innerHTML=`<div class="gx-info"><span>You ${sc.me} · Them ${sc.th}</span><span id="wt">${live?'⏰ '+Math.max(0,tl):''}</span></div><p class="gx-hint">${msg}</p><div class="gx-wc">${ws.map(w=>`<div class="gx-w">${[...w].map(c=>`<i class="${claimed[w]?(claimed[w]===id?'on':'th'):''}">${claimed[w]?c:''}</i>`).join('')}</div>`).join('')}</div>${live?`<div class="gx-cur">${cur.map(i=>ls[i]).join('')||'&nbsp;'}</div><div class="gx-ing">${ls.map((c,i)=>`<button data-k="${i}" ${cur.includes(i)?'disabled':''} style="font-size:24px;width:52px;height:52px">${c}</button>`).join('')}</div><button class="gx-b alt" id="dl">⌫</button><button class="gx-b" id="ok">Submit</button>`:''}${!live&&host&&pc>=2?`<button class="gx-b" id="go">${over?'🔄 New round':'▶ Start round'}</button>`:''}`;
+  $$('[data-k]',B).forEach(b=>b.onclick=()=>{cur.push(+b.dataset.k);render()});
+  const dl=$('#dl'),ok=$('#ok'),go=$('#go');
+  if(dl)dl.onclick=()=>{cur.pop();render()};
+  if(ok)ok.onclick=submit;
+  if(go)go.onclick=start}
+ const H={
+  round(p){ls=[...p.l];words=p.w.split(' ');claimed={};sc={me:0,th:0};cur=[];live=true;over=false;tl=60;clearInterval(tm);
+   tm=setInterval(()=>{tl--;const t=$('#wt');if(t)t.textContent='⏰ '+Math.max(0,tl);
+    if(tl<=0&&host){send('end',{});H.end()}else if(tl<=-4)H.end()},1000);
+   render()},
+  tryw(p){if(host)resolve(p.w,p.by)},
+  claim(p){claimed[p.w]=p.by;if(p.by===id)sc.me+=p.pts;else sc.th+=p.pts;toast(p.by===id?'+'+p.pts+' ⚡':'They got '+p.w+'!');render()},
+  end(){if(!live)return;live=false;over=true;clearInterval(tm);render()}};
+ Object.keys(H).forEach(ev=>ch.on('broadcast',{event:ev},({payload})=>H[ev](payload)));
+ ch.on('presence',{event:'sync'},()=>{pc=Object.keys(ch.presenceState()).length;if(!live)render()});
+ ch.subscribe(st=>{if(st==='SUBSCRIBED')ch.track({on:1})});
+ setStop(()=>{clearInterval(tm);S.removeChannel(ch)});
+ render()}
+
+GX_GAMES.push(
+ ['🎹','Piano','play, record & learn',piano],
+ ['🖼️','Pixel Art','draw & save',pixel],
+ ['📔','Scrapbook','stickers & save',scrap],
+ ['⚔️','Word Battle','2 players online',wbMenu]);
+})();
+</script>
 </body>
 </html>
