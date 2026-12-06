@@ -803,9 +803,9 @@ byId("authForm").addEventListener("submit", async (event) => {
       const username = byId("signupUsername").value.trim().toLowerCase();
       const displayName = byId("signupDisplayName").value.trim();
 
-      if (!/^[a-z0-9_]{3,25}$/.test(username)) {
-        throw new Error("Use 3–25 letters, numbers or underscores for your username.");
-      }
+ if (!/^[a-z0-9_]+$/.test(username)) {
+  throw new Error("Username can only contain letters, numbers or underscores.");
+}
 
       
 const { data, error } = await db.auth.signUp({
@@ -9062,6 +9062,18 @@ try {
 } catch (err) {
   console.error("Story creator v2 failed:", err);
 }
+async function deleteAccount() {
+  const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
+  if (typed !== "DELETE") return;
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) { alert(error.message); return; }
+  await supabase.auth.signOut();
+  location.reload();
+}
 </script>
+<button onclick="deleteAccount()" title="Delete my account"
+  style="position:fixed;left:14px;bottom:14px;width:38px;height:38px;border-radius:50%;border:1px solid #e8b4c4;background:#fff;color:#b34a6a;font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);z-index:50;opacity:.8;">
+  🗑️
+</button>
 </body>
 </html>
