@@ -8896,6 +8896,77 @@ try {
 } catch (err) {
   console.error("Story likes add-on failed:", err);
 }
+  // ===== PROFILE: better music player + buttons moved out of the way =====
+try {
+  const st = document.createElement("style");
+  st.textContent = `
+/* ---------- pencil + teddy: top-right corner, above everything ---------- */
+#viewProfileSection #miniActions {
+  top: 12px !important;
+  right: 12px !important;
+  bottom: auto !important;
+  gap: 10px;
+  z-index: 20 !important;
+}
+#viewProfileSection #miniActions button {
+  width: 40px !important;
+  height: 40px !important;
+  font-size: 19px !important;
+  background: #fff !important;
+  border: 2px solid var(--accent, #bfc7e8) !important;
+  box-shadow: 0 3px 10px rgba(0,0,0,.22);
+}
+
+/* ---------- music player ---------- */
+#miniMusic {
+  width: min(100%, 420px);
+  padding: 14px 16px 12px;
+  border-radius: 22px;
+  position: relative;
+  z-index: 2;
+}
+#miniMusic .mm-row { gap: 12px; align-items: center; }
+#miniMusic .mm-cover { order: 0; width: 84px; height: 84px; border-radius: 16px; }
+#miniMusic .mm-play {
+  order: 1;
+  width: 48px; height: 48px;
+  background: var(--ptext, #34445D) !important;
+  color: #fff !important;
+  box-shadow: 0 3px 10px rgba(0,0,0,.25);
+}
+#miniMusic .mm-play svg { width: 20px; height: 20px; }
+#miniMusic .mm-main { order: 2; flex: 1; min-width: 0; }
+#miniMusic .mm-title { font-size: 15px; }
+
+/* hide the lonely heart when there are no lyrics yet */
+#miniMusic .mm-lyrics.idle { display: none; }
+
+/* owner links as small pills */
+#miniMusic .mm-own { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; margin-top: 10px; font-size: 0; }
+#miniMusic .mm-own button {
+  font-size: 11px; padding: 4px 11px; text-decoration: none;
+  border: 1px solid var(--accent, #bfc7e8); border-radius: 999px;
+  background: transparent; opacity: .85;
+}
+
+@media (max-width: 480px) {
+  #miniMusic .mm-cover { width: 68px; height: 68px; }
+  #miniMusic .mm-play { width: 42px; height: 42px; }
+}
+`;
+  document.head.appendChild(st);
+
+  /* hide the lyrics area until a real lyric line shows */
+  setInterval(() => {
+    const lyr = document.querySelector("#miniMusic .mm-lyrics");
+    if (!lyr) return;
+    const now = lyr.querySelector(".mm-now");
+    const t = now ? now.textContent.trim() : "";
+    lyr.classList.toggle("idle", t === "" || t === "♡");
+  }, 600);
+} catch (err) {
+  console.error("Player + buttons tweak failed:", err);
+}
 </script>
 </body>
 </html>
