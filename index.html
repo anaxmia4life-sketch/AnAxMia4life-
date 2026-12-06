@@ -12507,6 +12507,294 @@ try {
 } catch (err) {
   console.error("Blog likes + replies add-on failed:", err);
 }
+// ===== FIX games button + REPLY buttons on comments + ALERTS (likes, comments, replies, followers) =====
+try {
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+
+  const css = document.createElement("style");
+  css.textContent = `
+/* games button sits next to the trash button, not on top of it */
+#gx-btn { left: 62px !important; bottom: 14px !important; padding: 10px 16px !important; }
+
+/* reply buttons */
+.cm-rb { border: 0; background: none; padding: 0 0 0 8px; font-size: 12px; font-weight: 700; color: #8295b8; cursor: pointer; }
+.comment.cm-reply-row { margin-left: 18px; padding-left: 10px; border-left: 2px solid var(--pink); }
+.cm-to { color: var(--muted); font-weight: 700; }
+
+/* alerts */
+#alertsNav .al-badge { display: inline-block; min-width: 18px; padding: 1px 6px; margin-left: 5px; border-radius: 999px; background: #e9879f; color: #fff; font-size: 11px; font-weight: 700; line-height: 16px; text-align: center; }
+.al-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; margin-bottom: 8px; border: 1px solid #eee5dc; border-radius: 16px; background: #fffdfb; text-align: left; color: var(--ink); }
+.al-row.new { background: #fff4f8; border-color: #f5c6d8; }
+.al-row img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 3px solid var(--pink); background: var(--blue); flex: none; }
+.al-mid { flex: 1; min-width: 0; }
+.al-t { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.al-s { font-size: 13px; color: var(--muted); margin-top: 3px; overflow-wrap: anywhere; }
+.al-time { flex: none; font-size: 11px; color: var(--muted); }
+#alertToast { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 100030; max-width: min(92vw, 380px); background: #34445D; color: #fff; padding: 11px 18px; border-radius: 999px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.3); cursor: pointer; animation: alIn .3s ease; }
+@keyframes alIn { from { opacity: 0; transform: translate(-50%, -12px); } }
+`;
+  document.head.appendChild(css);
+
+  /* ---------- A. Reply button on every comment ---------- */
+  const REPLY_RE = /^: ↪ @([^:]{1,60}): ([\s\S]*)$/;
+
+  function decorateComment(c) {
+    if (c.dataset.rb) return;
+    c.dataset.rb = "1";
+
+    /* show "↪ @Name" nicely when a comment is a reply */
+    const span = c.querySelector(":scope > span");
+    if (span) {
+      const m = span.textContent.match(REPLY_RE);
+      if (m) {
+        span.textContent = ": ";
+        span.appendChild(mk("span", "cm-to", "↪ @" + m[1] + " "));
+        span.append(m[2]);
+        c.classList.add("cm-reply-row");
+      }
+    }
+
+    const nameBtn = c.querySelector("strong button");
+    const btn = mk("button", "cm-rb", "Reply");
+    btn.type = "button";
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const card = c.closest("article") || c.closest(".post-card");
+      const input = card && card.querySelector(".comment-form input");
+      if (!input) return;
+      const who = nameBtn ? nameBtn.textContent.trim() : "";
+      input.value = "↪ @" + who + ": ";
+      input.focus();
+      try { input.setSelectionRange(input.value.length, input.value.length); } catch (_) {}
+    });
+    c.appendChild(btn);
+  }
+
+  new MutationObserver(list => {
+    list.forEach(m => m.addedNodes.forEach(n => {
+      if (n.nodeType !== 1) return;
+      if (n.matches && n.matches(".comment")) decorateComment(n);
+      else if (n.querySelectorAll) n.querySelectorAll(".comment").forEach(decorateComment);
+    }));
+  }).observe(document.body, { childList: true, subtree: true });
+  document.querySelectorAll(".comment").forEach(decorateComment);
+
+  /* ---------- B. Alerts ---------- */
+  const nav = mk("button", "", "");
+  nav.type = "button";
+  nav.id = "alertsNav";
+  nav.append("Alerts 🔔");
+  (byId("inboxNav") || byId("chatNav")).after(nav);
+
+  const sec = mk("section", "panel hidden");
+  sec.id = "alertsSection";
+  sec.innerHTML = `
+    <h2>ALERTS 🔔</h2>
+    <p class="subtitle">Likes, comments, replies and new followers.</p>
+    <div id="alertsList">Loading...</div>`;
+  byId("membersSection").before(sec);
+  SECTIONS.alerts = "alertsSection";
+  nav.addEventListener("click", () => showSection("alerts"));
+
+  const seenKey = () => "alertSeen:" + currentProfile.id;
+  const initKey = () => "alertInit:" + currentProfile.id;
+  const getSeen = () => { try { return new Set(JSON.parse(localStorage.getItem(seenKey()) || "[]")); } catch (_) { return new Set(); } };
+  const saveSeen = set => { try { localStorage.setItem(seenKey(), JSON.stringify([...set].slice(-800))); } catch (_) {} };
+
+  let items = [];
+  const toasted = new Set();
+  let firstRun = true;
+  const hiddenNow = () => sec.classList.contains("hidden");
+
+  async function fetchAlerts() {
+    const me = currentProfile.id;
+    const myName = nameOfProfile(currentProfile);
+    const found = new Map();
+
+    const pr = await db.from("posts").select("id, title").eq("user_id", me)
+      .order("created_at", { ascending: false }).limit(100);
+    const titles = new Map((pr.data || []).map(p => [String(p.id), p.title || "Untitled post"]));
+    const ids = [...titles.keys()];
+
+    if (ids.length) {
+      /* likes on your posts */
+      let lr = await db.from("post_likes").select("post_id, user_id, created_at").in("post_id", ids).neq("user_id", me);
+      if (lr.error) lr = await db.from("post_likes").select("post_id, user_id").in("post_id", ids).neq("user_id", me);
+      (lr.data || []).forEach(l => {
+        const key = "l:" + l.post_id + ":" + l.user_id;
+        found.set(key, { key, type: "like", uid: l.user_id, title: titles.get(String(l.post_id)), at: l.created_at ? Date.parse(l.created_at) : 0 });
+      });
+
+      /* comments on your posts */
+      const cr = await db.from("post_comments").select("*").in("post_id", ids).neq("user_id", me)
+        .order("created_at", { ascending: false }).limit(100);
+      (cr.data || []).forEach(c => {
+        const key = "c:" + (c.id != null ? c.id : c.post_id + ":" + c.user_id + ":" + c.created_at);
+        const reply = String(c.content || "").startsWith("↪ @" + myName + ":");
+        found.set(key, {
+          key, type: reply ? "reply" : "comment", uid: c.user_id,
+          title: titles.get(String(c.post_id)),
+          text: String(c.content || "").replace(/^↪ @[^:]{1,60}: /, ""),
+          at: c.created_at ? Date.parse(c.created_at) : 0
+        });
+      });
+    }
+
+    /* replies to you on anyone's post */
+    const esc = myName.replace(/[\\%_]/g, "\\$&");
+    const rr = await db.from("post_comments").select("*").ilike("content", "↪ @" + esc + ":%")
+      .neq("user_id", me).order("created_at", { ascending: false }).limit(60);
+    (rr.data || []).forEach(c => {
+      const key = "c:" + (c.id != null ? c.id : c.post_id + ":" + c.user_id + ":" + c.created_at);
+      if (found.has(key)) return;
+      found.set(key, {
+        key, type: "reply", uid: c.user_id, title: titles.get(String(c.post_id)),
+        text: String(c.content || "").replace(/^↪ @[^:]{1,60}: /, ""),
+        at: c.created_at ? Date.parse(c.created_at) : 0
+      });
+    });
+
+    /* new followers */
+    const fr = await db.from("follows").select("follower_id, created_at").eq("following_id", me)
+      .order("created_at", { ascending: false }).limit(50);
+    (fr.data || []).forEach(f => {
+      const key = "f:" + f.follower_id;
+      found.set(key, { key, type: "follow", uid: f.follower_id, at: f.created_at ? Date.parse(f.created_at) : 0 });
+    });
+
+    const list = [...found.values()].sort((a, b) => b.at - a.at).slice(0, 80);
+    await ensureProfiles(list.map(i => i.uid));
+    return list;
+  }
+
+  const verb = i =>
+    i.type === "like" ? " liked your post" + (i.title ? " “" + i.title + "”" : "")
+    : i.type === "comment" ? " commented on " + (i.title ? "“" + i.title + "”" : "your post")
+    : i.type === "reply" ? " replied to your comment"
+    : " started following you";
+  const icon = i => ({ like: "💗", comment: "💬", reply: "↪", follow: "✨" })[i.type];
+  const ago = t => {
+    if (!t) return "";
+    const s = Math.max(0, (Date.now() - t) / 1000);
+    if (s < 60) return "now";
+    if (s < 3600) return Math.floor(s / 60) + "m";
+    if (s < 86400) return Math.floor(s / 3600) + "h";
+    return Math.floor(s / 86400) + "d";
+  };
+
+  function paintBadge(n) {
+    nav.replaceChildren(document.createTextNode("Alerts 🔔"));
+    if (n > 0) nav.appendChild(mk("span", "al-badge", n > 9 ? "9+" : String(n)));
+  }
+
+  function showToast(i, extra) {
+    const old = document.getElementById("alertToast");
+    if (old) old.remove();
+    const p = profileCache.get(i.uid);
+    const t = mk("div", "", icon(i) + " " + nameOfProfile(p) + verb(i) + (extra > 0 ? " (+" + extra + " more)" : ""));
+    t.id = "alertToast";
+    t.addEventListener("click", () => { t.remove(); showSection("alerts"); });
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 5500);
+  }
+
+  function renderList() {
+    const box = byId("alertsList");
+    const seen = getSeen();
+    box.replaceChildren();
+    if (!items.length) { box.textContent = "No alerts yet ♡ When someone likes, comments or follows, you'll see it here."; return; }
+
+    items.forEach(i => {
+      const p = profileCache.get(i.uid);
+      const row = mk("button", "al-row" + (seen.has(i.key) ? "" : " new"));
+      row.type = "button";
+
+      const img = document.createElement("img");
+      img.src = safeUrl(p && p.avatar_url) || PLACEHOLDER_AVATAR;
+      img.alt = "";
+
+      const mid = mk("div", "al-mid");
+      const line = mk("div", "al-t");
+      line.append(icon(i) + " ", mk("b", "", nameOfProfile(p)), verb(i));
+      mid.appendChild(line);
+      if (i.text) mid.appendChild(mk("div", "al-s", "“" + i.text.slice(0, 90) + (i.text.length > 90 ? "…" : "") + "”"));
+
+      row.append(img, mid, mk("div", "al-time", ago(i.at)));
+      row.addEventListener("click", () => { if (i.type === "follow") openProfile(i.uid); else showSection("blog"); });
+      box.appendChild(row);
+    });
+  }
+
+  async function refresh(allowToast) {
+    if (!currentProfile) return;
+    items = await fetchAlerts();
+    const seen = getSeen();
+
+    /* first time ever: old activity doesn't count as new */
+    if (!localStorage.getItem(initKey())) {
+      items.forEach(i => seen.add(i.key));
+      saveSeen(seen);
+      try { localStorage.setItem(initKey(), "1"); } catch (_) {}
+    }
+
+    const unseen = items.filter(i => !seen.has(i.key));
+    if (firstRun) { unseen.forEach(i => toasted.add(i.key)); firstRun = false; }
+    paintBadge(unseen.length);
+
+    if (!hiddenNow()) { renderList(); items.forEach(i => seen.add(i.key)); saveSeen(seen); paintBadge(0); return; }
+
+    if (allowToast) {
+      const fresh = unseen.filter(i => !toasted.has(i.key));
+      fresh.forEach(i => toasted.add(i.key));
+      if (fresh.length) showToast(fresh[0], fresh.length - 1);
+    }
+  }
+
+  async function openAlerts() {
+    byId("alertsList").textContent = "Loading...";
+    try {
+      items = await fetchAlerts();
+      renderList();                       /* new ones are highlighted */
+      const seen = getSeen();
+      items.forEach(i => seen.add(i.key));
+      saveSeen(seen);
+      paintBadge(0);
+    } catch (err) {
+      byId("alertsList").textContent = err.message || String(err);
+    }
+  }
+
+  const prevShow = showSection;
+  showSection = function (s) {
+    prevShow(s);
+    if (s === "alerts") openAlerts();
+  };
+
+  const prevCommunity = showCommunity;
+  showCommunity = async function (user) {
+    await prevCommunity(user);
+    firstRun = true;
+    refresh(false).catch(() => {});
+  };
+
+  setInterval(() => { if (!document.hidden && currentProfile) refresh(true).catch(() => {}); }, 20000);
+
+  byId("logoutButton").addEventListener("click", () => {
+    items = [];
+    toasted.clear();
+    paintBadge(0);
+    byId("alertsList").replaceChildren();
+    const t = document.getElementById("alertToast");
+    if (t) t.remove();
+  });
+} catch (err) {
+  console.error("Games fix + replies + alerts failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
