@@ -7882,6 +7882,36 @@ try {
 } catch (err) {
   console.error("Slim player add-on failed:", err);
 }
+  // ===== PROFILE MUSIC: fits every layout =====
+try {
+  const fit = document.createElement("style");
+  fit.textContent = `
+/* everywhere: a roomy card, centered */
+#miniMusic { width: 100%; max-width: 620px; margin: 14px auto; }
+
+/* Bitácora (photo floats on the right): the card fills the space beside the photo, never under it */
+#viewProfileSection.layout-bitacora #miniMusic[style*="display: block"] {
+  display: flow-root !important;
+  width: auto !important;
+  max-width: none !important;
+  margin: 14px 0 !important;
+}
+
+/* Room: centered under the bio */
+#viewProfileSection.layout-room #miniMusic { max-width: 460px; margin: 14px auto; }
+
+/* Mockup + Social: line up with the page margins */
+#viewProfileSection.layout-mockup #miniMusic { width: calc(100% - 36px); }
+#viewProfileSection.layout-social #miniMusic { width: calc(100% - 40px); }
+
+@media (max-width: 650px) {
+  #viewProfileSection.layout-bitacora #miniMusic[style*="display: block"] { display: block !important; }
+}
+`;
+  document.head.appendChild(fit);
+} catch (err) {
+  console.error("Music layout fit failed:", err);
+}
 </script>
 </body>
 </html>
