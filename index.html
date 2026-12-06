@@ -11204,6 +11204,355 @@ try {
 } catch (err) {
   console.error("Forgot password add-on failed:", err);
 }
+// ===== BLOG POSTS: cute frames + stickers + music =====
+// Paste this right ABOVE the line:  async function deleteAccount() {
+try {
+  const FRAMES = [
+    ["none", "None"], ["dots", "Dotty"], ["hearts", "Hearts ♡"], ["sparkle", "Sparkle ✦"],
+    ["bow", "Bow 🎀"], ["polaroid", "Polaroid"], ["pixel", "Pixel"], ["winter", "Winter ❄️"]
+  ];
+  const FRAME_IDS = FRAMES.map(f => f[0]);
+  const EMOJI = ["🎀", "🌸", "⭐", "🦋", "🐰", "🧸", "☁️", "🍓", "✨", "🫧", "🍪", "🌙", "💌", "🪽", "🐱", "❄️", "💖", "🍒", "🌷", "🤍"];
+  const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+
+  const css = document.createElement("style");
+  css.textContent = `
+.pd-has { position: relative; }
+.post-card.pf-dots { border: 4px dotted #a9c9e9; border-radius: 26px; background: #f5f9ff; }
+.post-card.pf-hearts { border: 3px solid #f5c6d8; border-radius: 22px; background: #fff7fa; }
+.post-card.pf-hearts::before, .post-card.pf-hearts::after { content: "♡"; position: absolute; font-size: 24px; color: #e9879f; background: #fff; border-radius: 50%; padding: 0 6px; line-height: 1.2; }
+.post-card.pf-hearts::before { top: -14px; left: 14px; }
+.post-card.pf-hearts::after { bottom: -14px; right: 14px; }
+.post-card.pf-sparkle { border: 4px solid transparent; border-radius: 22px; background: linear-gradient(#fffdfb, #fffdfb) padding-box, linear-gradient(135deg, #f5c6d8, #bfc7e8, #a9c9e9) border-box; }
+.post-card.pf-sparkle::before { content: "✦"; position: absolute; top: -14px; right: 16px; font-size: 24px; color: #bfc7e8; }
+.post-card.pf-sparkle::after { content: "✧"; position: absolute; bottom: -14px; left: 16px; font-size: 24px; color: #f5c6d8; }
+.post-card.pf-bow { border: 3px solid #ffc9de; border-radius: 20px; background: #fffafc; }
+.post-card.pf-bow::before { content: "🎀"; position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 30px; }
+.post-card.pf-polaroid { background: #fff; border: 10px solid #fff; border-bottom-width: 34px; border-radius: 3px; box-shadow: 0 6px 18px rgba(0,0,0,.18); transform: rotate(-.7deg); }
+.post-card.pf-pixel { border: 4px solid #34445D; border-radius: 0; box-shadow: 5px 5px 0 #bfc7e8; background: #fffdf5; }
+.post-card.pf-winter { border: 3px solid #cfe3f7; border-radius: 24px; background: linear-gradient(#f4f9ff, #fff); }
+.post-card.pf-winter::before, .post-card.pf-winter::after { content: "❄️"; position: absolute; font-size: 22px; }
+.post-card.pf-winter::before { top: -14px; left: 14px; }
+.post-card.pf-winter::after { bottom: -14px; right: 14px; }
+
+.pd-stk { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: inherit; z-index: 2; }
+.pd-s { position: absolute; line-height: 1; user-select: none; -webkit-user-select: none; text-shadow: 0 2px 3px rgba(0,0,0,.15); }
+.pd-music { margin-top: 12px; }
+.pd-music button { border: 0; border-radius: 999px; padding: 9px 16px; background: var(--pink); color: var(--ink); font-weight: 700; }
+.pd-music iframe { width: 100%; border: 0; border-radius: 12px; }
+
+#pdPanel { margin: 10px 0; background: #fafdff; border: 2px solid #dce7f5; border-radius: 16px; padding: 0 12px; }
+#pdPanel > summary { cursor: pointer; padding: 12px 0; font-weight: 700; color: #687b9c; }
+#pdPanel .pd-lab { font-size: 13px; font-weight: 700; margin: 12px 0 6px; color: #687b9c; }
+#pdPanel .pd-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#pdPanel .pd-chips button { border: 1px solid #d7e1f0; background: #f0f6ff; color: #607493; border-radius: 999px; padding: 7px 13px; font-size: 13px; }
+#pdPanel .pd-chips button.on { background: #fceaf2; border-color: #e9b9ce; font-weight: 700; }
+#pdPanel .pd-emoji button { font-size: 22px; padding: 4px 9px; }
+#pdPanel .pd-board { min-height: 150px; margin: 12px 4px; overflow: visible; }
+#pdPanel .pd-board .pd-s { cursor: grab; touch-action: none; z-index: 3; }
+#pdPanel .pd-board .pd-s.sel { outline: 2px dashed #bfc7e8; outline-offset: 4px; border-radius: 6px; }
+#pdPanel .pd-hint { color: #8996AA; font-size: 13px; text-align: center; pointer-events: none; }
+#pdPanel .pd-msg { font-size: 13px; min-height: 18px; margin: 4px 0 10px; }
+`;
+  document.head.appendChild(css);
+
+  /* ---------- what the writer picked ---------- */
+  const S = { frame: "none", stickers: [], music: "" };
+  let sel = null;
+
+  const extras = () => {
+    const o = {};
+    if (S.frame !== "none") o.frame = S.frame;
+    if (S.stickers.length) o.stickers = S.stickers.map(i => ({ e: i.e, x: Math.round(i.x * 10) / 10, y: Math.round(i.y * 10) / 10, s: i.s }));
+    if (S.music) o.music_url = S.music;
+    return o;
+  };
+
+  /* ---------- music links (only these sites) ---------- */
+  function parseMusic(raw) {
+    let u;
+    try { u = new URL(String(raw).trim()); } catch (_) { return null; }
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    const host = u.hostname.toLowerCase().replace(/^(www|m)\./, "");
+    const parts = u.pathname.split("/").filter(Boolean);
+    if (["spotify.link", "link.tospotify.com", "on.soundcloud.com"].includes(host)) return { error: "short" };
+
+    let id = null;
+    if (host === "youtu.be") id = parts[0];
+    else if (host === "youtube.com" || host === "music.youtube.com") {
+      if (parts[0] === "watch") id = u.searchParams.get("v");
+      else if (["shorts", "embed", "live"].includes(parts[0])) id = parts[1];
+    }
+    if (id && /^[A-Za-z0-9_-]{11}$/.test(id)) {
+      return { label: "YouTube", canon: "https://www.youtube.com/watch?v=" + id, embed: "https://www.youtube.com/embed/" + id + "?playsinline=1&autoplay=1", h: 180 };
+    }
+    if (host === "open.spotify.com") {
+      const i = parts[0] && /^intl-/.test(parts[0]) ? 1 : 0;
+      const type = parts[i], sid = parts[i + 1] || "";
+      if (["track", "album", "playlist", "episode", "show"].includes(type) && /^[A-Za-z0-9]{10,32}$/.test(sid)) {
+        return { label: "Spotify", canon: "https://open.spotify.com/" + type + "/" + sid, embed: "https://open.spotify.com/embed/" + type + "/" + sid, h: (type === "track" || type === "episode") ? 152 : 232 };
+      }
+      return null;
+    }
+    if (host === "soundcloud.com" && parts.length && parts.every(p => /^[A-Za-z0-9_%.~-]+$/.test(p))) {
+      const canon = "https://soundcloud.com/" + parts.join("/");
+      return { label: "SoundCloud", canon, embed: "https://w.soundcloud.com/player/?url=" + encodeURIComponent(canon) + "&visual=false&show_comments=false&auto_play=true", h: 120 };
+    }
+    return null;
+  }
+
+  /* ---------- the "Decorate this post" panel ---------- */
+  const panel = document.createElement("details");
+  panel.id = "pdPanel";
+  panel.className = "hidden";
+  panel.innerHTML = `
+    <summary>🎀 Decorate this post (frames, stickers, music)</summary>
+    <div class="pd-lab">Frame</div>
+    <div class="pd-chips" data-frames></div>
+    <div class="pd-lab">Stickers</div>
+    <div class="pd-chips pd-emoji" data-tray></div>
+    <div data-board></div>
+    <div class="pd-chips">
+      <button type="button" data-big>➕ Bigger</button>
+      <button type="button" data-small>➖ Smaller</button>
+      <button type="button" data-del>🗑 Delete one</button>
+      <button type="button" data-clear>Clear all</button>
+    </div>
+    <div class="pd-lab">Music 🎵</div>
+    <input data-music placeholder="Paste a YouTube, Spotify or SoundCloud link" autocomplete="off">
+    <p class="pd-msg" data-msg></p>`;
+  const $ = s => panel.querySelector(s);
+
+  const board = mk("div", "post-card pd-has pd-board");
+  $("[data-board]").appendChild(board);
+
+  function paintFrames() {
+    const box = $("[data-frames]");
+    box.replaceChildren();
+    FRAMES.forEach(([id, label]) => {
+      const b = mk("button", S.frame === id ? "on" : "", label);
+      b.type = "button";
+      b.addEventListener("click", () => { S.frame = id; paintFrames(); paintBoard(); });
+      box.appendChild(b);
+    });
+  }
+
+  function paintBoard() {
+    board.className = "post-card pd-has pd-board" + (S.frame !== "none" ? " pf-" + S.frame : "");
+    board.replaceChildren(mk("div", "pd-hint", "Preview ✦ drag your stickers anywhere"));
+    S.stickers.forEach(item => {
+      const el = mk("span", "pd-s" + (item === sel ? " sel" : ""), item.e);
+      el.style.left = item.x + "%";
+      el.style.top = item.y + "%";
+      el.style.fontSize = item.s + "px";
+      el.addEventListener("pointerdown", ev => {
+        ev.preventDefault();
+        sel = item;
+        board.querySelectorAll(".pd-s").forEach(x => x.classList.toggle("sel", x === el));
+        el.setPointerCapture(ev.pointerId);
+        const r = board.getBoundingClientRect();
+        const move = m => {
+          item.x = clamp(((m.clientX - r.left) / r.width) * 100 - 4, 0, 92);
+          item.y = clamp(((m.clientY - r.top) / r.height) * 100 - 8, 0, 84);
+          el.style.left = item.x + "%";
+          el.style.top = item.y + "%";
+        };
+        const up = () => {
+          el.removeEventListener("pointermove", move);
+          el.removeEventListener("pointerup", up);
+          el.removeEventListener("pointercancel", up);
+        };
+        el.addEventListener("pointermove", move);
+        el.addEventListener("pointerup", up);
+        el.addEventListener("pointercancel", up);
+      });
+      board.appendChild(el);
+    });
+  }
+
+  EMOJI.forEach(e => {
+    const b = mk("button", "", e);
+    b.type = "button";
+    b.addEventListener("click", () => {
+      if (S.stickers.length >= 12) { say("You can use up to 12 stickers.", true); return; }
+      sel = { e, x: 8 + Math.random() * 70, y: 10 + Math.random() * 50, s: 32 };
+      S.stickers.push(sel);
+      say("");
+      paintBoard();
+    });
+    $("[data-tray]").appendChild(b);
+  });
+
+  const change = fn => {
+    if (!sel || !S.stickers.includes(sel)) { say("Tap a sticker in the preview first ♡", true); return; }
+    fn(sel);
+    paintBoard();
+  };
+  $("[data-big]").addEventListener("click", () => change(s => { s.s = clamp(s.s + 8, 16, 72); }));
+  $("[data-small]").addEventListener("click", () => change(s => { s.s = clamp(s.s - 8, 16, 72); }));
+  $("[data-del]").addEventListener("click", () => change(s => { S.stickers = S.stickers.filter(x => x !== s); sel = null; }));
+  $("[data-clear]").addEventListener("click", () => { S.stickers = []; sel = null; paintBoard(); });
+
+  function say(t, bad) {
+    const m = $("[data-msg]");
+    m.textContent = t || "";
+    m.style.color = bad ? "#b34c64" : "#557c66";
+  }
+
+  $("[data-music]").addEventListener("input", e => {
+    const v = e.target.value.trim();
+    if (!v) { S.music = ""; say(""); return; }
+    const p = parseMusic(v);
+    if (p && p.embed) { S.music = p.canon; say("🎵 " + p.label + " song added ♡"); }
+    else if (p && p.error === "short") { S.music = ""; say("That's a short share link. Open it and copy the full address.", true); }
+    else { S.music = ""; say("That doesn't look like a YouTube, Spotify or SoundCloud link.", true); }
+  });
+
+  function resetAll() {
+    S.frame = "none"; S.stickers = []; S.music = ""; sel = null;
+    $("[data-music]").value = "";
+    say("");
+    paintFrames();
+    paintBoard();
+  }
+  paintFrames();
+  paintBoard();
+
+  /* show the panel inside whichever post box is open (Home or Blog) */
+  setInterval(() => {
+    const home = byId("homeSection"), blog = byId("blogSection");
+    if (home && !home.classList.contains("hidden")) {
+      const bar = home.querySelector(".composer-bar");
+      if (bar) {
+        if (panel.nextElementSibling !== bar) bar.before(panel);
+        panel.classList.remove("hidden");
+        return;
+      }
+    }
+    if (blog && !blog.classList.contains("hidden")) {
+      const btn = byId("publishPostButton");
+      if (btn) {
+        if (panel.nextElementSibling !== btn) btn.before(panel);
+        panel.classList.remove("hidden");
+        return;
+      }
+    }
+    panel.classList.add("hidden");
+  }, 400);
+
+  /* ---------- save the choices with the post, and remember posts we load ---------- */
+  const ROWS = new Map();
+  const keyOf = (title, content) => (title || "Untitled post") + "|" + String(content || "").slice(0, 60);
+
+  const realFrom = db.from.bind(db);
+  db.from = function (table) {
+    const q = realFrom(table);
+    if (table !== "posts") return q;
+
+    const oi = q.insert.bind(q);
+    q.insert = function (row, ...rest) {
+      if (row && !Array.isArray(row)) Object.assign(row, extras());
+      const b = oi(row, ...rest);
+      const ot = b.then.bind(b);
+      b.then = (res, rej) => ot(x => {
+        if (x && !x.error) setTimeout(resetAll, 0);
+        return res ? res(x) : x;
+      }, rej);
+      return b;
+    };
+
+    const os = q.select.bind(q);
+    q.select = function (...args) {
+      const b = os(...args);
+      const ot = b.then.bind(b);
+      b.then = (res, rej) => ot(x => {
+        if (x && Array.isArray(x.data)) {
+          x.data.forEach(r => { if (r && typeof r.content === "string") ROWS.set(keyOf(r.title, r.content), r); });
+        }
+        return res ? res(x) : x;
+      }, rej);
+      return b;
+    };
+    return q;
+  };
+
+  /* ---------- show frames, stickers and music on posts ---------- */
+  function readStickers(raw) {
+    let l = raw;
+    if (typeof l === "string") { try { l = JSON.parse(l); } catch (_) { return []; } }
+    if (!Array.isArray(l)) return [];
+    return l.slice(0, 12).map(i => ({
+      e: String((i && i.e) || "").slice(0, 8),
+      x: clamp(Number(i && i.x) || 0, 0, 92),
+      y: clamp(Number(i && i.y) || 0, 0, 84),
+      s: clamp(Number(i && i.s) || 32, 16, 72)
+    })).filter(i => i.e);
+  }
+
+  function decorate(card) {
+    if (card.dataset.pd) return;
+    const h = card.querySelector("h3"), b = card.querySelector(".post-body");
+    if (!h || !b) return;
+    const row = ROWS.get(keyOf(h.textContent, b.textContent));
+    if (!row) return;
+    card.dataset.pd = "1";
+
+    const frame = FRAME_IDS.includes(row.frame) && row.frame !== "none" ? row.frame : null;
+    const stks = readStickers(row.stickers);
+    const music = row.music_url ? parseMusic(row.music_url) : null;
+    if (!frame && !stks.length && !(music && music.embed)) return;
+
+    card.classList.add("pd-has");
+    if (frame) card.classList.add("pf-" + frame);
+
+    if (stks.length) {
+      const layer = mk("div", "pd-stk");
+      stks.forEach(i => {
+        const el = mk("span", "pd-s", i.e);
+        el.style.left = i.x + "%";
+        el.style.top = i.y + "%";
+        el.style.fontSize = i.s + "px";
+        layer.appendChild(el);
+      });
+      card.appendChild(layer);
+    }
+
+    if (music && music.embed) {
+      const wrap = mk("div", "pd-music");
+      const btn = mk("button", "", "▶ Play " + music.label + " music 🎵");
+      btn.type = "button";
+      btn.addEventListener("click", () => {
+        const f = document.createElement("iframe");
+        f.src = music.embed;
+        f.height = music.h;
+        f.setAttribute("allow", "autoplay; encrypted-media; fullscreen");
+        f.setAttribute("loading", "lazy");
+        btn.replaceWith(f);
+      });
+      wrap.appendChild(btn);
+      const actions = card.querySelector(".post-actions");
+      if (actions) actions.before(wrap); else card.appendChild(wrap);
+    }
+  }
+
+  new MutationObserver(list => {
+    list.forEach(m => m.addedNodes.forEach(n => {
+      if (n.nodeType !== 1) return;
+      if (n.matches && n.matches("article.post-card")) decorate(n);
+      else if (n.querySelectorAll) n.querySelectorAll("article.post-card").forEach(decorate);
+    }));
+  }).observe(document.body, { childList: true, subtree: true });
+
+  byId("logoutButton").addEventListener("click", resetAll);
+} catch (err) {
+  console.error("Post decorations add-on failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
