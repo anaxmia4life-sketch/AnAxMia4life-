@@ -8153,6 +8153,749 @@ try {
 } catch (err) {
   console.error("Inbox add-on failed:", err);
 }
+  // ===== STORIES =====
+try {
+  const home = byId("homeSection");
+  if (!home) throw new Error("Home section not found.");
+
+  const css = document.createElement("style");
+  css.textContent = `
+.stories-bar { display: flex; gap: 12px; overflow-x: auto; padding: 6px 2px 12px; margin-bottom: 6px; scrollbar-width: none; }
+.stories-bar::-webkit-scrollbar { display: none; }
+.st-item { flex: none; width: 68px; background: none; border: 0; padding: 0; text-align: center; color: var(--ink); position: relative; }
+.st-ring { width: 64px; height: 64px; border-radius: 50%; padding: 3px; margin: 0 auto 4px; background: linear-gradient(45deg, #e9b9ce, #bfc7e8, #a9c9e9); }
+.st-ring.seen { background: #d7dde8; }
+.st-ring.add { background: none; border: 2px dashed #bfc7e8; padding: 3px; }
+.st-ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 3px solid #fff; background: var(--blue); display: block; box-sizing: border-box; }
+.st-item span.st-name { font-size: 11px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-plus { position: absolute; right: 2px; top: 40px; width: 22px; height: 22px; border-radius: 50%; background: #e9879f; color: #fff; font-size: 15px; line-height: 20px; border: 2px solid #fff; text-align: center; }
+
+.st-view { position: fixed; inset: 0; z-index: 100001; background: #000; display: flex; justify-content: center; }
+.st-stage { position: relative; width: 100%; max-width: 460px; height: 100%; background: #111; overflow: hidden; }
+.st-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.st-top { position: absolute; top: 0; left: 0; right: 0; padding: calc(10px + env(safe-area-inset-top)) 12px 24px; background: linear-gradient(#000a, transparent); z-index: 3; }
+.st-segs { display: flex; gap: 4px; margin-bottom: 10px; }
+.st-seg { flex: 1; height: 3px; border-radius: 3px; background: rgba(255,255,255,.35); overflow: hidden; }
+.st-fill { height: 100%; width: 0; background: #fff; }
+.st-head { display: flex; align-items: center; gap: 10px; color: #fff; }
+.st-head img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #fff; }
+.st-head .st-who { background: none; border: 0; color: #fff; font-weight: 700; font-size: 14px; padding: 0; }
+.st-head .st-time { font-size: 12px; opacity: .75; }
+.st-head .st-sp { flex: 1; }
+.st-head button.st-btn { background: rgba(0,0,0,.35); border: 0; color: #fff; border-radius: 50%; width: 34px; height: 34px; font-size: 16px; }
+.st-bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 16px calc(18px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, #000b); color: #fff; z-index: 3; }
+.st-cap { font-size: 16px; line-height: 1.4; margin: 0 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.st-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.st-tags button { background: rgba(255,255,255,.2); border: 0; color: #fff; border-radius: 999px; padding: 4px 11px; font-size: 12px; }
+.st-music { display: inline-block; background: rgba(255,255,255,.2); border-radius: 999px; padding: 4px 12px; font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-yt { position: absolute; right: 0; bottom: 0; width: 2px; height: 2px; opacity: .01; border: 0; pointer-events: none; }
+
+.st-create { position: fixed; inset: 0; z-index: 100000; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 12px; }
+.st-card { background: #fff; color: #34445D; width: min(440px, 100%); max-height: 92vh; overflow-y: auto; border-radius: 20px; padding: 16px; }
+.st-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.st-prev { min-height: 160px; max-height: 320px; border: 2px dashed #c6d5ea; border-radius: 16px; background: #f3f8ff; color: #687b9c; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; }
+.st-prev img, .st-prev video { width: 100%; max-height: 320px; object-fit: contain; display: block; }
+.st-btns { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.st-btns .small-btn { margin: 0; }
+.st-card label { margin-top: 10px; font-weight: 700; }
+.st-card input:not([type="file"]) { margin: 6px 0; }
+.st-res button { display: flex; align-items: center; gap: 8px; width: 100%; background: #f0f6ff; border: 0; border-radius: 10px; padding: 6px 10px; margin-bottom: 4px; text-align: left; color: #34445D; }
+.st-res img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+.st-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.st-chips span { background: #fceaf2; border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 13px; }
+.st-chips span button { background: none; border: 0; padding: 0 4px; color: #704C60; }
+`;
+  document.head.appendChild(css);
+
+  const DAY = 24 * 3600 * 1000;
+  const MAX_VIDEO = 45 * 1024 * 1024;
+  const MAX_AUDIO = 15 * 1024 * 1024;
+
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+
+  const seenKey = () => "storySeen:" + (currentProfile ? currentProfile.id : "x");
+  const getSeen = () => { try { return new Set(JSON.parse(localStorage.getItem(seenKey()) || "[]")); } catch (_) { return new Set(); } };
+  const markSeen = id => {
+    const s = getSeen(); s.add(id);
+    try { localStorage.setItem(seenKey(), JSON.stringify([...s].slice(-300))); } catch (_) {}
+  };
+
+  const ytId = raw => {
+    let u; try { u = new URL(String(raw).trim()); } catch (_) { return null; }
+    const h = u.hostname.toLowerCase().replace(/^(www|m)\./, "");
+    const parts = u.pathname.split("/").filter(Boolean);
+    let id = null;
+    if (h === "youtu.be") id = parts[0];
+    else if (h === "youtube.com" || h === "music.youtube.com") {
+      if (parts[0] === "watch") id = u.searchParams.get("v");
+      else if (["shorts", "embed", "live"].includes(parts[0])) id = parts[1];
+    }
+    return id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : null;
+  };
+
+  const ago = iso => {
+    const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    if (s < 60) return "now";
+    if (s < 3600) return Math.floor(s / 60) + "m";
+    return Math.floor(s / 3600) + "h";
+  };
+
+  /* ---------- the story bar on Home ---------- */
+  const bar = mk("div", "stories-bar");
+  bar.id = "storiesBar";
+  home.querySelector(".subtitle").after(bar);
+
+  let groups = [];
+
+  async function loadStories() {
+    if (!currentProfile) return;
+    const since = new Date(Date.now() - DAY).toISOString();
+    const { data, error } = await db.from("stories").select("*")
+      .gte("created_at", since).order("created_at", { ascending: true }).limit(300);
+    if (error) {
+      console.warn("Stories:", error.message);
+      bar.textContent = /relation|does not exist|schema cache/i.test(error.message)
+        ? "Stories need the SQL setup first ♡" : "";
+      return;
+    }
+    const by = new Map();
+    (data || []).forEach(s => {
+      if (!safeUrl(s.media_url)) return;
+      if (!by.has(s.user_id)) by.set(s.user_id, []);
+      by.get(s.user_id).push(s);
+    });
+    await ensureProfiles([...by.keys(), currentProfile.id]);
+
+    const me = currentProfile.id;
+    const seen = getSeen();
+    const list = [...by.entries()].map(([uid, items]) => ({
+      uid, items,
+      unseen: items.some(s => !seen.has(s.id)),
+      latest: items[items.length - 1].created_at,
+      tagsMe: items.some(s => Array.isArray(s.tags) && s.tags.includes(me))
+    }));
+    list.sort((a, b) => {
+      if (a.uid === me) return -1;
+      if (b.uid === me) return 1;
+      if (a.unseen !== b.unseen) return a.unseen ? -1 : 1;
+      return new Date(b.latest) - new Date(a.latest);
+    });
+    groups = list;
+    paintBar();
+  }
+
+  function paintBar() {
+    if (!currentProfile) return;
+    const me = currentProfile.id;
+    const seen = getSeen();
+    bar.replaceChildren();
+
+    const mine = groups.find(g => g.uid === me);
+    const rows = mine ? groups : [{ uid: me, items: [], own: true }, ...groups];
+
+    rows.forEach(g => {
+      const p = profileCache.get(g.uid);
+      const isMe = g.uid === me;
+      const b = mk("button", "st-item");
+      b.type = "button";
+
+      const ring = mk("div", "st-ring");
+      if (!g.items.length) ring.classList.add("add");
+      else if (!g.items.some(s => !seen.has(s.id))) ring.classList.add("seen");
+      const img = document.createElement("img");
+      img.src = safeUrl(p && p.avatar_url) || PLACEHOLDER_AVATAR;
+      img.alt = "";
+      ring.appendChild(img);
+      b.appendChild(ring);
+
+      b.appendChild(mk("span", "st-name", (isMe ? "Your story" : nameOfProfile(p)) + (g.tagsMe && !isMe ? " 🏷" : "")));
+
+      if (isMe) {
+        const plus = mk("span", "st-plus", "+");
+        plus.addEventListener("click", e => { e.stopPropagation(); openCreator(); });
+        b.appendChild(plus);
+      }
+
+      b.addEventListener("click", () => {
+        if (!g.items.length) { openCreator(); return; }
+        openViewer(groups.findIndex(x => x.uid === g.uid));
+      });
+      bar.appendChild(b);
+    });
+  }
+
+  /* ---------- the viewer ---------- */
+  let V = null;
+
+  function stopMusic() {
+    if (!V) return;
+    if (V.audio) { V.audio.pause(); V.audio = null; }
+    if (V.frame) { V.frame.remove(); V.frame = null; }
+  }
+
+  function closeViewer() {
+    if (!V) return;
+    clearTimeout(V.timer);
+    stopMusic();
+    document.removeEventListener("keydown", V.key);
+    V.el.remove();
+    V = null;
+    paintBar();
+  }
+
+  function step(d) {
+    if (!V) return;
+    const g = groups[V.g];
+    const i = V.i + d;
+    if (i >= g.items.length) {
+      if (V.g + 1 < groups.length) { V.g++; V.i = 0; }
+      else { closeViewer(); return; }
+    } else if (i < 0) {
+      if (V.g > 0) { V.g--; V.i = 0; } else V.i = 0;
+    } else V.i = i;
+    renderStory();
+  }
+
+  function openViewer(gi) {
+    if (gi < 0 || !groups[gi]) return;
+    closeViewer();
+    const el = mk("div", "st-view");
+    const seen = getSeen();
+    const first = groups[gi].items.findIndex(s => !seen.has(s.id));
+    V = { el, g: gi, i: first < 0 ? 0 : first, timer: 0, audio: null, frame: null, cur: null, key: null };
+    V.key = e => {
+      if (e.key === "Escape") closeViewer();
+      else if (e.key === "ArrowRight") step(1);
+      else if (e.key === "ArrowLeft") step(-1);
+    };
+    document.addEventListener("keydown", V.key);
+    el.addEventListener("click", e => { if (e.target === el) closeViewer(); });
+    document.body.appendChild(el);
+    renderStory();
+  }
+
+  function renderStory() {
+    if (!V) return;
+    clearTimeout(V.timer);
+    stopMusic();
+
+    const g = groups[V.g];
+    const s = g.items[V.i];
+    const p = profileCache.get(g.uid);
+    const mine = g.uid === currentProfile.id;
+    const me = V;
+    V.cur = s;
+    markSeen(s.id);
+
+    const el = V.el;
+    el.replaceChildren();
+    const stage = mk("div", "st-stage");
+    el.appendChild(stage);
+
+    /* progress bars + header */
+    const top = mk("div", "st-top");
+    const segs = mk("div", "st-segs");
+    const fills = g.items.map((_, k) => {
+      const seg = mk("div", "st-seg");
+      const f = mk("div", "st-fill");
+      if (k < V.i) f.style.width = "100%";
+      seg.appendChild(f);
+      segs.appendChild(seg);
+      return f;
+    });
+    top.appendChild(segs);
+
+    const head = mk("div", "st-head");
+    const av = document.createElement("img");
+    av.src = safeUrl(p && p.avatar_url) || PLACEHOLDER_AVATAR;
+    av.alt = "";
+    const who = mk("button", "st-who", nameOfProfile(p));
+    who.type = "button";
+    who.addEventListener("click", e => { e.stopPropagation(); closeViewer(); openProfile(g.uid); });
+    head.append(av, who, mk("span", "st-time", ago(s.created_at)), mk("span", "st-sp"));
+
+    if (mine) {
+      const del = mk("button", "st-btn", "🗑");
+      del.type = "button";
+      del.addEventListener("click", async e => {
+        e.stopPropagation();
+        if (!confirm("Delete this story?")) return;
+        const { error } = await db.from("stories").delete().eq("id", s.id).eq("user_id", currentProfile.id);
+        if (error) { alert(error.message); return; }
+        closeViewer();
+        loadStories();
+      });
+      head.appendChild(del);
+    }
+    const x = mk("button", "st-btn", "✕");
+    x.type = "button";
+    x.addEventListener("click", e => { e.stopPropagation(); closeViewer(); });
+    head.appendChild(x);
+    top.appendChild(head);
+
+    /* progress timer */
+    const run = ms => {
+      const f = fills[me.i];
+      if (!f) return;
+      f.style.transition = "none";
+      f.style.width = "0%";
+      void f.offsetWidth;
+      f.style.transition = "width " + ms + "ms linear";
+      f.style.width = "100%";
+      clearTimeout(me.timer);
+      me.timer = setTimeout(() => { if (V === me && me.cur === s) step(1); }, ms);
+    };
+
+    /* media */
+    if (s.media_kind === "video") {
+      const v = document.createElement("video");
+      v.className = "st-media";
+      v.src = s.media_url;
+      v.playsInline = true;
+      v.autoplay = true;
+      v.muted = !!s.music_url;
+      v.addEventListener("loadedmetadata", () => run(Math.min(30, v.duration || 10) * 1000));
+      v.addEventListener("error", () => run(4000));
+      stage.appendChild(v);
+      v.play().catch(() => {});
+    } else {
+      const im = new Image();
+      im.className = "st-media";
+      im.alt = "";
+      im.addEventListener("error", () => {});
+      im.src = s.media_url;
+      stage.appendChild(im);
+      run(5500);
+    }
+
+    stage.appendChild(top);
+
+    /* bottom: caption, tags, music */
+    const bottom = mk("div", "st-bottom");
+    if (s.caption) bottom.appendChild(mk("p", "st-cap", s.caption));
+
+    const tagIds = Array.isArray(s.tags) ? s.tags.filter(t => typeof t === "string").slice(0, 5) : [];
+    if (tagIds.length) {
+      const tagBox = mk("div", "st-tags");
+      bottom.appendChild(tagBox);
+      ensureProfiles(tagIds).then(() => {
+        if (V !== me || me.cur !== s) return;
+        tagIds.forEach(id => {
+          const b = mk("button", "", "🏷 " + nameOfProfile(profileCache.get(id)));
+          b.type = "button";
+          b.addEventListener("click", e => { e.stopPropagation(); closeViewer(); openProfile(id); });
+          tagBox.appendChild(b);
+        });
+      });
+    }
+
+    if (s.music_url) {
+      bottom.appendChild(mk("div", "st-music", "🎵 " + (s.music_title || "Music")));
+      const yt = ytId(s.music_url);
+      if (yt) {
+        const f = document.createElement("iframe");
+        f.className = "st-yt";
+        f.src = "https://www.youtube.com/embed/" + yt + "?autoplay=1&playsinline=1&loop=1&controls=0&playlist=" + yt;
+        f.setAttribute("allow", "autoplay; encrypted-media");
+        el.appendChild(f);
+        V.frame = f;
+      } else if (safeUrl(s.music_url)) {
+        const a = new Audio(s.music_url);
+        a.loop = true;
+        a.play().catch(() => {});
+        V.audio = a;
+      }
+    }
+    stage.appendChild(bottom);
+
+    /* tap left side = back, anywhere else = next */
+    stage.addEventListener("click", e => {
+      if (e.target.closest("button")) return;
+      const r = stage.getBoundingClientRect();
+      step(e.clientX - r.left < r.width / 3 ? -1 : 1);
+    });
+        document.dispatchEvent(new CustomEvent("story-shown", { detail: { story: s, stage, mine } }));
+  }
+
+  /* ---------- the creator ---------- */
+  async function shrinkImage(file) {
+    if (file.type === "image/gif") return { blob: file, ext: "gif" };
+    try {
+      const bmp = await createImageBitmap(file);
+      const sc = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(bmp.width * sc);
+      c.height = Math.round(bmp.height * sc);
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      const blob = await new Promise(r => c.toBlob(r, "image/jpeg", .86));
+      return { blob, ext: "jpg" };
+    } catch (_) {
+      if (file.size > 5 * 1024 * 1024) throw new Error("That picture is too large.");
+      return { blob: file, ext: (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg" };
+    }
+  }
+
+  async function uploadTo(bucket, blob, ext, type) {
+    const path = currentProfile.id + "/story-" + Date.now() + "-" + Math.floor(Math.random() * 100000) + "." + ext;
+    const { error } = await db.storage.from(bucket).upload(path, blob, { contentType: blob.type || type, upsert: false });
+    if (error) throw error;
+    return db.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+  }
+
+  async function openCreator() {
+    if (!currentProfile || document.querySelector(".st-create")) return;
+
+    const wrap = mk("div", "st-create");
+    const card = mk("div", "st-card");
+    wrap.appendChild(card);
+    card.innerHTML = `
+      <div class="st-card-head"><b>New story ✨</b><button type="button" class="small-btn" data-x>✕</button></div>
+      <div class="st-prev" data-prev>Pick a photo or video</div>
+      <div class="st-btns">
+        <button type="button" class="small-btn" data-pick>🖼 Gallery</button>
+        <button type="button" class="small-btn" data-cam>📸 Camera</button>
+      </div>
+      <input type="file" accept="image/*,video/*" class="hidden" data-file>
+      <input type="file" accept="image/*,video/*" capture="environment" class="hidden" data-camfile>
+      <input data-cap maxlength="200" placeholder="Add a caption..." autocomplete="off">
+
+      <label>Music 🎵</label>
+      <input data-yt placeholder="Paste a YouTube link..." autocomplete="off">
+      <div class="st-btns">
+        <button type="button" class="small-btn" data-audiobtn>📁 Upload audio file</button>
+        <button type="button" class="small-btn" data-musicclear>Remove music</button>
+      </div>
+      <input type="file" accept="audio/*" class="hidden" data-audio>
+      <p class="status" data-musicinfo></p>
+
+      <label>Tag people 🏷</label>
+      <input data-tagsearch placeholder="Search members..." autocomplete="off">
+      <div class="st-res" data-tagres></div>
+      <div class="st-chips" data-chips></div>
+
+      <button type="button" class="primary full" data-share>SHARE STORY ♡</button>
+      <p class="status" data-msg></p>`;
+    document.body.appendChild(wrap);
+
+    const $ = sel => card.querySelector(sel);
+    const msg = (t, err) => { $("[data-msg]").textContent = t || ""; $("[data-msg]").style.color = err ? "#b34c64" : "#557c66"; };
+
+    let media = null;   /* { file, kind, url } */
+    let music = null;   /* { type: "yt"|"file", url?, file?, title } */
+    let tags = [];      /* user ids */
+    let members = [];
+
+    const close = () => { if (media) URL.revokeObjectURL(media.url); wrap.remove(); };
+    $("[data-x]").addEventListener("click", close);
+    wrap.addEventListener("click", e => { if (e.target === wrap) close(); });
+
+    /* media */
+    function setMedia(file) {
+      if (!file) return;
+      const kind = file.type.startsWith("video/") ? "video" : file.type.startsWith("image/") ? "image" : null;
+      if (!kind) { msg("Choose a picture or a video.", true); return; }
+      if (kind === "video" && file.size > MAX_VIDEO) { msg("Videos must be under 45 MB.", true); return; }
+      if (kind === "image" && file.size > 30 * 1024 * 1024) { msg("That picture is too large.", true); return; }
+      if (media) URL.revokeObjectURL(media.url);
+      media = { file, kind, url: URL.createObjectURL(file) };
+      const prev = $("[data-prev]");
+      prev.replaceChildren();
+      const e = kind === "video" ? document.createElement("video") : document.createElement("img");
+      e.src = media.url;
+      if (kind === "video") { e.controls = true; e.muted = true; e.playsInline = true; e.preload = "metadata"; }
+      prev.appendChild(e);
+      msg("");
+    }
+    $("[data-pick]").addEventListener("click", () => $("[data-file]").click());
+    $("[data-cam]").addEventListener("click", () => $("[data-camfile]").click());
+    ["[data-file]", "[data-camfile]"].forEach(sel => $(sel).addEventListener("change", e => {
+      const f = e.target.files[0]; e.target.value = ""; setMedia(f);
+    }));
+
+    /* music */
+    const showMusic = () => {
+      $("[data-musicinfo]").textContent = music ? "🎵 " + music.title : "";
+      $("[data-musicinfo]").style.color = "#557c66";
+    };
+    $("[data-yt]").addEventListener("input", e => {
+      const id = ytId(e.target.value);
+      if (id) {
+        music = { type: "yt", url: "https://www.youtube.com/watch?v=" + id, title: "YouTube song" };
+        showMusic();
+      } else if (music && music.type === "yt") { music = null; showMusic(); }
+    });
+    $("[data-audiobtn]").addEventListener("click", () => $("[data-audio]").click());
+    $("[data-audio]").addEventListener("change", e => {
+      const f = e.target.files[0]; e.target.value = "";
+      if (!f) return;
+      if (!(f.type || "").startsWith("audio/")) { msg("Please choose an audio file.", true); return; }
+      if (f.size > MAX_AUDIO) { msg("Audio must be under 15 MB.", true); return; }
+      music = { type: "file", file: f, title: f.name.replace(/\.[^.]+$/, "").slice(0, 60) };
+      $("[data-yt]").value = "";
+      showMusic();
+      msg("");
+    });
+    $("[data-musicclear]").addEventListener("click", () => { music = null; $("[data-yt]").value = ""; showMusic(); });
+
+    /* tags */
+    const chips = $("[data-chips]");
+    const res = $("[data-tagres]");
+    function paintChips() {
+      chips.replaceChildren();
+      tags.forEach(id => {
+        const c = mk("span", "", nameOfProfile(profileCache.get(id)));
+        const rm = mk("button", "", "✕");
+        rm.type = "button";
+        rm.addEventListener("click", () => { tags = tags.filter(t => t !== id); paintChips(); paintRes(); });
+        c.appendChild(rm);
+        chips.appendChild(c);
+      });
+    }
+    function paintRes() {
+      res.replaceChildren();
+      const q = $("[data-tagsearch]").value.trim().toLowerCase();
+      if (!q) return;
+      members
+        .filter(m => m.id !== currentProfile.id && !tags.includes(m.id) &&
+          (nameOfProfile(m) + " " + (m.username || "")).toLowerCase().includes(q))
+        .slice(0, 6)
+        .forEach(m => {
+          const b = document.createElement("button");
+          b.type = "button";
+          const im = document.createElement("img");
+          im.src = safeUrl(m.avatar_url) || PLACEHOLDER_AVATAR;
+          im.alt = "";
+          b.append(im, document.createTextNode(nameOfProfile(m) + (m.username ? "  @" + m.username : "")));
+          b.addEventListener("click", () => {
+            if (tags.length >= 5) { msg("You can tag up to 5 people.", true); return; }
+            tags.push(m.id);
+            profileCache.set(m.id, profileCache.get(m.id) || m);
+            $("[data-tagsearch]").value = "";
+            paintChips();
+            paintRes();
+          });
+          res.appendChild(b);
+        });
+    }
+    $("[data-tagsearch]").addEventListener("input", paintRes);
+    db.from("profiles").select("id, username, display_name, avatar_url").limit(200)
+      .then(({ data }) => { members = data || []; members.forEach(m => { if (!profileCache.has(m.id)) profileCache.set(m.id, m); }); });
+
+    /* share */
+    $("[data-share]").addEventListener("click", async () => {
+      const btn = $("[data-share]");
+      if (!media) { msg("Pick a photo or video first ♡", true); return; }
+      btn.disabled = true;
+      try {
+        msg(media.kind === "video" ? "Uploading your video... this can take a minute." : "Posting...");
+
+        let mediaUrl;
+        if (media.kind === "video") {
+          let ext = (media.file.name.split(".").pop() || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+          if (!/^(mp4|webm|mov|m4v|ogv)$/.test(ext)) ext = media.file.type === "video/webm" ? "webm" : media.file.type === "video/quicktime" ? "mov" : "mp4";
+          mediaUrl = await uploadTo("profile-images", media.file, ext, media.file.type);
+        } else {
+          const { blob, ext } = await shrinkImage(media.file);
+          mediaUrl = await uploadTo("profile-images", blob, ext, "image/jpeg");
+        }
+
+        let musicUrl = null, musicTitle = null;
+        if (music) {
+          if (music.type === "file") {
+            const ext = (music.file.name.split(".").pop() || "mp3").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8) || "mp3";
+            musicUrl = await uploadTo("profile-music", music.file, ext, music.file.type);
+            musicTitle = music.title;
+          } else {
+            musicUrl = music.url;
+            musicTitle = music.title;
+            try {
+              const r = await fetch("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(music.url));
+              const j = await r.json();
+              if (j && j.title) musicTitle = String(j.title).slice(0, 80);
+            } catch (_) {}
+          }
+        }
+
+        const { error } = await db.from("stories").insert({
+          user_id: currentProfile.id,
+          media_url: mediaUrl,
+          media_kind: media.kind,
+          caption: $("[data-cap]").value.trim().slice(0, 200) || null,
+          music_url: musicUrl,
+          music_title: musicTitle,
+          tags
+        });
+        if (error) throw error;
+
+        close();
+        await loadStories();
+      } catch (err) {
+        msg(err.message || String(err), true);
+        btn.disabled = false;
+      }
+    });
+  }
+
+  /* ---------- hook into the app ---------- */
+  const baseShowStories = showSection;
+  showSection = function (s) {
+    if (s !== "home") closeViewer();
+    baseShowStories(s);
+    if (s === "home") loadStories();
+  };
+
+  /* keep the row fresh while Home is open */
+  setInterval(() => {
+    if (document.hidden || V || !currentProfile) return;
+    if (!byId("homeSection").classList.contains("hidden")) loadStories();
+  }, 60000);
+
+  byId("logoutButton").addEventListener("click", () => {
+    closeViewer();
+    groups = [];
+    bar.replaceChildren();
+  });
+} catch (err) {
+  console.error("Stories add-on failed:", err);
+}
+  // ===== STORY LIKES =====
+try {
+  const css = document.createElement("style");
+  css.textContent = `
+.st-like { position: absolute; right: 14px; bottom: calc(90px + env(safe-area-inset-bottom)); z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 2px; background: rgba(0,0,0,.35); border: 0; color: #fff; border-radius: 999px; padding: 10px 12px; font-size: 22px; line-height: 1; cursor: pointer; }
+.st-like small { font-size: 12px; font-weight: 700; }
+.st-like.on { color: #ff7ba5; }
+@keyframes stPop { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.st-like.pop { animation: stPop .3s ease; }
+.st-likers { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; max-height: 55%; overflow-y: auto; background: #fff; color: #34445D; border-radius: 20px 20px 0 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); }
+.st-likers-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 700; }
+.st-likers-head button { background: none; border: 0; font-size: 18px; color: #34445D; }
+.st-liker { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; padding: 6px 0; text-align: left; color: #34445D; }
+.st-liker img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: var(--blue); }
+`;
+  document.head.appendChild(css);
+
+  document.addEventListener("story-shown", async ev => {
+    const { story, stage, mine } = ev.detail || {};
+    if (!story || !stage || !currentProfile) return;
+    const me = currentProfile.id;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "st-like";
+    btn.setAttribute("aria-label", mine ? "See who liked" : "Like story");
+    const icon = document.createElement("span");
+    const count = document.createElement("small");
+    btn.append(icon, count);
+    stage.appendChild(btn);
+
+    let likers = [];
+    let liked = false;
+    let busy = false;
+
+    const paint = () => {
+      liked = likers.includes(me);
+      icon.textContent = mine ? "♡" : (liked ? "♥" : "♡");
+      btn.classList.toggle("on", !mine && liked);
+      count.textContent = likers.length ? String(likers.length) : "";
+    };
+    paint();
+
+    try {
+      const { data, error } = await db.from("story_likes").select("user_id").eq("story_id", story.id);
+      if (error) throw error;
+      if (!stage.isConnected) return;
+      likers = (data || []).map(r => r.user_id);
+      paint();
+    } catch (err) {
+      console.warn("Story likes:", err.message);
+      if (/relation|does not exist|schema cache/i.test(err.message)) btn.remove();
+      return;
+    }
+
+    btn.addEventListener("click", async e => {
+      e.stopPropagation();
+
+      /* your own story: show who liked it */
+      if (mine) {
+        if (stage.querySelector(".st-likers")) return;
+        await ensureProfiles(likers);
+        const sheet = document.createElement("div");
+        sheet.className = "st-likers";
+        const head = document.createElement("div");
+        head.className = "st-likers-head";
+        head.append(document.createTextNode("♥ Likes (" + likers.length + ")"));
+        const x = document.createElement("button");
+        x.type = "button";
+        x.textContent = "✕";
+        x.addEventListener("click", ev2 => { ev2.stopPropagation(); sheet.remove(); });
+        head.appendChild(x);
+        sheet.appendChild(head);
+
+        if (!likers.length) {
+          const empty = document.createElement("div");
+          empty.textContent = "No likes yet ♡";
+          sheet.appendChild(empty);
+        }
+        likers.forEach(id => {
+          const p = profileCache.get(id);
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "st-liker";
+          const im = document.createElement("img");
+          im.src = safeUrl(p && p.avatar_url) || PLACEHOLDER_AVATAR;
+          im.alt = "";
+          row.append(im, document.createTextNode(nameOfProfile(p)));
+          row.addEventListener("click", ev2 => {
+            ev2.stopPropagation();
+            const closeBtn = stage.querySelector(".st-head .st-btn:last-child");
+            if (closeBtn) closeBtn.click();
+            openProfile(id);
+          });
+          sheet.appendChild(row);
+        });
+        sheet.addEventListener("click", ev2 => ev2.stopPropagation());
+        stage.appendChild(sheet);
+        return;
+      }
+
+      /* someone else's story: like / unlike */
+      if (busy) return;
+      busy = true;
+      const was = liked;
+      likers = was ? likers.filter(id => id !== me) : [...likers, me];
+      paint();
+      btn.classList.remove("pop");
+      void btn.offsetWidth;
+      if (!was) btn.classList.add("pop");
+
+      try {
+        if (was) {
+          const { error } = await db.from("story_likes").delete()
+            .eq("story_id", story.id).eq("user_id", me);
+          if (error) throw error;
+        } else {
+          const { error } = await db.from("story_likes")
+            .insert({ story_id: story.id, user_id: me });
+          if (error) throw error;
+        }
+      } catch (err) {
+        likers = was ? [...likers, me] : likers.filter(id => id !== me);
+        paint();
+        console.warn("Story like failed:", err.message);
+      } finally {
+        busy = false;
+      }
+    });
+  });
+} catch (err) {
+  console.error("Story likes add-on failed:", err);
+}
 </script>
 </body>
 </html>
