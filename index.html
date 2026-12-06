@@ -10992,6 +10992,89 @@ try {
 } catch (err) {
   console.error("Movie search add-on failed:", err);
 }
+// ===== STORIES: cute like heart + nicer comment bar =====
+try {
+  const uri = s => 'url("data:image/svg+xml,' + encodeURIComponent(s) + '")';
+  const svg = inner => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' + inner + '</svg>';
+  const HEART = "M50 88 C10 58 6 30 28 20 C40 15 48 22 50 30 C52 22 60 15 72 20 C94 30 90 58 50 88Z";
+  const face = c => '<circle cx="39" cy="50" r="3.6" fill="' + c + '"/><circle cx="61" cy="50" r="3.6" fill="' + c + '"/><path d="M45 58 Q50 64 55 58" stroke="' + c + '" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+  const blush = '<ellipse cx="29" cy="57" rx="5" ry="3" fill="#ff6f9c" opacity=".6"/><ellipse cx="71" cy="57" rx="5" ry="3" fill="#ff6f9c" opacity=".6"/>';
+
+  const heartOff = svg('<path d="' + HEART + '" fill="#fff" fill-opacity=".25" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>' + face("#fff"));
+  const heartOn = svg('<path d="' + HEART + '" fill="#ff8fb1" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><ellipse cx="30" cy="31" rx="6" ry="4" fill="#fff" opacity=".75" transform="rotate(-30 30 31)"/>' + face("#4a3b4f") + blush);
+  const plane = svg('<path d="M10 46 L90 12 L64 88 L46 58Z" fill="#fff"/><path d="M46 58 L90 12" stroke="#ff8fb1" stroke-width="5" stroke-linecap="round"/>');
+
+  const css = document.createElement("style");
+  css.textContent = `
+.st-like { background: rgba(255,255,255,.16) !important; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1.5px solid rgba(255,255,255,.55) !important; padding: 9px 9px 6px !important; gap: 0 !important; }
+.st-like > span:first-child { display: block; width: 36px; height: 36px; font-size: 0; background: ${uri(heartOff)} center / contain no-repeat; }
+.st-like.on > span:first-child { background-image: ${uri(heartOn)}; }
+.st-like small { color: #fff; font-size: 12px; font-weight: 700; min-height: 14px; }
+
+.st-cbar { gap: 8px !important; }
+.st-cbar input { background: rgba(255,255,255,.2) !important; border: 1.5px solid rgba(255,255,255,.6) !important; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); height: 44px; padding: 0 18px !important; }
+.st-cbar .cs-send { flex: none; width: 44px !important; height: 44px !important; padding: 0; border: 0; border-radius: 50%; font-size: 0; background: #ff8fb1 ${uri(plane)} 48% 52% / 22px no-repeat !important; box-shadow: 0 3px 10px rgba(255,111,156,.5); }
+.st-cbar .cs-send:active { transform: scale(.92); }
+.cs-err { position: absolute; left: 12px; right: 12px; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 7; background: rgba(179,76,100,.95); color: #fff; font-size: 13px; line-height: 1.4; padding: 8px 12px; border-radius: 12px; }
+`;
+  document.head.appendChild(css);
+
+  const PH = "Say something sweet...";
+
+  function upgrade(stage) {
+    const bar = stage.querySelector(".st-cbar");
+    if (!bar || bar.dataset.cute) return;
+    const input = bar.querySelector("input");
+    const oldSend = bar.querySelector("button");
+    if (!input || !oldSend) return;
+    bar.dataset.cute = "1";
+    input.placeholder = PH;
+
+    const showErr = t => {
+      const old = stage.querySelector(".cs-err");
+      if (old) old.remove();
+      const d = document.createElement("div");
+      d.className = "cs-err";
+      d.textContent = t;
+      d.addEventListener("click", e => e.stopPropagation());
+      stage.appendChild(d);
+      setTimeout(() => d.remove(), 6000);
+    };
+
+    const send = oldSend.cloneNode(false);
+    send.className = "cs-send";
+    send.type = "button";
+    send.setAttribute("aria-label", "Send comment");
+    oldSend.replaceWith(send);
+
+    let last = 0;
+    const fire = () => {
+      if (!input.value.trim()) { input.focus(); return; }
+      if (Date.now() - last < 1500) return;
+      last = Date.now();
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    };
+    send.addEventListener("pointerup", e => { e.preventDefault(); e.stopPropagation(); fire(); });
+    send.addEventListener("click", e => { e.stopPropagation(); fire(); });
+
+    new MutationObserver(() => {
+      if (/couldn/i.test(input.placeholder)) {
+        input.placeholder = PH;
+        last = 0;
+        showErr("Couldn't send that. The comments table may need setting up in Supabase.");
+      }
+    }).observe(input, { attributes: true, attributeFilter: ["placeholder"] });
+  }
+
+  document.addEventListener("story-shown", ev => {
+    const stage = ev.detail && ev.detail.stage;
+    if (!stage) return;
+    upgrade(stage);
+    setTimeout(() => upgrade(stage), 80);
+  });
+} catch (err) {
+  console.error("Cute story like + comment bar failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
