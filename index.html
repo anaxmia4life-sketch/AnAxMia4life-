@@ -4850,10 +4850,8 @@ try {
   console.error("Discord redirect fix failed:", err);
 }
 /* START WEBSITE */
-checkSession();
 
-
-// ===== MESSAGES v2 =====
+// ===== MESSAGES v3 =====
 (function () {
   function getClient() {
     const names = ['supabaseClient', 'sb', 'db', '_supabase', 'client', 'supabase'];
@@ -4872,8 +4870,15 @@ checkSession();
     if (text !== undefined) e.textContent = text;
     return e;
   }
+  if (!document.getElementById('pxfont')) {
+    const l = document.createElement('link');
+    l.id = 'pxfont'; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap';
+    document.head.appendChild(l);
+  }
+  const PX = "'Press Start 2P', monospace";
 
-  let me = null, friendId = null, friendName = '', channel = null, msgs = [], firstLoad = true;
+  let me = null, friendId = null, friendName = '', channel = null, msgs = [], firstLoad = true, curOverlay = null;
   const MAX_MB = 50;
   const BLUE = '#9bb8e8';
 
@@ -4886,6 +4891,50 @@ checkSession();
     { min: 30, icon: '🦄', name: 'Unicorn' },
     { min: 100, icon: '🐉', name: 'Dragon' }
   ];
+
+  // ---------- pixel art ----------
+  const PAL = { k: '#4a3b3b', z: '#e3dcee', p: '#ffb3d1', b: '#c98b5a', y: '#ffd966', o: '#ff9f43', g: '#7bc47f', r: '#e8556d', n: '#e0a96d', e: '#8d6e63' };
+  const SPR = {
+    bun: ['..zz..zz..', '.zpz..zpz.', '.zpz..zpz.', '.zzzzzzzz.', 'zzkzzzzkzz', 'zzzzppzzzz', '.zzzzzzzz.', '..zzzzzz..'],
+    cat: ['.oo....oo.', '.ooo..ooo.', '.oooooooo.', 'ookooookoo', 'ooooppoooo', '.oooooooo.', '..oooooo..'],
+    cookie: ['..nnnn..', '.nnennn.', 'nnnnnenn', 'nennnnen', 'nnnnnnnn', 'nnenennn', '.nnnnnn.', '..nnnn..'],
+    pancake: ['....yy....', '..nnnnnn..', '.nnnnnnnn.', '..nnnnnn..', '.nnnnnnnn.', '..eeeeee..'],
+    carrot: ['..g..g..', '...gg...', '..oooo..', '..oooo..', '...oo...', '...oo...', '...oo...', '....o...'],
+    cupcake: ['...rr...', '..pppp..', '.pppppp.', 'pppppppp', '.bbbbbb.', '.bbbbbb.', '..bbbb..']
+  };
+  function sprite(rows, px) {
+    const c = document.createElement('canvas');
+    c.width = rows[0].length; c.height = rows.length;
+    c.style.cssText = 'width:' + (c.width * px) + 'px;height:' + (c.height * px) + 'px;image-rendering:pixelated;';
+    const x = c.getContext('2d');
+    rows.forEach((r, y) => {
+      for (let i = 0; i < r.length; i++) {
+        const col = PAL[r[i]];
+        if (col) { x.fillStyle = col; x.fillRect(i, y, 1, 1); }
+      }
+    });
+    return c;
+  }
+  function pxBtn(label, fn) {
+    const b = h('button', 'font-family:' + PX + ';font-size:10px;padding:10px 12px;border:3px solid #4a3b3b;background:#ffd1e6;border-radius:6px;box-shadow:3px 3px 0 #4a3b3b;margin-top:4px;', label);
+    b.type = 'button';
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function overlay(title) {
+    const el = h('div', 'position:absolute;inset:0;z-index:20;background:#fff5fb;display:flex;flex-direction:column;align-items:center;padding:14px;gap:10px;overflow:auto;font-family:' + PX + ';');
+    const top = h('div', 'width:100%;display:flex;justify-content:space-between;align-items:center;font-size:11px;');
+    top.appendChild(h('span', '', title));
+    const x = h('button', 'background:none;border:none;font-size:20px;', '✕');
+    x.type = 'button';
+    top.appendChild(x);
+    el.appendChild(top);
+    const o = { el, cleanups: [], close() { o.cleanups.forEach(f => f()); el.remove(); if (curOverlay === o) curOverlay = null; } };
+    x.addEventListener('click', () => o.close());
+    $('chatInner').appendChild(el);
+    curOverlay = o;
+    return o;
+  }
 
   // ---------- streak pet ----------
   function dayKey(d) {
@@ -4916,13 +4965,21 @@ checkSession();
   }
 
   // ---------- modal ----------
+  const GAMES = [
+    ['ttt', '❌⭕ Tic-Tac-Toe'],
+    ['rps', '🪨📄✂️ Rock Paper Scissors'],
+    ['pairs', '🐰🐱 Pixel Pairs'],
+    ['bake', '🍪 Cookie Bake-off'],
+    ['pancake', '🥞 Pancake Flip'],
+    ['whack', '🐰 Bun Pop']
+  ];
   function build() {
     if ($('chatModal')) return;
     const el = document.createElement('div');
     el.id = 'chatModal';
     el.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99999;align-items:center;justify-content:center;';
     el.innerHTML = `
-      <div style="background:#fff;color:#333;width:min(460px,94vw);height:min(660px,90vh);border-radius:18px;display:flex;flex-direction:column;overflow:hidden;">
+      <div id="chatInner" style="position:relative;background:#fff;color:#333;width:min(460px,94vw);height:min(680px,90vh);border-radius:18px;display:flex;flex-direction:column;overflow:hidden;">
         <div style="padding:12px 14px;background:${BLUE};color:#fff;display:flex;align-items:center;gap:10px;">
           <div id="petIcon" style="font-size:34px;line-height:1;">🥚</div>
           <div style="flex:1;min-width:0;">
@@ -4933,11 +4990,8 @@ checkSession();
           <button id="chatClose" type="button" style="background:none;border:none;color:#fff;font-size:26px;">×</button>
         </div>
         <div id="chatBody" style="flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#f5f8ff;"></div>
-        <div id="chatStatus" style="font-size:12px;color:#d33;padding:0 12px;min-height:0;"></div>
-        <div id="gameMenu" style="display:none;gap:8px;padding:8px 10px;border-top:1px solid #eee;background:#fff;flex-wrap:wrap;">
-          <button id="gTtt" type="button" style="padding:8px 12px;border-radius:12px;border:1px solid ${BLUE};background:#fff;">❌⭕ Tic-Tac-Toe</button>
-          <button id="gRps" type="button" style="padding:8px 12px;border-radius:12px;border:1px solid ${BLUE};background:#fff;">🪨📄✂️ Rock Paper Scissors</button>
-        </div>
+        <div id="chatStatus" style="font-size:12px;color:#d33;padding:0 12px;"></div>
+        <div id="gameMenu" style="display:none;gap:8px;padding:8px 10px;border-top:1px solid #eee;background:#fff;flex-wrap:wrap;max-height:130px;overflow:auto;"></div>
         <div style="display:flex;gap:6px;padding:10px;border-top:1px solid #eee;align-items:center;">
           <button id="chatAttach" type="button" style="font-size:20px;background:none;border:none;">📎</button>
           <button id="chatGames" type="button" style="font-size:20px;background:none;border:none;">🎮</button>
@@ -4947,6 +5001,13 @@ checkSession();
         </div>
       </div>`;
     document.body.appendChild(el);
+
+    GAMES.forEach(g => {
+      const b = h('button', 'padding:8px 12px;border-radius:12px;border:1px solid ' + BLUE + ';background:#fff;font-size:13px;', g[1]);
+      b.type = 'button';
+      b.addEventListener('click', () => startGame(g[0], '🎮 Started ' + g[1]));
+      $('gameMenu').appendChild(b);
+    });
 
     $('chatClose').addEventListener('click', closeChat);
     el.addEventListener('click', e => { if (e.target === el) closeChat(); });
@@ -4958,8 +5019,6 @@ checkSession();
       const m = $('gameMenu');
       m.style.display = m.style.display === 'flex' ? 'none' : 'flex';
     });
-    $('gTtt').addEventListener('click', () => startGame('ttt', '❌⭕ Started Tic-Tac-Toe'));
-    $('gRps').addEventListener('click', () => startGame('rps', '🪨📄✂️ Started Rock Paper Scissors'));
   }
   function status(t) { if ($('chatStatus')) $('chatStatus').textContent = t || ''; }
 
@@ -5018,25 +5077,41 @@ checkSession();
   }
 
   // ---------- games ----------
-  const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-  const RPS = { rock: '🪨', paper: '📄', scissors: '✂️' };
-  const BEATS = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
-
-  function moves(gid) {
-    return msgs.filter(x => x.kind === 'game' && x.meta && x.meta.gid === gid && x.meta.action === 'move');
+  function gmsgs(gid, action) {
+    return msgs.filter(x => x.kind === 'game' && x.meta && x.meta.gid === gid && x.meta.action === action);
   }
   function startGame(game, text) {
     $('gameMenu').style.display = 'none';
     const gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     sendRaw({ kind: 'game', content: text, meta: { game, gid, action: 'start' } });
   }
+  function cardBase(titleText, iconName) {
+    const card = h('div', 'align-self:center;background:#fff;border:3px solid #4a3b3b;box-shadow:4px 4px 0 ' + BLUE + ';border-radius:8px;padding:10px;text-align:center;width:min(290px,92%);font-family:' + PX + ';font-size:10px;line-height:1.7;');
+    if (iconName) {
+      const ic = sprite(SPR[iconName], 3);
+      ic.style.display = 'block'; ic.style.margin = '0 auto 4px';
+      card.appendChild(ic);
+    }
+    card.appendChild(h('div', 'font-size:11px;', titleText));
+    return card;
+  }
+  function gameCard(m) {
+    const g = m.meta.game;
+    if (g === 'ttt') return tttCard(m);
+    if (g === 'rps') return rpsCard(m);
+    if (g === 'pairs') return pairsCard(m);
+    if (DUEL[g]) return duelCard(m, g);
+    return h('div');
+  }
 
+  // --- Tic-Tac-Toe ---
+  const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
   function tttState(start) {
     const X = start.sender_id;
     const O = X === me ? friendId : me;
     const board = Array(9).fill(null);
     let turn = X, winner = null, count = 0;
-    moves(start.meta.gid).forEach(mv => {
+    gmsgs(start.meta.gid, 'move').forEach(mv => {
       if (winner) return;
       const c = mv.meta.cell;
       if (!Number.isInteger(c) || c < 0 || c > 8) return;
@@ -5048,59 +5123,283 @@ checkSession();
       });
       turn = turn === X ? O : X;
     });
-    return { board, turn, winner, draw: !winner && count === 9, X, O };
+    return { board, turn, winner, draw: !winner && count === 9, X };
+  }
+  function tttCard(m) {
+    const gid = m.meta.gid;
+    const s = tttState(m);
+    const card = cardBase('❌⭕ Tic-Tac-Toe', null);
+    card.appendChild(h('div', 'font-size:9px;color:#777;margin:2px 0 6px;', s.X === me ? 'You are ❌' : 'You are ⭕'));
+    const grid = h('div', 'display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center;');
+    s.board.forEach((v, i) => {
+      const b = h('button', 'width:56px;height:56px;font-size:26px;border-radius:8px;border:3px solid #4a3b3b;background:#f5f8ff;padding:0;', v || '');
+      b.type = 'button';
+      const myTurn = s.turn === me && !s.winner && !s.draw && !v;
+      if (!myTurn) b.style.pointerEvents = 'none';
+      else b.addEventListener('click', () => sendRaw({ kind: 'game', content: '🎮 move', meta: { game: 'ttt', gid, action: 'move', cell: i } }));
+      grid.appendChild(b);
+    });
+    card.appendChild(grid);
+    let msg;
+    if (s.winner) msg = s.winner === me ? 'You won! 🎉' : friendName + ' won!';
+    else if (s.draw) msg = "It's a draw 🤝";
+    else msg = s.turn === me ? 'Your turn ♡' : 'Waiting for ' + friendName + '...';
+    card.appendChild(h('div', 'margin-top:8px;', msg));
+    return card;
   }
 
-  function gameCard(m) {
+  // --- Rock Paper Scissors ---
+  const RPS = { rock: '🪨', paper: '📄', scissors: '✂️' };
+  const BEATS = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+  function rpsCard(m) {
     const gid = m.meta.gid;
-    const card = h('div', 'align-self:center;background:#fff;border:2px dashed ' + BLUE + ';border-radius:16px;padding:10px;text-align:center;width:min(270px,92%);');
-    if (m.meta.game === 'ttt') {
-      const s = tttState(m);
-      card.appendChild(h('b', '', '❌⭕ Tic-Tac-Toe'));
-      const who = s.X === me ? 'You are ❌' : 'You are ⭕';
-      card.appendChild(h('div', 'font-size:12px;color:#777;margin:2px 0 6px;', who));
-      const grid = h('div', 'display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center;');
-      s.board.forEach((v, i) => {
-        const b = h('button', 'width:56px;height:56px;font-size:26px;border-radius:12px;border:1px solid ' + BLUE + ';background:#f5f8ff;', v || '');
+    const card = cardBase('🪨📄✂️ Rock Paper Scissors', null);
+    const choices = {};
+    gmsgs(gid, 'move').forEach(x => {
+      if (!choices[x.sender_id] && RPS[x.meta.choice]) choices[x.sender_id] = x.meta.choice;
+    });
+    const mine = choices[me], theirs = choices[friendId];
+    if (mine && theirs) {
+      card.appendChild(h('div', 'font-size:30px;margin:8px 0;', RPS[mine] + '  vs  ' + RPS[theirs]));
+      card.appendChild(h('div', '', mine === theirs ? "It's a tie 🤝" : (BEATS[mine] === theirs ? 'You won! 🎉' : friendName + ' won!')));
+    } else if (mine) {
+      card.appendChild(h('div', 'font-size:30px;margin:8px 0;', RPS[mine]));
+      card.appendChild(h('div', '', 'Waiting for ' + friendName + '...'));
+    } else {
+      const row = h('div', 'display:flex;gap:8px;justify-content:center;margin:8px 0;');
+      Object.keys(RPS).forEach(k => {
+        const b = h('button', 'font-size:28px;padding:8px 12px;border-radius:8px;border:3px solid #4a3b3b;background:#f5f8ff;', RPS[k]);
         b.type = 'button';
-        const myTurn = s.turn === me && !s.winner && !s.draw && !v;
-        if (!myTurn) b.disabled = true;
-        else b.addEventListener('click', () => sendRaw({ kind: 'game', content: '🎮 move', meta: { game: 'ttt', gid, action: 'move', cell: i } }));
-        grid.appendChild(b);
+        b.addEventListener('click', () => sendRaw({ kind: 'game', content: '🎮 picked', meta: { game: 'rps', gid, action: 'move', choice: k } }));
+        row.appendChild(b);
       });
-      card.appendChild(grid);
-      let msg;
-      if (s.winner) msg = s.winner === me ? 'You won! 🎉' : friendName + ' won!';
-      else if (s.draw) msg = "It's a draw 🤝";
-      else msg = s.turn === me ? 'Your turn ♡' : "Waiting for " + friendName + '...';
-      card.appendChild(h('div', 'margin-top:8px;font-size:13px;', msg));
-    } else if (m.meta.game === 'rps') {
-      card.appendChild(h('b', '', '🪨📄✂️ Rock Paper Scissors'));
-      const choices = {};
-      moves(gid).forEach(x => {
-        if (!choices[x.sender_id] && RPS[x.meta.choice]) choices[x.sender_id] = x.meta.choice;
-      });
-      const mine = choices[me], theirs = choices[friendId];
-      if (mine && theirs) {
-        card.appendChild(h('div', 'font-size:34px;margin:8px 0;', RPS[mine] + '  vs  ' + RPS[theirs]));
-        const r = mine === theirs ? "It's a tie 🤝" : (BEATS[mine] === theirs ? 'You won! 🎉' : friendName + ' won!');
-        card.appendChild(h('div', 'font-size:13px;', r));
-      } else if (mine) {
-        card.appendChild(h('div', 'font-size:34px;margin:8px 0;', RPS[mine]));
-        card.appendChild(h('div', 'font-size:13px;', 'Waiting for ' + friendName + '...'));
-      } else {
-        const row = h('div', 'display:flex;gap:8px;justify-content:center;margin:8px 0;');
-        Object.keys(RPS).forEach(k => {
-          const b = h('button', 'font-size:28px;padding:8px 12px;border-radius:12px;border:1px solid ' + BLUE + ';background:#f5f8ff;', RPS[k]);
-          b.type = 'button';
-          b.addEventListener('click', () => sendRaw({ kind: 'game', content: '🎮 picked', meta: { game: 'rps', gid, action: 'move', choice: k } }));
-          row.appendChild(b);
-        });
-        card.appendChild(row);
-        card.appendChild(h('div', 'font-size:13px;', theirs ? friendName + ' already picked! Your turn ♡' : 'Pick one!'));
+      card.appendChild(row);
+      card.appendChild(h('div', '', theirs ? friendName + ' already picked! Your turn ♡' : 'Pick one!'));
+    }
+    return card;
+  }
+
+  // --- Pixel Pairs (turn-based memory) ---
+  const PAIRS = ['bun', 'cat', 'cookie', 'pancake', 'carrot', 'cupcake'];
+  function seedFrom(str) {
+    let x = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++) {
+      x = Math.imul(x ^ str.charCodeAt(i), 3432918353);
+      x = (x << 13) | (x >>> 19);
+    }
+    return x >>> 0;
+  }
+  function rng(seed) {
+    return function () {
+      seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function deckFor(gid) {
+    const r = rng(seedFrom(gid));
+    const a = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function pairsState(start) {
+    const A = start.sender_id, B = A === me ? friendId : me;
+    const d = deckFor(start.meta.gid);
+    const matched = Array(12).fill(null);
+    const score = {}; score[A] = 0; score[B] = 0;
+    let open = [], turn = A, left = 6;
+    gmsgs(start.meta.gid, 'move').forEach(mv => {
+      const i = mv.meta.idx;
+      if (mv.sender_id !== turn || left === 0) return;
+      if (!Number.isInteger(i) || i < 0 || i > 11 || matched[i] !== null) return;
+      if (open.length === 2) open = [];
+      if (open.includes(i)) return;
+      open.push(i);
+      if (open.length === 2) {
+        if (d[open[0]] === d[open[1]]) {
+          matched[open[0]] = turn; matched[open[1]] = turn;
+          score[turn]++; left--; open = [];
+        } else {
+          turn = turn === A ? B : A;
+        }
+      }
+    });
+    return { d, matched, open, score, turn, over: left === 0 };
+  }
+  function pairsCard(m) {
+    const gid = m.meta.gid;
+    const s = pairsState(m);
+    const card = cardBase('🐰🐱 Pixel Pairs', null);
+    card.appendChild(h('div', 'font-size:9px;color:#777;margin:4px 0 6px;', 'You ' + s.score[me] + ' · ' + friendName + ' ' + s.score[friendId]));
+    const grid = h('div', 'display:grid;grid-template-columns:repeat(4,54px);gap:5px;justify-content:center;');
+    for (let i = 0; i < 12; i++) {
+      const isMatched = s.matched[i] !== null;
+      const up = isMatched || s.open.includes(i);
+      const b = h('button', 'width:54px;height:58px;display:flex;align-items:center;justify-content:center;border-radius:6px;border:3px solid #4a3b3b;padding:0;background:' + (isMatched ? '#e6ffe9' : up ? '#fff' : BLUE) + ';color:#fff;font-size:18px;');
+      b.type = 'button';
+      if (up) b.appendChild(sprite(SPR[PAIRS[s.d[i]]], 3));
+      else b.textContent = '♡';
+      const can = s.turn === me && !s.over && !isMatched && !(s.open.length === 1 && s.open[0] === i);
+      if (!can) b.style.pointerEvents = 'none';
+      else b.addEventListener('click', () => sendRaw({ kind: 'game', content: '🎮 flip', meta: { game: 'pairs', gid, action: 'move', idx: i } }));
+      grid.appendChild(b);
+    }
+    card.appendChild(grid);
+    let msg;
+    if (s.over) {
+      const a = s.score[me], b2 = s.score[friendId];
+      msg = a === b2 ? "It's a tie 🤝" : a > b2 ? 'You won! 🎉' : friendName + ' won!';
+    } else msg = s.turn === me ? 'Your turn ♡' : 'Waiting for ' + friendName + '...';
+    card.appendChild(h('div', 'margin-top:8px;', msg));
+    return card;
+  }
+
+  // --- score duels: Bake-off, Pancake Flip, Bun Pop ---
+  const DUEL = {
+    bake: { title: '🍪 Cookie Bake-off', icon: 'cookie', max: 300,
+      play: cb => playTiming({ title: 'Cookie Bake-off', icon: 'cookie', btn: 'TAKE OUT!', hint: 'Tap when the red bar is in the golden zone!', zone: 0.16, speed: 2.6, step: 0.9 }, cb) },
+    pancake: { title: '🥞 Pancake Flip', icon: 'pancake', max: 300,
+      play: cb => playTiming({ title: 'Pancake Flip', icon: 'pancake', btn: 'FLIP!', hint: 'Flip when the pan is perfectly hot!', zone: 0.1, speed: 3.2, step: 1.1 }, cb) },
+    whack: { title: '🐰 Bun Pop', icon: 'bun', max: 40, play: cb => playWhack(cb) }
+  };
+  function duelCard(m, key) {
+    const cfg = DUEL[key], gid = m.meta.gid;
+    const card = cardBase(cfg.title, cfg.icon);
+    const scores = {};
+    gmsgs(gid, 'score').forEach(x => {
+      const s = x.meta.score;
+      if (scores[x.sender_id] === undefined && Number.isInteger(s) && s >= 0 && s <= cfg.max) scores[x.sender_id] = s;
+    });
+    const mine = scores[me], theirs = scores[friendId];
+    if (mine === undefined) {
+      card.appendChild(h('div', 'margin:6px 0;color:#777;font-size:9px;', theirs !== undefined ? friendName + ' already played! 👀' : 'Best score wins!'));
+      card.appendChild(pxBtn('▶ PLAY', () => cfg.play(sc => sendRaw({ kind: 'game', content: '🎮 scored ' + sc, meta: { game: key, gid, action: 'score', score: sc } }))));
+    } else {
+      card.appendChild(h('div', 'margin-top:6px;', 'You: ' + mine));
+      if (theirs === undefined) card.appendChild(h('div', 'margin-top:4px;color:#777;font-size:9px;', 'Waiting for ' + friendName + '...'));
+      else {
+        card.appendChild(h('div', 'margin-top:4px;', friendName + ': ' + theirs));
+        card.appendChild(h('div', 'margin-top:6px;', mine === theirs ? "It's a tie 🤝" : mine > theirs ? 'You win! 🎉' : friendName + ' wins!'));
       }
     }
     return card;
+  }
+
+  function playTiming(cfg, done) {
+    const o = overlay(cfg.title);
+    o.el.appendChild(sprite(SPR[cfg.icon], 6));
+    o.el.appendChild(h('div', 'font-size:10px;text-align:center;line-height:1.7;', cfg.hint));
+    const info = h('div', 'font-size:11px;', 'Round 1/3');
+    o.el.appendChild(info);
+    const track = h('div', 'position:relative;width:min(280px,86%);height:30px;background:#e8e0f0;border:3px solid #4a3b3b;border-radius:6px;');
+    const zone = h('div', 'position:absolute;top:0;bottom:0;background:#ffd966;');
+    const marker = h('div', 'position:absolute;top:-6px;bottom:-6px;width:8px;margin-left:-4px;background:#e8556d;border:2px solid #4a3b3b;');
+    track.appendChild(zone); track.appendChild(marker);
+    o.el.appendChild(track);
+    const res = h('div', 'font-size:11px;min-height:34px;text-align:center;line-height:1.7;');
+    o.el.appendChild(res);
+    const go = pxBtn(cfg.btn, tap);
+    o.el.appendChild(go);
+    let round = 0, total = 0, raf = 0, pos = 0, center = 0.5, t0 = 0, locked = true;
+    o.cleanups.push(() => cancelAnimationFrame(raf));
+    function loop() {
+      const t = (performance.now() - t0) / 1000;
+      pos = 0.5 - 0.5 * Math.cos(t * (cfg.speed + round * cfg.step));
+      marker.style.left = (pos * 100) + '%';
+      raf = requestAnimationFrame(loop);
+    }
+    function startRound() {
+      locked = false;
+      center = 0.22 + Math.random() * 0.56;
+      zone.style.left = ((center - cfg.zone / 2) * 100) + '%';
+      zone.style.width = (cfg.zone * 100) + '%';
+      info.textContent = 'Round ' + (round + 1) + '/3';
+      res.textContent = '';
+      t0 = performance.now();
+      loop();
+    }
+    function tap() {
+      if (locked) return;
+      locked = true;
+      cancelAnimationFrame(raf);
+      const d = Math.abs(pos - center);
+      const pts = d <= 0.02 ? 100 : Math.max(0, Math.round(100 - ((d - 0.02) / 0.3) * 100));
+      total += pts;
+      res.textContent = (pts >= 95 ? 'PERFECT! ' : pts >= 70 ? 'Nice! ' : pts > 0 ? 'Oops! ' : 'Burnt! ') + '+' + pts;
+      round++;
+      setTimeout(() => {
+        if (!document.body.contains(o.el)) return;
+        if (round < 3) startRound(); else finish();
+      }, 1000);
+    }
+    function finish() {
+      info.textContent = 'Total ' + total + ' / 300';
+      res.textContent = total >= 250 ? 'Master chef! ✨' : total >= 150 ? 'Yummy! 💕' : 'Keep practicing!';
+      go.remove();
+      o.el.appendChild(pxBtn('SEND SCORE ♡', () => { o.close(); done(total); }));
+    }
+    startRound();
+  }
+
+  function playWhack(done) {
+    const o = overlay('Bun Pop');
+    o.el.appendChild(h('div', 'font-size:10px;text-align:center;line-height:1.8;', 'Tap the bunnies 🐰'));
+    o.el.appendChild(h('div', 'font-size:10px;text-align:center;line-height:1.8;', "Don't tap the cats! 🐱 (-2)"));
+    const stat = h('div', 'font-size:11px;', 'Time 15 · Score 0');
+    o.el.appendChild(stat);
+    const grid = h('div', 'display:grid;grid-template-columns:repeat(3,76px);gap:8px;touch-action:manipulation;');
+    const cells = [];
+    for (let i = 0; i < 9; i++) {
+      const c = h('div', 'position:relative;width:76px;height:76px;display:flex;align-items:flex-end;justify-content:center;');
+      c.appendChild(h('div', 'position:absolute;bottom:4px;left:6px;right:6px;height:20px;border-radius:50%;background:#8d6e63;border:3px solid #5d4037;'));
+      const holder = h('div', 'position:relative;z-index:1;margin-bottom:12px;');
+      c.appendChild(holder);
+      const cell = { holder, kind: null, timer: 0 };
+      c.addEventListener('pointerdown', () => hit(cell));
+      cells.push(cell);
+      grid.appendChild(c);
+    }
+    o.el.appendChild(grid);
+    const startBtn = pxBtn('START!', begin);
+    o.el.appendChild(startBtn);
+    let running = false, score = 0, left = 15, tick = 0, spawnT = 0;
+    o.cleanups.push(() => { running = false; clearInterval(tick); clearTimeout(spawnT); cells.forEach(c => clearTimeout(c.timer)); });
+    function upd() { stat.textContent = 'Time ' + left + ' · Score ' + score; }
+    function hide(cell) { clearTimeout(cell.timer); cell.kind = null; cell.holder.innerHTML = ''; }
+    function show(cell, kind) {
+      clearTimeout(cell.timer);
+      cell.kind = kind;
+      cell.holder.innerHTML = '';
+      cell.holder.appendChild(sprite(SPR[kind], 6));
+      cell.timer = setTimeout(() => hide(cell), 850);
+    }
+    function hit(cell) {
+      if (!running || !cell.kind) return;
+      score = Math.max(0, score + (cell.kind === 'bun' ? 1 : -2));
+      hide(cell); upd();
+    }
+    function spawn() {
+      if (!running) return;
+      const free = cells.filter(c => !c.kind);
+      if (free.length) show(free[Math.floor(Math.random() * free.length)], Math.random() < 0.22 ? 'cat' : 'bun');
+      spawnT = setTimeout(spawn, 520 + Math.random() * 320);
+    }
+    function begin() {
+      startBtn.remove();
+      running = true; score = 0; left = 15; upd();
+      tick = setInterval(() => { left--; upd(); if (left <= 0) end(); }, 1000);
+      spawn();
+    }
+    function end() {
+      running = false; clearInterval(tick); clearTimeout(spawnT);
+      cells.forEach(c => hide(c));
+      stat.textContent = "Time's up! Score " + score;
+      o.el.appendChild(pxBtn('SEND SCORE ♡', () => { o.close(); done(score); }));
+    }
   }
 
   // ---------- sending ----------
@@ -5119,7 +5418,6 @@ checkSession();
       return false;
     }
   }
-
   async function sendText() {
     const input = $('chatInput');
     const t = input.value.trim();
@@ -5129,7 +5427,6 @@ checkSession();
     const ok = await sendRaw({ kind: 'text', content: t });
     if (!ok) input.value = t;
   }
-
   async function sendFile(file) {
     if (!file) return;
     const type = file.type || '';
@@ -5188,15 +5485,14 @@ checkSession();
       alert('Messages error: ' + (err.message || err));
     }
   }
-
   function closeChat() {
+    if (curOverlay) curOverlay.close();
     $('chatModal').style.display = 'none';
     const sb = getClient();
     if (channel && sb) { sb.removeChannel(channel); channel = null; }
     document.querySelectorAll('#chatBody video, #chatBody audio').forEach(x => x.pause());
   }
 
-  // tap on any "Message" button opens the chat
   document.addEventListener('click', function (e) {
     const btn = e.target.closest('button, a, div');
     if (!btn) return;
@@ -5209,9 +5505,10 @@ checkSession();
     open(match[1], nameEl ? nameEl.textContent.trim() : match[1]);
   }, true);
 })();
-// ===== END MESSAGES v2 =====
-  
-// ===== PROFILE MUSIC =====
+// ===== END MESSAGES v3 =====
+
+
+// ===== PROFILE MUSIC v2 =====
 (function () {
   function getClient() {
     const names = ['supabaseClient', 'sb', 'db', '_supabase', 'client', 'supabase'];
@@ -5225,16 +5522,15 @@ checkSession();
   }
   const BLUE = '#9bb8e8';
   const BUCKET = 'profile-music';
-  let state = { handle: null, prof: null, owner: false, userId: null };
-  let audio = null, playing = false;
+  let state = { key: null, prof: null, owner: false, userId: null, err: null, t: 0, handle: null };
+  let audio = null, playing = false, busy = false;
 
-  // ---------- widget ----------
   function box() {
     let w = document.getElementById('profileMusic');
     if (!w) {
       w = document.createElement('div');
       w.id = 'profileMusic';
-      w.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9000;display:none;align-items:center;gap:6px;background:rgba(255,255,255,.96);border:2px solid ' + BLUE + ';border-radius:999px;padding:6px 12px;box-shadow:0 4px 14px rgba(0,0,0,.15);font-size:13px;max-width:min(340px,80vw);color:#333;';
+      w.style.cssText = 'position:fixed;left:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9000;display:none;align-items:center;gap:6px;background:rgba(255,255,255,.96);border:2px solid ' + BLUE + ';border-radius:999px;padding:6px 12px;box-shadow:0 4px 14px rgba(0,0,0,.15);font-size:13px;max-width:min(340px,80vw);color:#333;';
       document.body.appendChild(w);
     }
     return w;
@@ -5255,12 +5551,16 @@ checkSession();
   function paint() {
     const w = box();
     w.innerHTML = '';
+    if (state.err) {
+      w.style.display = 'flex';
+      w.appendChild(btn('⚠ Music not ready (tap)', state.err, () => alert('Profile music problem: ' + state.err)));
+      return;
+    }
     const p = state.prof;
     if (!p) { w.style.display = 'none'; return; }
     const hasMusic = !!(p.music_url && /^https:\/\//.test(p.music_url));
     if (!hasMusic && !state.owner) { w.style.display = 'none'; return; }
     w.style.display = 'flex';
-
     if (!hasMusic) {
       w.appendChild(btn('🎵 Add profile music', 'Add music', pick));
       return;
@@ -5283,33 +5583,30 @@ checkSession();
     if (!audio) {
       audio = new Audio(url);
       audio.loop = true;
-      audio.addEventListener('ended', () => { playing = false; paint(); });
     }
     if (playing) { audio.pause(); playing = false; }
     else { audio.play().catch(err => alert('Could not play: ' + err.message)); playing = true; }
     paint();
   }
 
-  // ---------- load ----------
-  async function load(handle) {
+  async function load(handle, user) {
     const sb = getClient();
-    if (!sb) return;
-    const { data: { user } } = await sb.auth.getUser();
-    const { data: prof, error } = await sb.from('profiles')
-      .select('id, music_url, music_title').eq('username', handle).single();
-    if (state.handle !== handle) return; // page changed while loading
+    let q = sb.from('profiles').select('id, music_url, music_title');
+    if (handle) q = q.eq('username', handle);
+    else if (user) q = q.eq('id', user.id);
+    else { state.prof = null; paint(); return; }
+    const { data: prof, error } = await q.single();
     if (error || !prof) {
-      console.warn('Profile music: could not load profile', error && error.message);
       state.prof = null;
+      state.err = error ? error.message : 'Profile not found';
+      if (/music_/.test(state.err)) state.err += ' (run the profile music SQL in Supabase first)';
     } else {
       state.prof = prof;
-      state.userId = user ? user.id : null;
       state.owner = !!user && user.id === prof.id;
     }
     paint();
   }
 
-  // ---------- upload / remove ----------
   function oldPath(url) {
     if (!url) return null;
     const parts = url.split('/' + BUCKET + '/');
@@ -5331,8 +5628,7 @@ checkSession();
     if (title === null) return;
     const sb = getClient();
     try {
-      const w = box();
-      w.innerHTML = 'Uploading... ⏳';
+      box().innerHTML = 'Uploading... ⏳';
       const ext = ((file.name.split('.').pop()) || 'mp3').replace(/[^a-z0-9]/gi, '').toLowerCase().slice(0, 8) || 'mp3';
       const path = state.userId + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
       const up = await sb.storage.from(BUCKET).upload(path, file, { contentType: file.type });
@@ -5346,7 +5642,7 @@ checkSession();
       if (!res.data || !res.data.length) throw new Error('Could not save to your profile (permission).');
       if (prev) sb.storage.from(BUCKET).remove([prev]);
       stop();
-      await load(state.handle);
+      await load(state.handle, { id: state.userId });
     } catch (err) {
       alert('Music error: ' + (err.message || err));
       paint();
@@ -5363,29 +5659,41 @@ checkSession();
       if (res.error) throw res.error;
       if (prev) sb.storage.from(BUCKET).remove([prev]);
       stop();
-      await load(state.handle);
+      await load(state.handle, { id: state.userId });
     } catch (err) {
       alert('Music error: ' + (err.message || err));
     }
   }
 
-  // ---------- detect which profile is on screen ----------
   function currentHandle() {
     const txt = document.body.innerText;
     if (!/Followers/.test(txt) || !/Friends/.test(txt)) return null;
     const m = txt.match(/@([A-Za-z0-9_.]+)/);
     return m ? m[1] : null;
   }
-  setInterval(function () {
-    const h = currentHandle();
-    if (h === state.handle) return;
-    state = { handle: h, prof: null, owner: false, userId: null };
-    stop();
-    if (!h) { paint(); return; }
-    load(h);
-  }, 1000);
+  async function poll() {
+    if (busy) return;
+    busy = true;
+    try {
+      const sb = getClient();
+      if (!sb) return;
+      const { data: { session } } = await sb.auth.getSession();
+      const user = session ? session.user : null;
+      const handle = currentHandle();
+      const key = (handle || 'me') + '|' + (user ? user.id : 'anon');
+      if (key === state.key && !(state.err && Date.now() - state.t > 5000)) return;
+      state = { key, prof: null, owner: false, userId: user ? user.id : null, err: null, t: Date.now(), handle };
+      stop();
+      await load(handle, user);
+    } catch (e) {
+      console.warn('Profile music:', e);
+    } finally {
+      busy = false;
+    }
+  }
+  setInterval(poll, 1000);
 })();
-// ===== END PROFILE MUSIC =====
+// ===== END PROFILE MUSIC v2 =====
 </script>
 </body>
 </html>
