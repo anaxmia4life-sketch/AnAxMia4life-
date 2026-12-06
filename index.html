@@ -5505,6 +5505,64 @@ try {
 } catch (err) {
   console.error("Room tweaks add-on failed:", err);
 }
+  /* ===== ADD-ON: remove 3 stats everywhere, remove Room nav, fit background + banner images ===== */
+try {
+  const fitCss = document.createElement("style");
+  fitCss.textContent = `
+/* 1. hide Blogs, Likes and Comments on every layout */
+#viewProfileSection .view-top .stats-row .stat-box:nth-child(-n+3) { display: none !important; }
+
+/* 2. Room layout: no "navigate my world" box, everything uses the full width */
+#roomNav { display: none !important; }
+#viewProfileSection.layout-room .view-top { grid-template-columns: minmax(0, 1fr); }
+#viewProfileSection.layout-room .view-top > * { grid-column: 1 / -1 !important; }
+
+/* 3. background image: always shows the WHOLE picture, never cropped */
+#viewProfileSection, #profileSection {
+  background-size: contain !important;
+  background-repeat: no-repeat !important;
+  background-position: center top !important;
+}
+#previewBackground { width: 100%; max-height: 240px; object-fit: contain; }
+
+/* 4. banner: fits the shape of whatever picture you upload */
+#viewBanner, #profileBanner { min-height: 0 !important; width: 100%; object-fit: cover; }
+#viewBanner:not([src]) { min-height: 90px !important; }
+#previewBanner { height: auto; max-height: 160px; object-fit: cover; }
+`;
+  document.head.appendChild(fitCss);
+
+  /* banner height slider now means "tallest the banner may get";
+     the banner itself follows the picture's own shape */
+  const baseApplyPic = applyPicSettings;
+  applyPicSettings = function (p, scope) {
+    baseApplyPic(p, scope);
+    const banner = byId(scope === "edit" ? "profileBanner" : "viewBanner");
+    const cap = Math.round((parseInt(banner.style.height, 10) || 170) * 1.6);
+    banner.style.height = "auto";
+    banner.style.maxHeight = cap + "px";
+  };
+} catch (err) {
+  console.error("Fit images add-on failed:", err);
+}
+  /* ===== ADD-ON: My Profile goes straight to your profile (no drop-down) ===== */
+try {
+  /* fresh button (this clears the old drop-down click) */
+  const oldNav = byId("profileNav");
+  const nav = oldNav.cloneNode(true);
+  nav.textContent = "My Profile ♡";
+  oldNav.replaceWith(nav);
+
+  nav.addEventListener("click", () => {
+    if (currentProfile) openProfile(currentProfile.id);
+  });
+
+  /* remove the drop-down menu itself */
+  const oldMenu = byId("profileMenu");
+  if (oldMenu) oldMenu.remove();
+} catch (err) {
+  console.error("Remove profile menu add-on failed:", err);
+}
 /* START WEBSITE */
   checkSession();
 
