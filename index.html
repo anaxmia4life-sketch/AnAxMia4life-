@@ -4866,6 +4866,65 @@ try {
 } catch (err) {
   console.error("Sticker cleanup failed:", err);
 }
+  /* ===== ADD-ON: My Profile opens your profile, editing is a drop-down ===== */
+try {
+  const drawerCss = document.createElement("style");
+  drawerCss.textContent = `
+#editDrawer { background: var(--card, rgba(255,255,255,.9)); color: var(--ptext, var(--ink)); border: 1px solid rgba(0,0,0,.08); border-radius: 18px; margin-bottom: 18px; overflow: hidden; }
+#editDrawer > summary { list-style: none; cursor: pointer; padding: 16px 20px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+#editDrawer > summary::-webkit-details-marker { display: none; }
+#editDrawer > summary::after { content: "▾"; transition: transform .2s; }
+#editDrawer[open] > summary::after { transform: rotate(180deg); }
+#editDrawer .drawer-body { padding: 0 14px 14px; }
+`;
+  document.head.appendChild(drawerCss);
+
+  /* move the editing cards into a drop-down */
+  const prof = byId("profileSection");
+  const cards = Array.from(prof.children).filter(el =>
+    el.classList.contains("glass") && !el.classList.contains("profile-top"));
+
+  const drawer = document.createElement("details");
+  drawer.id = "editDrawer";
+  drawer.className = "hidden";
+
+  const sum = document.createElement("summary");
+  sum.textContent = "✏️ Edit my profile";
+
+  const body = document.createElement("div");
+  body.className = "drawer-body";
+  cards.forEach(c => body.appendChild(c));
+
+  drawer.append(sum, body);
+
+  const vsec = byId("viewProfileSection");
+  const anchor = vsec.querySelector(".social-tabs") || vsec.children[0];
+  anchor.after(drawer);
+
+  /* only show the drop-down on your own profile, and close it when a profile opens */
+  const prevRender = renderProfileView;
+  renderProfileView = async function (profile) {
+    const mine = !!currentProfile && profile.id === currentProfile.id;
+    drawer.classList.toggle("hidden", !mine);
+    drawer.open = false;
+    return prevRender(profile);
+  };
+
+  /* My Profile button opens your profile page */
+  byId("profileNav").addEventListener("click", e => {
+    e.stopImmediatePropagation();
+    if (currentProfile) openProfile(currentProfile.id);
+  }, true);
+
+  /* "EDIT MY PROFILE" opens the drop-down */
+  byId("viewEditButton").addEventListener("click", e => {
+    e.stopImmediatePropagation();
+    drawer.open = true;
+    drawer.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, true);
+} catch (err) {
+  console.error("Profile drop-down add-on failed:", err);
+}
 /* START WEBSITE */
   checkSession();
 
