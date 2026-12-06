@@ -8967,6 +8967,101 @@ try {
 } catch (err) {
   console.error("Player + buttons tweak failed:", err);
 }
+  // ===== STORIES: nicer creator v2 =====
+try {
+  const css = document.createElement("style");
+  css.textContent = `
+.st-create { padding: 0; align-items: flex-end; }
+.st-card { width: 100%; max-width: 520px; max-height: 94vh; border-radius: 26px 26px 0 0; padding: 8px 16px 0; }
+@media (min-width: 700px) { .st-create { align-items: center; } .st-card { border-radius: 26px; } }
+.st-handle { width: 40px; height: 4px; border-radius: 99px; background: #d7dde8; margin: 0 auto 4px; }
+.st-card-head { position: sticky; top: 0; background: #fff; z-index: 3; padding: 6px 0 10px; margin: 0; }
+.st-card-head b { font-size: 18px; }
+.st-prev { min-height: 260px; max-height: 52vh; border-radius: 22px; border: 2px dashed #bfc7e8; background: #f3f8ff; cursor: pointer; }
+.st-hint { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 20px; color: #34445D; }
+.st-hint-ic { width: 58px; height: 58px; border-radius: 50%; background: #e8e4f5; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+.st-hint b { font-size: 15px; }
+.st-hint small { opacity: .65; font-size: 12px; }
+.st-btns .small-btn { flex: 1; padding: 12px 14px; border-radius: 14px; font-weight: 700; }
+.st-tools { display: flex; gap: 6px; margin: 4px 0 8px; }
+.st-tool { flex: 1; border: 1.5px solid #bfc7e8; background: #fff; color: #34445D; border-radius: 999px; padding: 9px 6px; font-size: 13px; }
+.st-tool.on { background: #fceaf2; border-color: #e9b9ce; font-weight: 700; }
+.st-sec { display: none; background: #f8faff; border: 1px solid #e3eaf6; border-radius: 16px; padding: 4px 12px 10px; margin-bottom: 8px; }
+.st-sec.open { display: block; }
+.st-card [data-cap] { border-radius: 14px; }
+.st-card [data-share] { position: sticky; bottom: 0; margin: 12px 0 0; padding: 16px; border-radius: 18px 18px 0 0; font-weight: 700; letter-spacing: .5px; box-shadow: 0 -10px 14px #fff; z-index: 3; }
+.st-card [data-msg] { background: #fff; margin: 0; padding: 6px 0 calc(10px + env(safe-area-inset-bottom)); position: sticky; bottom: 0; z-index: 3; }
+`;
+  document.head.appendChild(css);
+
+  const group = (start, end) => {
+    if (!start || !end) return null;
+    const g = document.createElement("div");
+    g.className = "st-sec";
+    start.before(g);
+    let n = start;
+    while (n) {
+      const next = n.nextElementSibling;
+      g.appendChild(n);
+      if (n === end) break;
+      n = next;
+    }
+    return g;
+  };
+
+  function enhance(wrap) {
+    const card = wrap.querySelector(".st-card");
+    const prev = wrap.querySelector("[data-prev]");
+    const file = wrap.querySelector("[data-file]");
+    const cap = wrap.querySelector("[data-cap]");
+    if (!card || !prev || !file || !cap) return;
+
+    const handle = document.createElement("div");
+    handle.className = "st-handle";
+    card.prepend(handle);
+
+    prev.innerHTML = '<div class="st-hint"><div class="st-hint-ic">📷</div><b>Choose from your photos</b><small>Photos and videos both work</small></div>';
+    prev.addEventListener("click", e => {
+      if (e.target.closest("video")) return;
+      file.click();
+    });
+
+    const pick = wrap.querySelector("[data-pick]");
+    const cam = wrap.querySelector("[data-cam]");
+    if (pick) pick.textContent = "🖼 Photos";
+    if (cam) cam.textContent = "📸 Camera";
+    cap.placeholder = "Write a caption... ♡";
+
+    const labels = card.querySelectorAll("label");
+    const musicSec = group(labels[0], wrap.querySelector("[data-musicinfo]"));
+    const tagSec = group(labels[1], wrap.querySelector("[data-chips]"));
+
+    const row = document.createElement("div");
+    row.className = "st-tools";
+    const mk = (label, sec) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "st-tool";
+      b.textContent = label;
+      b.addEventListener("click", () => {
+        if (!sec) return;
+        sec.classList.toggle("open");
+        b.classList.toggle("on", sec.classList.contains("open"));
+      });
+      return b;
+    };
+    row.append(mk("🎵 Add music", musicSec), mk("🏷 Tag people", tagSec));
+    cap.before(row);
+  }
+
+  new MutationObserver(list => {
+    list.forEach(m => m.addedNodes.forEach(n => {
+      if (n.nodeType === 1 && n.classList.contains("st-create")) enhance(n);
+    }));
+  }).observe(document.body, { childList: true });
+} catch (err) {
+  console.error("Story creator v2 failed:", err);
+}
 </script>
 </body>
 </html>
