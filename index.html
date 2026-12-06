@@ -9496,6 +9496,187 @@ try {
 } catch (err) {
   console.error("Story recorder + comments failed:", err);
 }
+// ===== STORIES: stickers + filters on photos =====
+try {
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+  const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+
+  const FILTERS = [
+    ["Normal", null],
+    ["Warm", ["overlay", "rgba(255,160,80,.35)"]],
+    ["Pink", ["soft-light", "rgba(255,120,180,.55)"]],
+    ["Cool", ["overlay", "rgba(90,150,255,.35)"]],
+    ["Dreamy", ["screen", "rgba(255,210,235,.25)"]],
+    ["Vintage", ["multiply", "rgba(210,170,110,.45)"]],
+    ["B&W", ["saturation", "#000"]]
+  ];
+  const EMOJI = ["💖", "🎀", "🌸", "⭐", "🦋", "🐰", "🧸", "☁️", "🍓", "✨", "🫧", "🍪", "🌙", "💌", "🪽", "🐱", "🌷", "💫", "🍒", "🤍"];
+
+  function openPhotoEditor(file, onDone) {
+    if (document.querySelector(".sp-edit")) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onerror = () => URL.revokeObjectURL(url);
+    img.onload = () => start(img);
+    img.src = url;
+
+    function start(img) {
+      const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+      const W = Math.round(img.naturalWidth * k), H = Math.round(img.naturalHeight * k);
+      const base = Math.max(W, H);
+
+      const wrap = mk("div", "sr-rec sp-edit");
+      wrap.innerHTML = `
+        <div class="sr-stage"><canvas class="sr-canvas"></canvas></div>
+        <div class="sr-panel">
+          <div class="sr-row" data-filters></div>
+          <div class="sr-row sr-emoji" data-stickers></div>
+          <div class="sr-row">
+            <button type="button" data-minus>➖</button>
+            <button type="button" data-plus>➕</button>
+            <button type="button" data-del>🗑 sticker</button>
+            <span class="sr-info">Tap a sticker, drag it on the photo</span>
+          </div>
+          <div class="sr-row sr-main">
+            <button type="button" data-cancel>✕ Skip</button>
+            <button type="button" data-done>✓ Done</button>
+          </div>
+        </div>`;
+      document.body.appendChild(wrap);
+
+      const $ = s => wrap.querySelector(s);
+      const canvas = $("canvas");
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext("2d");
+      let filt = 0, stks = [], sel = null, drag = null;
+
+      function draw(outline) {
+        ctx.drawImage(img, 0, 0, W, H);
+        const f = FILTERS[filt][1];
+        if (f) {
+          ctx.save();
+          ctx.globalCompositeOperation = f[0];
+          ctx.fillStyle = f[1];
+          ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+        }
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        stks.forEach(s => {
+          ctx.font = s.s + "px serif";
+          ctx.fillText(s.e, s.x, s.y);
+          if (outline && s === sel) {
+            ctx.save();
+            ctx.strokeStyle = "#fff";
+            ctx.setLineDash([8, 8]);
+            ctx.lineWidth = 3;
+            ctx.strokeRect(s.x - s.s * .6, s.y - s.s * .6, s.s * 1.2, s.s * 1.2);
+            ctx.restore();
+          }
+        });
+      }
+      const redraw = () => draw(true);
+      redraw();
+
+      const fRow = $("[data-filters]");
+      FILTERS.forEach((f, i) => {
+        const b = mk("button", i === 0 ? "on" : "", f[0]);
+        b.type = "button";
+        b.addEventListener("click", () => {
+          filt = i;
+          fRow.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+          redraw();
+        });
+        fRow.appendChild(b);
+      });
+
+      const sRow = $("[data-stickers]");
+      EMOJI.forEach(e => {
+        const b = mk("button", "", e);
+        b.type = "button";
+        b.addEventListener("click", () => {
+          if (stks.length >= 20) return;
+          sel = { e, x: W / 2, y: H / 2, s: Math.round(base * .16) };
+          stks.push(sel);
+          redraw();
+        });
+        sRow.appendChild(b);
+      });
+      $("[data-plus]").addEventListener("click", () => { if (sel) { sel.s = clamp(sel.s + base * .03, base * .05, base * .6); redraw(); } });
+      $("[data-minus]").addEventListener("click", () => { if (sel) { sel.s = clamp(sel.s - base * .03, base * .05, base * .6); redraw(); } });
+      $("[data-del]").addEventListener("click", () => { if (sel) { stks = stks.filter(s => s !== sel); sel = null; redraw(); } });
+
+      const pt = e => {
+        const r = canvas.getBoundingClientRect();
+        return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
+      };
+      canvas.style.touchAction = "none";
+      canvas.addEventListener("pointerdown", e => {
+        const p = pt(e);
+        sel = null;
+        for (let i = stks.length - 1; i >= 0; i--) {
+          const s = stks[i];
+          if (Math.hypot(p.x - s.x, p.y - s.y) < s.s * .7) {
+            sel = s;
+            drag = { dx: s.x - p.x, dy: s.y - p.y };
+            canvas.setPointerCapture(e.pointerId);
+            break;
+          }
+        }
+        redraw();
+      });
+      canvas.addEventListener("pointermove", e => {
+        if (!drag || !sel) return;
+        const p = pt(e);
+        sel.x = clamp(p.x + drag.dx, 0, W);
+        sel.y = clamp(p.y + drag.dy, 0, H);
+        redraw();
+      });
+      ["pointerup", "pointercancel"].forEach(ev => canvas.addEventListener(ev, () => { drag = null; }));
+
+      const close = () => { wrap.remove(); URL.revokeObjectURL(url); };
+      $("[data-cancel]").addEventListener("click", close);
+      $("[data-done]").addEventListener("click", () => {
+        if (!stks.length && filt === 0) { close(); return; }
+        sel = null;
+        draw(false);
+        canvas.toBlob(blob => {
+          close();
+          if (!blob) return;
+          onDone(new File([blob], "story-edited.jpg", { type: "image/jpeg" }));
+        }, "image/jpeg", 0.9);
+      });
+    }
+  }
+
+  /* open the editor whenever a photo is picked in the story creator */
+  new MutationObserver(list => {
+    list.forEach(m => m.addedNodes.forEach(n => {
+      if (n.nodeType !== 1 || !n.classList.contains("st-create")) return;
+      n.addEventListener("change", e => {
+        const input = e.target;
+        if (!input.matches || !input.matches("[data-file], [data-camfile]")) return;
+        const f = input.files && input.files[0];
+        if (!f || !f.type.startsWith("image/") || f.type === "image/gif" || f.name === "story-edited.jpg") return;
+        setTimeout(() => {
+          openPhotoEditor(f, out => {
+            const dt = new DataTransfer();
+            dt.items.add(out);
+            input.files = dt.files;
+            input.dispatchEvent(new Event("change"));
+          });
+        }, 0);
+      }, true);
+    }));
+  }).observe(document.body, { childList: true });
+} catch (err) {
+  console.error("Story photo editor failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
