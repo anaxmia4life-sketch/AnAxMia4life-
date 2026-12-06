@@ -4853,6 +4853,19 @@ try {
 } catch (err) {
   console.error("Discord redirect fix failed:", err);
 }
+  /* ===== CLEANUP: remove duplicated sticker controls ===== */
+try {
+  const keepFirst = sel => {
+    document.querySelectorAll(sel).forEach((el, i) => { if (i > 0) el.remove(); });
+  };
+  keepFirst(".sticker-tabs");
+  keepFirst(".sticker-pack");
+  keepFirst(".sticker-tools");
+  keepFirst('label[for="stickerPhoto"]');
+  keepFirst("#stickerPhoto");
+} catch (err) {
+  console.error("Sticker cleanup failed:", err);
+}
 /* START WEBSITE */
   checkSession();
 
