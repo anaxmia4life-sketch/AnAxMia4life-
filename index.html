@@ -9680,6 +9680,905 @@ try {
 } catch (err) {
   console.error("Story photo editor failed:", err);
 }
+// ===== CHAT ROOMS: shared helper (paste this first) =====
+try {
+  if (!window.__roomKit) {
+    const style = document.createElement("style");
+    style.textContent = `
+.room-bar { display: none; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.room-bar button { border: 0; border-radius: 999px; padding: 9px 16px; background: var(--pink); color: var(--ink); font-weight: 700; }
+`;
+    document.head.appendChild(style);
+
+    const bars = [];
+    const renderers = {};
+
+    const place = () => {
+      const form = document.querySelector("#chatSection .chat-form");
+      if (!form) return;
+      bars.forEach(b => {
+        if (b.el.parentNode !== form.parentNode) form.before(b.el);
+        b.el.style.display = currentRoom === b.room ? "flex" : "none";
+      });
+    };
+    setInterval(place, 500);
+
+    const baseAppend = appendChatMessage;
+    appendChatMessage = function (message) {
+      baseAppend(message);
+      const text = message && typeof message.content === "string" ? message.content : "";
+      const prefix = Object.keys(renderers).find(p => text.startsWith(p));
+      if (!prefix) return;
+      const row = document.querySelector('.chat-msg[data-id="' + message.id + '"]');
+      const box = row && row.querySelector(".chat-text");
+      if (!box || box.dataset.done) return;
+      box.dataset.done = "1";
+      let data;
+      try { data = JSON.parse(text.slice(prefix.length)); } catch (_) { return; }
+      box.replaceChildren();
+      try { renderers[prefix](box, data, message); }
+      catch (_) { box.textContent = "(couldn’t show this message)"; }
+    };
+
+    window.__roomKit = {
+      bar(room, el) { el.classList.add("room-bar"); bars.push({ room, el }); place(); },
+      render(prefix, fn) { renderers[prefix] = fn; },
+      async post(room, prefix, data) {
+        const { data: row, error } = await db.from("chat_messages")
+          .insert({ room, user_id: currentProfile.id, content: prefix + JSON.stringify(data) })
+          .select().single();
+        if (error) throw error;
+        if (currentRoom === room) appendChatMessage(row);
+        return row;
+      }
+    };
+  }
+} catch (err) {
+  console.error("Chat helper failed:", err);
+}
+// ===== CHAT: send music in the Music room =====
+try {
+  const kit = window.__roomKit;
+  if (!kit) throw new Error("Paste the shared helper block first.");
+
+  const css = document.createElement("style");
+  css.textContent = `
+.mc-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; overflow-wrap: anywhere; }
+.mc-audio { display: block; width: 100%; min-width: 210px; max-width: 100%; }
+.mc-frame { display: block; width: 100%; min-width: 230px; border: 0; border-radius: 12px; }
+.mc-play { border: 0; border-radius: 999px; padding: 8px 16px; background: #fff; color: #34445D; font-weight: 700; }
+.mc-sheet { position: fixed; inset: 0; z-index: 100000; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; padding: 12px; }
+.mc-card { background: #fff; color: #34445D; width: min(400px, 100%); border-radius: 20px; padding: 16px; }
+.mc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.mc-head button { border: 0; background: #f0f6ff; border-radius: 999px; padding: 6px 12px; color: #34445D; }
+.mc-big { width: 100%; border: 0; border-radius: 14px; padding: 13px; font-weight: 700; margin-top: 6px; color: #34445D; background: #BFC7E8; }
+.mc-or { text-align: center; opacity: .55; font-size: 13px; margin: 10px 0 4px; }
+`;
+  document.head.appendChild(css);
+
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+
+  function parseLink(raw) {
+    let u;
+    try { u = new URL(String(raw).trim()); } catch (_) { return null; }
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    const host = u.hostname.toLowerCase().replace(/^(www|m)\./, "");
+    const parts = u.pathname.split("/").filter(Boolean);
+    let id = null;
+    if (host === "youtu.be") id = parts[0];
+    else if (host === "youtube.com" || host === "music.youtube.com") {
+      if (parts[0] === "watch") id = u.searchParams.get("v");
+      else if (["shorts", "embed", "live"].includes(parts[0])) id = parts[1];
+    }
+    if (id && /^[A-Za-z0-9_-]{11}$/.test(id)) return { k: "yt", id };
+    if (host === "open.spotify.com") {
+      const i = parts[0] && /^intl-/.test(parts[0]) ? 1 : 0;
+      const p = parts[i] + "/" + parts[i + 1];
+      if (/^(track|album|playlist|episode|show)\/[A-Za-z0-9]{10,32}$/.test(p)) return { k: "sp", p };
+    }
+    if (host === "soundcloud.com" && parts.length && parts.every(x => /^[A-Za-z0-9_%.~-]+$/.test(x))) {
+      return { k: "sc", u: "https://soundcloud.com/" + parts.join("/") };
+    }
+    return null;
+  }
+
+  function embedFor(d) {
+    if (d.k === "yt" && /^[A-Za-z0-9_-]{11}$/.test(String(d.id)))
+      return { src: "https://www.youtube.com/embed/" + d.id + "?playsinline=1&autoplay=1", h: 180 };
+    if (d.k === "sp" && /^(track|album|playlist|episode|show)\/[A-Za-z0-9]{10,32}$/.test(String(d.p)))
+      return { src: "https://open.spotify.com/embed/" + d.p, h: /^(track|episode)/.test(d.p) ? 152 : 232 };
+    if (d.k === "sc" && /^https:\/\/soundcloud\.com\/[A-Za-z0-9_%.~\/-]+$/.test(String(d.u)))
+      return { src: "https://w.soundcloud.com/player/?url=" + encodeURIComponent(d.u) + "&visual=false&show_comments=false&auto_play=true", h: 120 };
+    return null;
+  }
+
+  /* how a music message looks in the chat */
+  kit.render("::music::", (box, d) => {
+    box.appendChild(mk("div", "mc-title", "🎵 " + String(d.t || "Shared song").slice(0, 60)));
+    if (d.k === "file") {
+      if (typeof d.u === "string" && safeUrl(d.u) && d.u.includes("/profile-music/")) {
+        const a = document.createElement("audio");
+        a.className = "mc-audio";
+        a.controls = true;
+        a.preload = "none";
+        a.src = d.u;
+        box.appendChild(a);
+      }
+      return;
+    }
+    const e = embedFor(d);
+    if (!e) return;
+    const btn = mk("button", "mc-play", "▶ Play");
+    btn.type = "button";
+    btn.addEventListener("click", () => {
+      const f = document.createElement("iframe");
+      f.className = "mc-frame";
+      f.src = e.src;
+      f.height = e.h;
+      f.setAttribute("allow", "autoplay; encrypted-media; fullscreen");
+      f.setAttribute("loading", "lazy");
+      btn.replaceWith(f);
+    });
+    box.appendChild(btn);
+  });
+
+  /* the "send music" window */
+  function openSender() {
+    if (document.querySelector(".mc-sheet") || !currentProfile) return;
+    const wrap = mk("div", "mc-sheet");
+    const card = mk("div", "mc-card");
+    card.innerHTML = `
+      <div class="mc-head"><b>Send music 🎵</b><button type="button" data-x>✕</button></div>
+      <input data-link placeholder="Paste a YouTube, Spotify or SoundCloud link" autocomplete="off">
+      <input data-name maxlength="50" placeholder="Song name (optional)" autocomplete="off">
+      <button type="button" class="mc-big" data-send>Send link ♡</button>
+      <div class="mc-or">or</div>
+      <button type="button" class="mc-big" data-up>📁 Upload a music file</button>
+      <input type="file" accept="audio/*" class="hidden" data-file>
+      <p class="status" data-msg></p>`;
+    wrap.appendChild(card);
+    document.body.appendChild(wrap);
+
+    const $ = s => card.querySelector(s);
+    const msg = (t, bad) => { $("[data-msg]").textContent = t || ""; $("[data-msg]").style.color = bad ? "#b34c64" : "#557c66"; };
+    const close = () => wrap.remove();
+    $("[data-x]").addEventListener("click", close);
+    wrap.addEventListener("click", e => { if (e.target === wrap) close(); });
+
+    $("[data-send]").addEventListener("click", async () => {
+      const link = parseLink($("[data-link]").value);
+      if (!link) { msg("That doesn’t look like a YouTube, Spotify or SoundCloud link.", true); return; }
+      const btn = $("[data-send]");
+      btn.disabled = true;
+      msg("Sending...");
+      try {
+        let title = $("[data-name]").value.trim().slice(0, 50);
+        if (!title && (link.k === "yt" || link.k === "sp")) {
+          try {
+            const page = link.k === "yt" ? "https://www.youtube.com/watch?v=" + link.id : "https://open.spotify.com/" + link.p;
+            const api = link.k === "yt" ? "https://www.youtube.com/oembed?format=json&url=" : "https://open.spotify.com/oembed?url=";
+            const j = await (await fetch(api + encodeURIComponent(page))).json();
+            if (j && j.title) title = String(j.title).slice(0, 50);
+          } catch (_) {}
+        }
+        await kit.post("music", "::music::", { ...link, t: title || "Shared song" });
+        close();
+      } catch (err) {
+        msg(err.message || String(err), true);
+        btn.disabled = false;
+      }
+    });
+
+    $("[data-up]").addEventListener("click", () => $("[data-file]").click());
+    $("[data-file]").addEventListener("change", async e => {
+      const f = e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      if (!(f.type || "").startsWith("audio/")) { msg("Please choose an audio file.", true); return; }
+      if (f.size > 15 * 1024 * 1024) { msg("Songs must be under 15 MB.", true); return; }
+      msg("Uploading... ⏳");
+      try {
+        const ext = ((f.name.split(".").pop()) || "mp3").replace(/[^a-z0-9]/gi, "").toLowerCase().slice(0, 8) || "mp3";
+        const path = currentProfile.id + "/chat-" + Date.now() + "-" + Math.floor(Math.random() * 100000) + "." + ext;
+        const up = await db.storage.from("profile-music").upload(path, f, { contentType: f.type });
+        if (up.error) throw up.error;
+        const url = db.storage.from("profile-music").getPublicUrl(path).data.publicUrl;
+        await kit.post("music", "::music::", { k: "file", u: url, t: f.name.replace(/\.[^.]+$/, "").slice(0, 50) });
+        close();
+      } catch (err) {
+        msg(err.message || String(err), true);
+      }
+    });
+  }
+
+  const bar = document.createElement("div");
+  const open = mk("button", "", "🎵 Send music");
+  open.type = "button";
+  open.addEventListener("click", openSender);
+  bar.appendChild(open);
+  kit.bar("music", bar);
+} catch (err) {
+  console.error("Chat music add-on failed:", err);
+}
+// ===== CHAT: Art room drawing game =====
+try {
+  const kit = window.__roomKit;
+  if (!kit) throw new Error("Paste the shared helper block first.");
+
+  const css = document.createElement("style");
+  css.textContent = `
+.ag-wrap { position: fixed; inset: 0; z-index: 100000; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 10px; }
+.ag-card { background: #fff; color: #34445D; width: min(480px, 100%); max-height: 94vh; overflow-y: auto; border-radius: 22px; padding: 14px 16px 16px; }
+.ag-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.ag-head b { font-size: 17px; }
+.ag-head button { border: 0; border-radius: 999px; padding: 8px 14px; background: #fde4ea; color: #34445D; font-weight: 700; }
+.ag-sub { font-size: 13px; opacity: .7; margin: 2px 0 10px; }
+.ag-ppl { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.ag-p { display: flex; align-items: center; gap: 6px; background: #f0f6ff; border-radius: 999px; padding: 3px 10px 3px 3px; font-size: 13px; }
+.ag-p img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+.ag-prompt { font-size: 20px; font-weight: 700; text-align: center; margin: 8px 0; padding: 12px; border-radius: 16px; background: #fceaf2; overflow-wrap: anywhere; }
+.ag-bar { height: 8px; border-radius: 99px; background: #e6ecf7; overflow: hidden; margin: 6px 0 4px; }
+.ag-bar i { display: block; height: 100%; width: 100%; background: #e9879f; transition: width .25s linear; }
+.ag-canvas { display: block; width: 100%; aspect-ratio: 1; border: 2px solid #dce7f5; border-radius: 16px; background: #fff; touch-action: none; }
+.ag-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; align-items: center; }
+.ag-col { width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #c6d5ea; padding: 0; }
+.ag-col.on { box-shadow: 0 0 0 3px #34445D; }
+.ag-t { border: 1px solid #c6d5ea; background: #f3f8ff; color: #34445D; border-radius: 999px; padding: 7px 12px; font-size: 13px; }
+.ag-t.on { background: #fceaf2; border-color: #e9b9ce; font-weight: 700; }
+.ag-go { width: 100%; border: 0; border-radius: 16px; padding: 14px; background: #BFC7E8; color: #34445D; font-weight: 700; font-size: 15px; margin-top: 6px; }
+.ag-go:disabled { opacity: .6; }
+.ag-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ag-art { border: 2px solid #e3eaf6; border-radius: 14px; padding: 6px; text-align: center; font-size: 12px; }
+.ag-art img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; background: #fff; display: block; margin-bottom: 4px; }
+.ag-art button { border: 0; border-radius: 999px; padding: 6px 12px; background: #f0f6ff; color: #34445D; margin-top: 4px; }
+.ag-art.me { opacity: .75; }
+.ag-art.voted { border-color: #e9879f; }
+.ag-art.voted button { background: #fceaf2; }
+.ag-art.win { border-color: #ffc857; background: #fff9e6; }
+.ag-center { text-align: center; padding: 24px 8px; line-height: 1.7; }
+.ag-chatprompt { font-style: italic; margin: 4px 0 8px; }
+.ag-join { border: 0; border-radius: 999px; padding: 8px 16px; background: #fff; color: #34445D; font-weight: 700; }
+`;
+  document.head.appendChild(css);
+
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+  const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+
+  const DRAW = 60000, COLLECT = 4000, VOTE = 25000;
+  const COLORS = ["#34445D", "#e9455d", "#ff9f43", "#ffd43b", "#51cf66", "#339af0", "#9775fa", "#f783ac", "#8d6e63", "#ffffff"];
+  const PROMPTS = ["a sleepy cat", "your dream house", "a cupcake with a face", "a bunny in the snow", "a mushroom house", "a happy cloud", "a teddy bear having tea", "a butterfly on a flower", "a cozy winter cabin", "a robot in love", "a mermaid under the sea", "a tiny dragon", "a pizza party", "a fox in the forest", "a magic wand", "a snowman on vacation", "a strawberry cake", "a sleepy moon", "a flower garden", "a penguin with a scarf", "an ice cream tower", "a castle in the clouds", "a ghost making cookies", "a frog on a lily pad", "a heart with wings", "a rainy day", "an alien saying hi", "a bear in pajamas", "a lantern in the dark", "your favorite snack"];
+  const randPrompt = () => PROMPTS[Math.floor(Math.random() * PROMPTS.length)];
+  const fresh = () => ({ phase: "lobby", sid: null, prompt: randPrompt(), began: 0, endAt: 0, span: DRAW, arts: {}, votes: {}, submitted: false, watchUntil: 0, fill: null, timeEl: null, canvas: null });
+
+  let S = fresh(), ch = null, wrap = null, body = null, timer = 0;
+  const send = (event, payload) => { if (ch) ch.send({ type: "broadcast", event, payload }); };
+  const myName = () => nameOfProfile(currentProfile);
+  const myAv = () => safeUrl(currentProfile.avatar_url) || "";
+
+  /* ---------- open / close ---------- */
+  function openGame() {
+    if (wrap || !currentProfile) return;
+    S = fresh();
+    wrap = mk("div", "ag-wrap");
+    const card = mk("div", "ag-card");
+    const head = mk("div", "ag-head");
+    head.appendChild(mk("b", "", "🎨 Art game"));
+    const x = mk("button", "", "✕ Exit");
+    x.type = "button";
+    x.addEventListener("click", closeGame);
+    head.appendChild(x);
+    body = mk("div");
+    card.append(head, body);
+    wrap.appendChild(card);
+    document.body.appendChild(wrap);
+    render();
+
+    ch = db.channel("unknown-art-game", { config: { broadcast: { self: false }, presence: { key: currentProfile.id } } });
+    ch.on("presence", { event: "sync" }, () => { if (S.phase === "lobby") render(); })
+      .on("broadcast", { event: "hello" }, ({ payload }) => onHello(payload))
+      .on("broadcast", { event: "state" }, ({ payload }) => onState(payload))
+      .on("broadcast", { event: "start" }, ({ payload }) => onStart(payload))
+      .on("broadcast", { event: "art" }, ({ payload }) => onArt(payload))
+      .on("broadcast", { event: "vote" }, ({ payload }) => onVote(payload))
+      .subscribe(async status => {
+        if (status === "SUBSCRIBED") {
+          await ch.track({ name: myName(), av: myAv() });
+          send("hello", { id: currentProfile.id });
+        }
+      });
+    timer = setInterval(onTick, 250);
+  }
+
+  function closeGame() {
+    clearInterval(timer);
+    if (ch) { db.removeChannel(ch); ch = null; }
+    if (wrap) { wrap.remove(); wrap = null; body = null; }
+    S = fresh();
+  }
+
+  /* ---------- screens ---------- */
+  function render() {
+    if (!body) return;
+    body.replaceChildren();
+    S.fill = null; S.timeEl = null;
+    ({ lobby: showLobby, draw: showDraw, collect: showCollect, vote: showVote, result: showResult })[S.phase]();
+  }
+
+  function showLobby() {
+    body.appendChild(mk("div", "ag-sub", "Everyone draws the same prompt, then votes for their favorite ♡"));
+    const ppl = mk("div", "ag-ppl");
+    Object.values(ch ? ch.presenceState() : {}).forEach(arr => {
+      const m = arr && arr[0];
+      if (!m) return;
+      const p = mk("div", "ag-p");
+      const img = document.createElement("img");
+      img.src = safeUrl(m.av) || PLACEHOLDER_AVATAR;
+      img.alt = "";
+      p.append(img, document.createTextNode(String(m.name || "Someone").slice(0, 24)));
+      ppl.appendChild(p);
+    });
+    if (!ppl.children.length) ppl.textContent = "Joining...";
+    body.appendChild(ppl);
+
+    if (S.watchUntil > Date.now()) {
+      body.appendChild(mk("div", "ag-center", "A round is being judged right now ♡ You can start the next one in a moment."));
+      return;
+    }
+    body.appendChild(mk("div", "ag-prompt", "“" + S.prompt + "”"));
+    const again = mk("button", "ag-t", "🎲 Different prompt");
+    again.type = "button";
+    again.addEventListener("click", () => { S.prompt = randPrompt(); render(); });
+    const go = mk("button", "ag-go", "▶ Start round (60s)");
+    go.type = "button";
+    go.addEventListener("click", async () => {
+      const sid = Date.now() + "-" + currentProfile.id;
+      const prompt = S.prompt;
+      beginDraw(sid, prompt, DRAW);
+      send("start", { sid, prompt, ms: DRAW });
+      try { await kit.post("art", "::art::", { p: prompt }); } catch (_) {}
+    });
+    body.append(again, go);
+  }
+
+  function beginDraw(sid, prompt, ms) {
+    S.phase = "draw"; S.sid = sid; S.prompt = prompt; S.began = Date.now();
+    S.span = Math.max(1000, ms); S.endAt = S.began + ms;
+    S.arts = {}; S.votes = {}; S.submitted = false;
+    render();
+  }
+
+  function showDraw() {
+    body.appendChild(mk("div", "ag-prompt", "“" + S.prompt + "”"));
+    const bar = mk("div", "ag-bar");
+    S.fill = document.createElement("i");
+    bar.appendChild(S.fill);
+    S.timeEl = mk("div", "ag-sub", "");
+    body.append(bar, S.timeEl);
+
+    const c = document.createElement("canvas");
+    c.className = "ag-canvas";
+    c.width = 400; c.height = 400;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 400, 400);
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    S.canvas = c;
+    body.appendChild(c);
+
+    let color = COLORS[0], size = 10, eraser = false, last = null;
+    const undo = [];
+    const seg = (a, b) => {
+      ctx.strokeStyle = eraser ? "#fff" : color;
+      ctx.lineWidth = size;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    };
+    const pt = e => {
+      const r = c.getBoundingClientRect();
+      return { x: (e.clientX - r.left) * 400 / r.width, y: (e.clientY - r.top) * 400 / r.height };
+    };
+    c.addEventListener("pointerdown", e => {
+      if (S.submitted) return;
+      undo.push(ctx.getImageData(0, 0, 400, 400));
+      if (undo.length > 12) undo.shift();
+      last = pt(e);
+      c.setPointerCapture(e.pointerId);
+      seg(last, { x: last.x + 0.01, y: last.y });
+    });
+    c.addEventListener("pointermove", e => {
+      if (!last || S.submitted) return;
+      const p = pt(e);
+      seg(last, p);
+      last = p;
+    });
+    ["pointerup", "pointercancel"].forEach(ev => c.addEventListener(ev, () => { last = null; }));
+
+    const tools = mk("div", "ag-tools");
+    const er = mk("button", "ag-t", "🧽 Eraser");
+    er.type = "button";
+    COLORS.forEach((col, i) => {
+      const b = mk("button", "ag-col" + (i === 0 ? " on" : ""));
+      b.type = "button";
+      b.style.background = col;
+      b.addEventListener("click", () => {
+        color = col; eraser = false;
+        tools.querySelectorAll(".ag-col").forEach(x => x.classList.toggle("on", x === b));
+        er.classList.remove("on");
+      });
+      tools.appendChild(b);
+    });
+    const sizeBtns = [["Thin", 4], ["Medium", 10], ["Thick", 20]].map(([label, v]) => {
+      const b = mk("button", "ag-t" + (v === size ? " on" : ""), label);
+      b.type = "button";
+      b.addEventListener("click", () => { size = v; sizeBtns.forEach(x => x.classList.toggle("on", x === b)); });
+      tools.appendChild(b);
+      return b;
+    });
+    er.addEventListener("click", () => { eraser = !eraser; er.classList.toggle("on", eraser); });
+    const undoBtn = mk("button", "ag-t", "↩ Undo");
+    undoBtn.type = "button";
+    undoBtn.addEventListener("click", () => { const s = undo.pop(); if (s && !S.submitted) ctx.putImageData(s, 0, 0); });
+    const clearBtn = mk("button", "ag-t", "🗑 Clear");
+    clearBtn.type = "button";
+    clearBtn.addEventListener("click", () => {
+      if (S.submitted) return;
+      undo.push(ctx.getImageData(0, 0, 400, 400));
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 400, 400);
+    });
+    tools.append(er, undoBtn, clearBtn);
+
+    const done = mk("button", "ag-go", "✓ I’m done");
+    done.type = "button";
+    done.addEventListener("click", () => {
+      submit();
+      tools.style.display = "none";
+      done.disabled = true;
+      done.textContent = "Done ♡ waiting for the timer...";
+    });
+    body.append(tools, done);
+  }
+
+  function showCollect() {
+    body.appendChild(mk("div", "ag-center", "Collecting everyone’s drawings... 🎨"));
+  }
+
+  function showVote() {
+    const me = currentProfile.id;
+    body.appendChild(mk("div", "ag-prompt", "Vote for your favorite ♡"));
+    const bar = mk("div", "ag-bar");
+    S.fill = document.createElement("i");
+    bar.appendChild(S.fill);
+    S.timeEl = mk("div", "ag-sub", "");
+    body.append(bar, S.timeEl);
+    const grid = mk("div", "ag-grid");
+    Object.entries(S.arts).forEach(([id, a]) => {
+      const mine = id === me;
+      const card = mk("div", "ag-art" + (mine ? " me" : "") + (S.votes[me] === id ? " voted" : ""));
+      const im = document.createElement("img");
+      im.src = a.img; im.alt = "";
+      card.append(im, mk("div", "", a.name + (mine ? " (you)" : "")));
+      if (!mine) {
+        const b = mk("button", "", S.votes[me] === id ? "♥ Voted" : "♡ Vote");
+        b.type = "button";
+        b.addEventListener("click", () => {
+          S.votes[me] = id;
+          send("vote", { sid: S.sid, from: me, to: id });
+          render();
+        });
+        card.appendChild(b);
+      }
+      grid.appendChild(card);
+    });
+    body.appendChild(grid);
+    if (Object.keys(S.arts).length < 2) body.appendChild(mk("div", "ag-sub", "Only one drawing this round. Invite friends from the chat!"));
+  }
+
+  function showResult() {
+    const tally = {};
+    Object.keys(S.arts).forEach(id => { tally[id] = 0; });
+    Object.entries(S.votes).forEach(([from, to]) => { if (from !== to && tally[to] !== undefined) tally[to]++; });
+    const rows = Object.entries(S.arts).sort((a, b) => tally[b[0]] - tally[a[0]]);
+    const top = rows.length ? tally[rows[0][0]] : 0;
+    body.appendChild(mk("div", "ag-prompt", "Results ✨"));
+    const grid = mk("div", "ag-grid");
+    rows.forEach(([id, a]) => {
+      const win = top > 0 && tally[id] === top;
+      const card = mk("div", "ag-art" + (win ? " win" : ""));
+      const im = document.createElement("img");
+      im.src = a.img; im.alt = "";
+      card.append(im, mk("div", "", (win ? "👑 " : "") + a.name), mk("div", "", "♥ " + tally[id]));
+      grid.appendChild(card);
+    });
+    body.appendChild(grid);
+    const again = mk("button", "ag-go", "▶ Play again");
+    again.type = "button";
+    again.addEventListener("click", () => { S = fresh(); render(); });
+    body.appendChild(again);
+  }
+
+  /* ---------- game flow ---------- */
+  function submit() {
+    if (S.submitted || !S.canvas) return;
+    S.submitted = true;
+    const o = document.createElement("canvas");
+    o.width = o.height = 320;
+    o.getContext("2d").drawImage(S.canvas, 0, 0, 320, 320);
+    const img = o.toDataURL("image/jpeg", 0.7);
+    S.arts[currentProfile.id] = { name: myName(), av: myAv(), img };
+    send("art", { sid: S.sid, from: currentProfile.id, name: myName(), av: myAv(), img });
+  }
+
+  function onTick() {
+    const now = Date.now();
+    if (S.phase === "lobby") {
+      if (S.watchUntil && now > S.watchUntil) { S.watchUntil = 0; render(); }
+      return;
+    }
+    const left = Math.max(0, S.endAt - now);
+    if (S.fill) S.fill.style.width = (left / S.span * 100) + "%";
+    if (S.timeEl) S.timeEl.textContent = "⏱ " + Math.ceil(left / 1000) + "s";
+    if (left > 0) return;
+    if (S.phase === "draw") { submit(); S.phase = "collect"; S.span = COLLECT; S.endAt = now + COLLECT; render(); }
+    else if (S.phase === "collect") { S.phase = "vote"; S.span = VOTE; S.endAt = now + VOTE; render(); }
+    else if (S.phase === "vote") { S.phase = "result"; render(); }
+  }
+
+  function onStart(p) {
+    if (!p || typeof p.sid !== "string" || typeof p.prompt !== "string") return;
+    const ms = clamp(Number(p.ms) || DRAW, 20000, 120000);
+    const prompt = p.prompt.slice(0, 80);
+    const free = (S.phase === "lobby" && S.watchUntil <= Date.now()) || S.phase === "result";
+    if (free) beginDraw(p.sid, prompt, ms);
+    else if (S.phase === "draw" && Date.now() - S.began < 2000 && p.sid < S.sid) beginDraw(p.sid, prompt, ms);
+  }
+
+  function onHello(p) {
+    if (!p || S.phase === "lobby" || S.phase === "result") return;
+    send("state", { to: p.id, sid: S.sid, prompt: S.prompt, phase: S.phase, left: Math.max(0, S.endAt - Date.now()) });
+  }
+
+  function onState(p) {
+    if (!p || !currentProfile || p.to !== currentProfile.id) return;
+    if (S.phase !== "lobby" || S.sid === p.sid || S.watchUntil > Date.now()) return;
+    const left = clamp(Number(p.left) || 0, 0, 120000);
+    if (p.phase === "draw") beginDraw(String(p.sid), String(p.prompt).slice(0, 80), left);
+    else { S.sid = p.sid; S.watchUntil = Date.now() + left + (p.phase === "collect" ? VOTE : 0) + 2500; render(); }
+  }
+
+  function onArt(p) {
+    if (!p || p.sid !== S.sid || typeof p.from !== "string") return;
+    if (typeof p.img !== "string" || !p.img.startsWith("data:image/jpeg;base64,") || p.img.length > 300000) return;
+    S.arts[p.from] = { name: String(p.name || "Someone").slice(0, 24), av: p.av, img: p.img };
+    if (S.phase === "vote") render();
+  }
+
+  function onVote(p) {
+    if (!p || p.sid !== S.sid || typeof p.from !== "string" || typeof p.to !== "string") return;
+    S.votes[p.from] = p.to;
+  }
+
+  /* chat card: "X started an art round! Join" */
+  kit.render("::art::", (box, d, msg) => {
+    box.appendChild(mk("div", "", "🎨 " + nameOfProfile(profileCache.get(msg.user_id)) + " started an art round!"));
+    box.appendChild(mk("div", "ag-chatprompt", "“" + String(d.p || "").slice(0, 80) + "”"));
+    const b = mk("button", "ag-join", "Join the game 🎨");
+    b.type = "button";
+    b.addEventListener("click", openGame);
+    box.appendChild(b);
+  });
+
+  const bar = document.createElement("div");
+  const open = mk("button", "", "🎨 Art game");
+  open.type = "button";
+  open.addEventListener("click", openGame);
+  bar.appendChild(open);
+  kit.bar("art", bar);
+
+  byId("logoutButton").addEventListener("click", closeGame);
+} catch (err) {
+  console.error("Chat art game failed:", err);
+}
+// ===== CHAT: Sleepy corner in the Late night room =====
+try {
+  const kit = window.__roomKit;
+  if (!kit) throw new Error("Paste the shared helper block first.");
+
+  const css = document.createElement("style");
+  css.textContent = `
+.sl-wrap { position: fixed; inset: 0; z-index: 100000; background: linear-gradient(#0b1026, #1b1f3b); color: #cfd6ff; overflow-y: auto; display: flex; justify-content: center; }
+.sl-card { width: min(460px, 100%); padding: calc(14px + env(safe-area-inset-top)) 16px 30px; }
+.sl-head { display: flex; justify-content: space-between; align-items: center; }
+.sl-head b { font-size: 19px; }
+.sl-head button { border: 0; border-radius: 999px; padding: 8px 14px; background: rgba(255,255,255,.14); color: #cfd6ff; }
+.sl-sub { opacity: .7; font-size: 13px; margin: 6px 0 4px; }
+.sl-lab { margin: 14px 0 6px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; opacity: .6; }
+.sl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sl-chip { border: 1px solid rgba(255,255,255,.25); background: transparent; color: #cfd6ff; border-radius: 999px; padding: 8px 13px; font-size: 13px; }
+.sl-chip.on { background: #cfd6ff; color: #1b1f3b; font-weight: 700; }
+.sl-card input[type="range"] { padding: 0; margin: 6px 0 0; }
+.sl-go { width: 100%; border: 0; border-radius: 16px; padding: 15px; margin-top: 18px; background: #8d9bff; color: #0b1026; font-weight: 700; font-size: 16px; }
+.sl-clock { text-align: center; margin: 10px 0; font-size: 13px; opacity: .75; min-height: 18px; }
+.sl-story { max-height: 42vh; overflow-y: auto; padding: 4px 2px; }
+.sl-title { margin: 6px 0 10px; font-size: 18px; font-family: "DM Serif Display", serif; color: #fff; }
+.sl-line { font-size: 17px; line-height: 1.8; margin: 0 0 10px; opacity: .5; animation: slIn 1.2s ease; }
+.sl-line:last-child { opacity: 1; }
+@keyframes slIn { from { opacity: 0; } }
+`;
+  document.head.appendChild(css);
+
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+
+  const GENRES = {
+    cozy: { icon: "🏡", name: "Cozy",
+      who: [["a sleepy little bunny named Mochi", "Mochi"], ["a kind old baker named Rosa", "Rosa"], ["a fluffy orange cat named Biscuit", "Biscuit"]],
+      where: ["a tiny cottage at the edge of the snowy woods", "a warm little bakery on a quiet street", "a round-doored house on top of a gentle hill"],
+      events: ["{s} found a soft knitted blanket that smelled like cinnamon.", "A kettle began to whistle, warm and slow, and the air filled with honey and lemon.", "Tiny snowflakes tapped the window like a lullaby.", "A candle flickered on the table, painting the walls a soft gold.", "{s} found a basket of cookies, still warm from the oven.", "The old clock ticked, tick, tock, tick, tock, so slowly and so softly."],
+      ends: ["{s} curled up in the softest chair, wrapped in a patchwork quilt.", "{s} climbed into a bed full of fluffy pillows and pulled the covers up high.", "{s} sank into a pile of warm blankets by the fire."] },
+    fantasy: { icon: "🐉", name: "Fantasy",
+      who: [["a gentle little dragon named Ember", "Ember"], ["a young wizard named Luna", "Luna"], ["a kind fairy named Pip", "Pip"]],
+      where: ["a castle floating high above the clouds", "an enchanted forest where the trees glow softly", "a quiet tower beside a silver lake"],
+      events: ["Tiny lights, like sleepy stars, floated down and danced around {s}.", "A friendly unicorn walked by, her mane shimmering like moonlight.", "The trees whispered old, gentle secrets to the night.", "A little spell shimmered in the air and turned into a thousand soft sparkles.", "{s} found a bridge made of rainbow light and crossed it, one slow step at a time.", "A moonflower opened, and its petals glowed a calm, pale blue."],
+      ends: ["{s} lay down on a bed of soft moss and clouds.", "{s} nestled into a nest of feathers and starlight.", "{s} floated into a cloud-soft bed under a canopy of stars."] },
+    space: { icon: "🚀", name: "Space",
+      who: [["a little astronaut named Nova", "Nova"], ["a friendly robot named Bleep", "Bleep"], ["a gentle space cat named Orbit", "Orbit"]],
+      where: ["a quiet spaceship drifting among the stars", "a small moon covered in soft silver dust", "a tiny space station beside a glowing purple planet"],
+      events: ["Outside the window, the stars twinkled slowly, one by one.", "A soft blue planet turned below, calm and still.", "A shooting star streaked across the sky, leaving a trail of glitter.", "The ship hummed a deep, steady lullaby.", "Far away, a galaxy swirled like warm milk in a cup.", "{s} floated gently in the quiet, weightless and calm."],
+      ends: ["{s} floated into a cozy sleeping bag, clipped safely to the wall.", "{s} curled up by the window and watched the stars grow blurry.", "{s} drifted softly into bed, as light as a feather."] },
+    ocean: { icon: "🌊", name: "Ocean",
+      who: [["a gentle sea turtle named Shelly", "Shelly"], ["a small dolphin named Coral", "Coral"], ["a sleepy octopus named Inky", "Inky"]],
+      where: ["a quiet coral reef beneath the waves", "a calm blue lagoon under the moon", "a deep, peaceful bay full of glowing jellyfish"],
+      events: ["The waves rolled in, slow and steady, whoosh, and out again.", "A school of tiny silver fish swam by, shimmering like stars.", "Glowing jellyfish drifted past, lighting the water in soft pinks and blues.", "A friendly whale sang a low, slow song far, far away.", "Bubbles floated up, one by one, toward the moonlit surface.", "The seaweed swayed back and forth, back and forth, like a gentle dance."],
+      ends: ["{s} sank into a soft bed of warm sand.", "{s} tucked into a quiet cave of shells.", "{s} rocked slowly on the waves like a cradle."] },
+    forest: { icon: "🌲", name: "Forest",
+      who: [["a sleepy hedgehog named Clover", "Clover"], ["a gentle deer named Willow", "Willow"], ["a small owl named Hazel", "Hazel"]],
+      where: ["a mossy forest where fireflies glow", "a quiet meadow beside a whispering stream", "an old oak tree with a little round door"],
+      events: ["Fireflies blinked on and off like tiny sleepy lanterns.", "A stream babbled softly over smooth, round stones.", "The leaves rustled, hush, hush, in the cool night breeze.", "A family of rabbits hopped by, yawning, on their way to bed.", "The moon rose, round and pale, over the sleeping trees.", "Far off, an owl hooted, soft and slow."],
+      ends: ["{s} curled up in a bed of soft moss and warm leaves.", "{s} snuggled into a hollow in the old tree, safe and warm.", "{s} lay down in the tall grass and watched the stars blink."] },
+    mystery: { icon: "🔍", name: "Gentle mystery",
+      who: [["a curious little detective named Juniper", "Juniper"], ["a clever mouse named Sage", "Sage"], ["a kind librarian named Ivy", "Ivy"]],
+      where: ["a quiet old library full of secrets", "a moonlit garden behind an old house", "a sleepy seaside town wrapped in fog"],
+      events: ["{s} found a tiny golden key hidden inside a very old book.", "A trail of soft footprints led to a little door behind the bookshelf.", "A letter appeared, written in silver ink: there is nothing to worry about tonight.", "{s} followed a path of moonlight, and it led to a cozy secret room.", "The mystery turned out to be a warm cup of cocoa, left by a friend.", "{s} solved the puzzle at last: the secret was simply to rest."],
+      ends: ["{s} settled into a big armchair with a soft blanket.", "{s} tucked the key under the pillow and lay down.", "{s} closed the old book and let the case rest until morning."] }
+  };
+  const OPEN = ["The night was soft and slow in {where}, and {who} was getting ready to rest.", "Far away, in {where}, {who} let out a very big, sleepy yawn.", "Once upon a quiet night, in {where}, there lived {who}."];
+  const CALM = ["{s} took a slow, deep breath, and let the whole day drift away.", "Everything felt calm, and warm, and safe.", "There was nowhere to be and nothing to do, except rest.", "{s} felt wonderfully peaceful, from head to toe.", "All the worries of the day melted away like snow in warm hands."];
+  const HUSH = ["The world grew quieter, and quieter still.", "Somewhere far away, the night breeze hummed a gentle song.", "A soft, slow sleepiness settled over everything.", "Not a sound could be heard, only the quiet of the night."];
+  const CLOSE = ["And with a quiet, happy sigh, {s} drifted off to sleep.", "{s}’s eyes grew heavy, and heavier, until the dreams came drifting in.", "Soon, {s} was fast asleep, wrapped in warm and peaceful dreams."];
+
+  function makeStory(key) {
+    const g = GENRES[key];
+    const [who, s] = pick(g.who);
+    const o = { s, who, where: pick(g.where) };
+    const f = t => t.replace(/\{s\}/g, o.s).replace(/\{who\}/g, o.who).replace(/\{where\}/g, o.where);
+    const ev = shuffle(g.events), calm = shuffle(CALM), hush = shuffle(HUSH);
+    const lines = [pick(OPEN), calm[0], ev[0], hush[0], ev[1], calm[1], ev[2], hush[1], pick(g.ends), pick(CLOSE), "Goodnight. Sweet dreams. 🌙"].map(f);
+    return { title: s + "’s " + g.name + " Night", lines };
+  }
+
+  function openSleep() {
+    if (document.querySelector(".sl-wrap")) return;
+    const R = { genre: "cozy", sound: "rain", mins: 30, tts: true, auto: true, vol: 0.5, running: false, run: 0, timers: [], tick: 0, sleepAt: 0, lock: null };
+    let ctx = null, master = null, nodes = [], crackle = 0, fadeT = 0;
+
+    const wrap = mk("div", "sl-wrap");
+    const card = mk("div", "sl-card");
+    card.innerHTML = `
+      <div class="sl-head"><b>Sleepy corner 🌙</b><button type="button" data-x>✕ Exit</button></div>
+      <p class="sl-sub">Pick a story and a sound, set a timer, and drift off.</p>
+      <div class="sl-lab">Story</div><div class="sl-chips" data-genres></div>
+      <div class="sl-lab">Sound</div><div class="sl-chips" data-sounds></div>
+      <div class="sl-lab">Sleep timer</div><div class="sl-chips" data-timers></div>
+      <div class="sl-lab">Options</div>
+      <div class="sl-chips">
+        <button type="button" class="sl-chip on" data-tts>🔊 Read aloud</button>
+        <button type="button" class="sl-chip on" data-auto>🔁 Keep telling stories</button>
+      </div>
+      <div class="sl-lab">Sound volume</div>
+      <input type="range" min="0" max="100" value="55" data-vol>
+      <button type="button" class="sl-go" data-go>▶ Start</button>
+      <div class="sl-clock" data-clock></div>
+      <div class="sl-story" data-story></div>`;
+    wrap.appendChild(card);
+    document.body.appendChild(wrap);
+    const $ = s => card.querySelector(s);
+    const els = { go: $("[data-go]"), clock: $("[data-clock]"), story: $("[data-story]") };
+
+    function chips(box, items, isOn, onPick) {
+      const paint = () => btns.forEach((x, i) => x.classList.toggle("on", isOn(items[i][0])));
+      const btns = items.map(([val, label]) => {
+        const b = mk("button", "sl-chip", label);
+        b.type = "button";
+        b.addEventListener("click", () => { onPick(val); paint(); });
+        box.appendChild(b);
+        return b;
+      });
+      paint();
+    }
+    chips($("[data-genres]"), [...Object.entries(GENRES).map(([k, g]) => [k, g.icon + " " + g.name]), ["surprise", "🎲 Surprise me"]], v => R.genre === v, v => { R.genre = v; });
+    chips($("[data-sounds]"), [["none", "🔇 None"], ["rain", "🌧 Rain"], ["ocean", "🌊 Ocean"], ["wind", "🍃 Wind"], ["fire", "🔥 Fire"], ["hum", "💤 Soft hum"]], v => R.sound === v, v => { R.sound = v; if (R.running) startSound(); });
+    chips($("[data-timers]"), [[0, "Off"], [15, "15 min"], [30, "30 min"], [60, "1 hour"], [120, "2 hours"]], v => R.mins === v, v => { R.mins = v; if (R.running) R.sleepAt = v ? Date.now() + v * 60000 : 0; });
+    $("[data-tts]").addEventListener("click", e => { R.tts = !R.tts; e.currentTarget.classList.toggle("on", R.tts); });
+    $("[data-auto]").addEventListener("click", e => { R.auto = !R.auto; e.currentTarget.classList.toggle("on", R.auto); });
+    $("[data-vol]").addEventListener("input", e => { R.vol = e.target.value / 100 * 0.9; if (master) master.gain.value = R.vol; });
+    R.vol = 0.55 * 0.9;
+
+    /* ---------- sounds (made right in the browser) ---------- */
+    function stopSound() {
+      nodes.forEach(n => { try { if (n.stop) n.stop(); n.disconnect(); } catch (_) {} });
+      nodes = [];
+      clearInterval(crackle); crackle = 0;
+    }
+    function pop() {
+      if (!ctx || Math.random() > 0.45) return;
+      const n = Math.floor(ctx.sampleRate * 0.03), b = ctx.createBuffer(1, n, ctx.sampleRate), x = b.getChannelData(0);
+      for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      const s = ctx.createBufferSource(); s.buffer = b;
+      const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1800;
+      const gg = ctx.createGain(); gg.gain.value = 0.25;
+      s.connect(hp); hp.connect(gg); gg.connect(master); s.start();
+    }
+    function startSound() {
+      clearTimeout(fadeT);
+      stopSound();
+      if (R.sound === "none") return;
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        ctx = new AC();
+        master = ctx.createGain();
+        master.connect(ctx.destination);
+      }
+      if (ctx.resume) ctx.resume();
+      master.gain.cancelScheduledValues(ctx.currentTime);
+      master.gain.setValueAtTime(R.vol, ctx.currentTime);
+
+      const rate = ctx.sampleRate, len = rate * 4, buf = ctx.createBuffer(1, len, rate), d = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        if (R.sound === "rain") d[i] = w;
+        else { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; }
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf; src.loop = true;
+      nodes.push(src);
+      let tail = src;
+      const chain = n => { tail.connect(n); tail = n; nodes.push(n); };
+      const filt = (type, freq, q) => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; if (q) f.Q.value = q; return f; };
+      const g = ctx.createGain();
+      const wobble = (hz, depth) => {
+        const lfo = ctx.createOscillator(), lg = ctx.createGain();
+        lfo.frequency.value = hz; lg.gain.value = depth;
+        lfo.connect(lg); lg.connect(g.gain); lfo.start();
+        nodes.push(lfo, lg);
+      };
+      if (R.sound === "rain") { chain(filt("highpass", 700)); chain(filt("lowpass", 7000)); g.gain.value = 0.3; }
+      else if (R.sound === "ocean") { chain(filt("lowpass", 700)); g.gain.value = 0.5; wobble(0.1, 0.35); }
+      else if (R.sound === "wind") { chain(filt("bandpass", 500, 0.6)); g.gain.value = 0.5; wobble(0.07, 0.3); }
+      else if (R.sound === "fire") { chain(filt("lowpass", 350)); g.gain.value = 0.7; crackle = setInterval(pop, 160); }
+      else { chain(filt("lowpass", 300)); g.gain.value = 0.8; }
+      chain(g);
+      g.connect(master);
+      src.start();
+    }
+
+    /* ---------- reading the story ---------- */
+    const later = (fn, ms) => {
+      const run = R.run;
+      R.timers.push(setTimeout(() => { if (R.running && R.run === run) fn(); }, ms));
+    };
+    function speak(text, done) {
+      if (!R.tts || !("speechSynthesis" in window)) { later(done, 3500 + text.length * 60); return; }
+      let fin = false, fb = 0;
+      const end = () => { if (fin) return; fin = true; clearTimeout(fb); done(); };
+      try {
+        const u = new SpeechSynthesisUtterance(text);
+        u.rate = 0.8; u.pitch = 0.95;
+        u.onend = end; u.onerror = end;
+        speechSynthesis.speak(u);
+        fb = setTimeout(end, 5000 + text.length * 140);
+      } catch (_) { later(done, 3500 + text.length * 60); }
+    }
+    function playStory() {
+      const key = R.genre === "surprise" ? pick(Object.keys(GENRES)) : R.genre;
+      const st = makeStory(key);
+      els.story.replaceChildren();
+      els.story.appendChild(mk("h3", "sl-title", GENRES[key].icon + " " + st.title));
+      let i = 0;
+      const next = () => {
+        if (i >= st.lines.length) {
+          if (R.auto) later(playStory, 9000);
+          else els.story.appendChild(mk("p", "sl-line", "The end. The sound will keep playing until your timer ends 🌙"));
+          return;
+        }
+        const line = st.lines[i++];
+        els.story.appendChild(mk("p", "sl-line", line));
+        els.story.scrollTop = els.story.scrollHeight;
+        speak(line, () => later(next, 2600));
+      };
+      next();
+    }
+
+    /* ---------- start / stop / sleep timer ---------- */
+    async function lockScreen() { try { if (navigator.wakeLock) R.lock = await navigator.wakeLock.request("screen"); } catch (_) {} }
+    function unlock() { try { if (R.lock) R.lock.release(); } catch (_) {} R.lock = null; }
+
+    function stopAll(fade) {
+      R.running = false; R.run++;
+      R.timers.forEach(clearTimeout); R.timers = [];
+      clearInterval(R.tick);
+      try { speechSynthesis.cancel(); } catch (_) {}
+      unlock();
+      if (fade && ctx && master) {
+        const t = ctx.currentTime;
+        master.gain.cancelScheduledValues(t);
+        master.gain.setValueAtTime(master.gain.value, t);
+        master.gain.linearRampToValueAtTime(0, t + 15);
+        fadeT = setTimeout(stopSound, 15500);
+      } else stopSound();
+      els.go.textContent = "▶ Start";
+    }
+    function goodNight() {
+      stopAll(true);
+      els.story.appendChild(mk("p", "sl-line", "Good night 🌙 Sleep tight."));
+      els.clock.textContent = "😴 Timer finished";
+    }
+    function start() {
+      clearTimeout(fadeT);
+      R.running = true; R.run++; R.timers = [];
+      R.sleepAt = R.mins ? Date.now() + R.mins * 60000 : 0;
+      els.go.textContent = "⏹ Stop";
+      startSound();
+      lockScreen();
+      playStory();
+      clearInterval(R.tick);
+      R.tick = setInterval(() => {
+        if (!R.running) return;
+        if (!R.sleepAt) { els.clock.textContent = ""; return; }
+        const left = R.sleepAt - Date.now();
+        if (left <= 0) { goodNight(); return; }
+        els.clock.textContent = "😴 Sleeping in " + Math.ceil(left / 60000) + " min";
+      }, 1000);
+    }
+    els.go.addEventListener("click", () => { if (R.running) stopAll(false); else start(); });
+
+    $("[data-x]").addEventListener("click", () => {
+      stopAll(false);
+      clearTimeout(fadeT);
+      try { if (ctx) ctx.close(); } catch (_) {}
+      wrap.remove();
+    });
+  }
+
+  const bar = document.createElement("div");
+  const open = mk("button", "", "🌙 Sleepy corner");
+  open.type = "button";
+  open.addEventListener("click", openSleep);
+  bar.appendChild(open);
+  kit.bar("latenight", bar);
+
+  byId("logoutButton").addEventListener("click", () => {
+    const x = document.querySelector(".sl-wrap [data-x]");
+    if (x) x.click();
+  });
+} catch (err) {
+  console.error("Sleepy corner failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
