@@ -11553,6 +11553,17 @@ try {
 } catch (err) {
   console.error("Post decorations add-on failed:", err);
 }
+// ===== HOME: no post box, BLOG: only the create-post form =====
+try {
+  const hide = document.createElement("style");
+  hide.textContent = `
+#homeSection .composer { display: none !important; }
+#blogSection > h3, #blogFeed { display: none !important; }
+`;
+  document.head.appendChild(hide);
+} catch (err) {
+  console.error("Hide add-on failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
