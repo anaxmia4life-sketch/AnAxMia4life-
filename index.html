@@ -5312,6 +5312,173 @@ header { padding: 10px 6%; }
 } catch (err) {
   console.error("Tidy layout add-on failed:", err);
 }
+  /* ===== ADD-ON: two new layouts (Room ♡ + Bitácora) ===== */
+try {
+  const layoutCss = document.createElement("style");
+  layoutCss.textContent = `
+#roomNav, #roomFoot { display: none; }
+
+/* ================= BITÁCORA (editorial) ================= */
+.layout-bitacora .glass { background: var(--card, #fff); border: 1.5px solid var(--ptext, #34445D); border-radius: 0; box-shadow: none; transform: none; }
+.layout-bitacora .glass h3 { display: inline-block; margin: 0 0 14px; padding: 4px 16px; border: 1.5px solid var(--ptext, #34445D); border-radius: 999px; font-family: inherit; font-size: 12px; letter-spacing: 2px; background: var(--card, #fff); }
+.layout-bitacora .view-top { display: flow-root; text-align: left; padding: 26px; }
+.layout-bitacora #viewBanner { width: 100%; margin: 0 0 22px; border-radius: 0; border: 1.5px solid var(--ptext, #34445D); }
+.layout-bitacora #viewAvatar {
+  float: right; display: block;
+  width: min(38%, 300px) !important; height: auto !important; aspect-ratio: 3 / 4;
+  max-width: none !important; max-height: none !important; object-fit: cover;
+  border: 1.5px solid var(--ptext, #34445D) !important; border-radius: 0 !important;
+  padding: 8px; background: var(--card, #fff); box-shadow: none; margin: 0 0 18px 28px;
+}
+.layout-bitacora #viewName { margin: 0; font-family: "Quicksand", sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: -1px; line-height: .95; font-size: clamp(34px, 7vw, 64px); }
+.layout-bitacora #viewName::after { content: "about me"; display: block; margin-top: 2px; font-family: "Sacramento", cursive; font-weight: 400; font-size: .62em; text-transform: none; letter-spacing: 0; }
+.layout-bitacora .view-top .handle { display: block; margin: 10px 0 18px; font-style: italic; opacity: .7; font-size: 14px; }
+.layout-bitacora #viewHeadline { font-size: 14px; line-height: 1.8; margin: 0 0 6px; opacity: .9; }
+.layout-bitacora #viewOnline { font-size: 11px; letter-spacing: 3px; margin: 0 0 6px; }
+.layout-bitacora #viewMood { background: var(--accent, #BFC7E8); border: 0; border-radius: 999px; font-size: 11px; letter-spacing: 1px; padding: 3px 14px; margin: 4px 0 14px; }
+.layout-bitacora #viewBio { font-size: 14px; line-height: 1.9; margin: 0 0 14px; }
+#viewProfileSection.layout-bitacora .view-top .stats-row .stat-box { border-radius: 0 !important; border: 1px solid var(--ptext, #34445D) !important; background: transparent !important; }
+.layout-bitacora .view-top button.full { width: auto; margin: 6px 8px 0 0; padding: 8px 18px; border-radius: 0; border: 1.5px solid var(--ptext, #34445D); background: transparent; color: inherit; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
+.layout-bitacora #viewAboutCard { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; }
+.layout-bitacora #viewAboutCard > div { min-width: 0; }
+.layout-bitacora .about-text { font-size: 14px; line-height: 1.9; padding-bottom: 8px; border-bottom: 1px solid var(--ptext, #34445D); }
+.layout-bitacora .collage-grid img { border-radius: 0; border: 1.5px solid var(--ptext, #34445D); padding: 6px; background: var(--card, #fff); box-shadow: none; }
+.layout-bitacora .mini-post, .layout-bitacora .wall-item { border-bottom: 1px solid rgba(0,0,0,.2); }
+@media (max-width: 650px) {
+  .layout-bitacora #viewAvatar { float: none; margin: 0 auto 18px; width: 70% !important; }
+  .layout-bitacora #viewAboutCard { grid-template-columns: 1fr; }
+}
+
+/* ================= ROOM ♡ (pink room) ================= */
+#viewProfileSection.layout-room { border-width: 6px; border-radius: 34px; padding: 34px 24px 44px; }
+#viewProfileSection.layout-room::before,
+#viewProfileSection.layout-room::after { content: "🌸"; position: absolute; top: -20px; font-size: 40px; pointer-events: none; z-index: 7; }
+#viewProfileSection.layout-room::before { left: -14px; }
+#viewProfileSection.layout-room::after { right: -14px; }
+
+.layout-room .glass {
+  background: var(--card, #fff); border: 2px solid var(--accent, #F5C6D8); border-radius: 26px; transform: none;
+  box-shadow: 0 6px 18px rgba(0,0,0,.06);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--accent, #F5C6D8) 45%, transparent);
+}
+.layout-room .glass h3 { text-align: center; text-transform: lowercase; letter-spacing: 1px; }
+.layout-room .view-top { display: grid; grid-template-columns: 220px minmax(0, 1fr); column-gap: 20px; align-items: start; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0; text-align: center; }
+.layout-room .view-top > * { grid-column: 2; order: 20; min-width: 0; }
+
+.layout-room .view-top > #viewName { grid-column: 1 / -1; grid-row: 1; order: 1; }
+.layout-room .view-top > #viewHeadline { grid-column: 1 / -1; grid-row: 2; order: 2; }
+.layout-room .view-top > #viewOnline { grid-column: 1 / -1; grid-row: 3; order: 3; }
+.layout-room .view-top > #viewBanner { grid-column: 1 / -1; grid-row: 4; order: 4; }
+.layout-room .view-top > #roomNav { display: block; grid-column: 1; grid-row: 5 / span 12; order: 5; position: sticky; top: 12px; align-self: start; }
+.layout-room .view-top > #viewAvatar { grid-row: 5; order: 6; justify-self: center; }
+.layout-room .view-top > #viewMood { grid-row: 6; order: 7; justify-self: center; }
+.layout-room .view-top > #viewBio { grid-row: 7; order: 8; }
+.layout-room .view-top > .stats-row { grid-row: 8; order: 9; }
+
+.layout-room #viewName { font-family: "Sacramento", cursive; font-size: clamp(38px, 8vw, 60px); line-height: 1.1; margin: 0; color: var(--ptext, #34445D); text-shadow: 0 0 14px var(--accent, #F5C6D8); }
+.layout-room #viewName::before, .layout-room #viewName::after { content: "🪽"; display: inline-block; font-family: sans-serif; font-size: .55em; margin: 0 10px; text-shadow: none; }
+.layout-room #viewName::after { transform: scaleX(-1); }
+.layout-room #viewHeadline { font-family: "Sacramento", cursive; font-size: 24px; opacity: .85; margin: 0 0 14px; }
+.layout-room #viewBanner { width: 100%; border-radius: 24px; border: 4px solid var(--accent, #F5C6D8); margin: 6px 0 20px; object-fit: cover; }
+.layout-room #viewAvatar {
+  display: block; width: min(100%, 300px) !important; height: auto !important; aspect-ratio: 1;
+  max-width: none !important; max-height: none !important; object-fit: cover;
+  border-radius: 28px !important; border: 4px solid var(--accent, #F5C6D8) !important;
+  box-shadow: 0 0 20px var(--accent, #F5C6D8); margin: 0 auto 14px;
+}
+.layout-room #viewMood { background: var(--accent, #F5C6D8); border: 0; margin: 0 0 14px; }
+.layout-room #viewBio {
+  text-align: left; line-height: 1.8; padding: 18px 20px; margin: 0 0 12px;
+  border: 1.5px dashed var(--accent, #F5C6D8); border-radius: 22px;
+  background-color: var(--card, #fff);
+  background-image:
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--accent, #F5C6D8) 35%, transparent) 0 6px, transparent 6px 22px),
+    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--accent, #F5C6D8) 35%, transparent) 0 6px, transparent 6px 22px);
+}
+.layout-room #viewBio:empty { display: none; }
+#viewProfileSection.layout-room .view-top .stats-row.stats-row { justify-content: center !important; }
+.layout-room #viewMessage { min-height: 0; margin: 0; }
+
+.layout-room #roomNav {
+  border: 2px solid var(--accent, #F5C6D8); border-radius: 20px; padding: 14px 4px 12px; text-align: center;
+  background-color: var(--card, #fff);
+  background-image: repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent, #F5C6D8) 28%, transparent) 0 7px, transparent 7px 14px);
+}
+#roomNav b { display: block; font-size: 17px; margin: 0 8px 8px; color: var(--ptext, #34445D); }
+#roomNav button { display: block; width: calc(100% - 20px); margin: 6px 10px; padding: 7px 12px; border: 0; border-radius: 12px; background: var(--card, #fff); color: var(--ptext, #34445D); text-align: left; font-size: 14px; }
+
+.layout-room .collage-grid img { border-radius: 18px; border: 3px solid var(--accent, #F5C6D8); box-shadow: none; }
+.layout-room .collage-grid img:nth-child(even) { transform: rotate(1.5deg); }
+.layout-room .collage-grid img:nth-child(odd) { transform: rotate(-1.5deg); }
+
+.layout-room #roomFoot { display: block; order: 99; position: relative; margin-top: 14px; padding-top: 14px; border-top: 2px dashed var(--accent, #F5C6D8); text-align: center; font-size: 13px; opacity: .85; line-height: 1.8; }
+.layout-room #roomFoot::before, .layout-room #roomFoot::after { content: "🌸"; position: absolute; bottom: -52px; font-size: 40px; }
+.layout-room #roomFoot::before { left: -38px; }
+.layout-room #roomFoot::after { right: -38px; }
+
+@media (max-width: 700px) {
+  .layout-room .view-top { display: flex; flex-direction: column; }
+  .layout-room .view-top > #roomNav { position: static; }
+  #roomNav button { display: inline-block; width: auto; margin: 4px; }
+  .layout-room .view-top > #viewAvatar, .layout-room .view-top > #viewMood { align-self: center; }
+}
+`;
+  document.head.appendChild(layoutCss);
+
+  /* add both to the "Profile layout" list */
+  LAYOUTS.push("bitacora", "room");
+  const layoutSelect = byId("layoutStyle");
+  [["room", "Room ♡ (pink)"], ["bitacora", "Bitácora (editorial)"]].forEach(([value, label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    layoutSelect.prepend(option);
+  });
+
+  /* Room ♡: the "navigate my world" box + footer */
+  const roomSec = byId("viewProfileSection");
+  const goTo = el => { if (el && !el.classList.contains("hidden")) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
+
+  const roomNav = document.createElement("div");
+  roomNav.id = "roomNav";
+  const navTitle = document.createElement("b");
+  navTitle.textContent = "navigate my world ♡";
+  roomNav.appendChild(navTitle);
+
+  [
+    ["homepage", () => showSection("home")],
+    ["profile", () => goTo(byId("viewAvatar"))],
+    ["blog", () => goTo(roomSec.querySelector(".mock-blog"))],
+    ["photos", () => goTo(byId("viewCollageCard"))],
+    ["wall", () => goTo(roomSec.querySelector(".mock-wall"))],
+    ["members", () => showSection("members")]
+  ].forEach(([label, fn]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.addEventListener("click", fn);
+    roomNav.appendChild(b);
+  });
+  byId("viewBanner").after(roomNav);
+
+  const roomFoot = document.createElement("div");
+  roomFoot.id = "roomFoot";
+  roomSec.appendChild(roomFoot);
+
+  const prevLayoutRender = renderProfileView;
+  renderProfileView = async function (profile) {
+    const result = await prevLayoutRender(profile);
+    const latest = roomSec.querySelector("#viewPosts .mini-post > div");
+    const line1 = document.createElement("div");
+    line1.textContent = "~ made by " + nameOfProfile(profile);
+    const line2 = document.createElement("div");
+    line2.textContent = latest ? "latest blog entry : " + latest.textContent : "no blog entries yet ♡";
+    roomFoot.replaceChildren(line1, line2);
+    return result;
+  };
+} catch (err) {
+  console.error("New layouts add-on failed:", err);
+}
 /* START WEBSITE */
   checkSession();
 
@@ -5386,10 +5553,11 @@ header { padding: 10px 6%; }
     return b;
   }
   function overlay(title) {
+        if (curOverlay) curOverlay.close();
     const el = h('div', 'position:absolute;inset:0;z-index:20;background:#fff5fb;display:flex;flex-direction:column;align-items:center;padding:14px;gap:10px;overflow:auto;font-family:' + PX + ';');
     const top = h('div', 'width:100%;display:flex;justify-content:space-between;align-items:center;font-size:11px;');
     top.appendChild(h('span', '', title));
-    const x = h('button', 'background:none;border:none;font-size:20px;', '✕');
+        const x = h('button', 'font-family:' + PX + ';font-size:10px;padding:8px 10px;border:3px solid #4a3b3b;background:#ffd1e6;border-radius:6px;box-shadow:2px 2px 0 #4a3b3b;', '✕ EXIT');
     x.type = 'button';
     top.appendChild(x);
     el.appendChild(top);
@@ -5516,7 +5684,13 @@ header { padding: 10px 6%; }
     row.appendChild(h('div', 'font-size:10px;color:#999;margin-top:2px;', t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })));
     return row;
   }
-
+  let dismissed = new Set();
+  try { dismissed = new Set(JSON.parse(localStorage.getItem('dismissedGames') || '[]')); } catch (e) {}
+  function dismissGame(gid) {
+    dismissed.add(gid);
+    try { localStorage.setItem('dismissedGames', JSON.stringify([...dismissed].slice(-200))); } catch (e) {}
+    render();
+  }
   function render() {
     const body = $('chatBody');
     if (!body) return;
@@ -5524,8 +5698,16 @@ header { padding: 10px 6%; }
     body.innerHTML = '';
     msgs.forEach(m => {
       if (m.kind === 'game') {
-        if (m.meta && m.meta.action === 'start') body.appendChild(gameCard(m));
-        return;
+                if (m.meta && m.meta.action === 'start' && !dismissed.has(m.meta.gid)) {
+          const card = gameCard(m);
+          card.style.position = 'relative';
+          const x = h('button', 'position:absolute;top:4px;right:6px;background:none;border:none;font-size:16px;line-height:1;', '✕');
+          x.type = 'button';
+          x.title = 'Close this game';
+          x.addEventListener('click', () => dismissGame(m.meta.gid));
+          card.appendChild(x);
+          body.appendChild(card);
+        }
       }
       body.appendChild(bubble(m));
     });
@@ -5544,10 +5726,11 @@ header { padding: 10px 6%; }
   function gmsgs(gid, action) {
     return msgs.filter(x => x.kind === 'game' && x.meta && x.meta.gid === gid && x.meta.action === action);
   }
+    let lastGameStart = 0;
   function startGame(game, text) {
     $('gameMenu').style.display = 'none';
-    const gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    sendRaw({ kind: 'game', content: text, meta: { game, gid, action: 'start' } });
+    if (Date.now() - lastGameStart < 4000) return;
+    lastGameStart = Date.now();
   }
   function cardBase(titleText, iconName) {
     const card = h('div', 'align-self:center;background:#fff;border:3px solid #4a3b3b;box-shadow:4px 4px 0 ' + BLUE + ';border-radius:8px;padding:10px;text-align:center;width:min(290px,92%);font-family:' + PX + ';font-size:10px;line-height:1.7;');
