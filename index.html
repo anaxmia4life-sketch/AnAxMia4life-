@@ -5193,6 +5193,59 @@ try {
 } catch (err) {
   console.error("Profile menu fix failed:", err);
 }
+  /* ===== ADD-ON: small ✏️ and 🧸 icons instead of big buttons ===== */
+try {
+  const miniCss = document.createElement("style");
+  miniCss.textContent = `
+#viewEditButton, #decorateBtn { display: none !important; }
+#viewProfileSection .view-top { position: relative !important; }
+#miniActions { position: absolute; right: 14px; bottom: 12px; z-index: 4; display: none; gap: 8px; }
+#miniActions button {
+  width: 34px; height: 34px; padding: 0; margin: 0;
+  border-radius: 50%; font-size: 16px; line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  border: 1.5px solid var(--accent, #bfc7e8);
+  background: var(--card, rgba(255,255,255,.9));
+  cursor: pointer; transition: transform .15s ease;
+}
+#miniActions button:hover { transform: scale(1.12); }
+`;
+  document.head.appendChild(miniCss);
+
+  const mini = document.createElement("div");
+  mini.id = "miniActions";
+
+  const pencil = document.createElement("button");
+  pencil.type = "button";
+  pencil.title = "Edit profile";
+  pencil.textContent = "✏️";
+  pencil.addEventListener("click", () => {
+    showSection("profile");
+    window.scrollTo({ top: 0 });
+  });
+
+  const teddy = document.createElement("button");
+  teddy.type = "button";
+  teddy.title = "Decorate page";
+  teddy.textContent = "🧸";
+  teddy.addEventListener("click", () => {
+    const b = byId("decorateBtn");
+    if (b) b.click();
+  });
+
+  mini.append(pencil, teddy);
+  document.querySelector("#viewProfileSection .view-top").appendChild(mini);
+
+  /* only show the icons on your own profile */
+  const prevMiniRender = renderProfileView;
+  renderProfileView = async function (profile) {
+    const mine = !!currentProfile && profile.id === currentProfile.id;
+    mini.style.display = mine ? "flex" : "none";
+    return prevMiniRender(profile);
+  };
+} catch (err) {
+  console.error("Mini icons add-on failed:", err);
+}
 /* START WEBSITE */
   checkSession();
 
