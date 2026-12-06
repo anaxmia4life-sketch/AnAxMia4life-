@@ -11075,6 +11075,53 @@ try {
 } catch (err) {
   console.error("Cute story like + comment bar failed:", err);
 }
+// ===== STORIES: gliding progress bar + real comment error =====
+try {
+  const css = document.createElement("style");
+  css.textContent = `
+.st-seg { height: 4px !important; border-radius: 99px; background: rgba(255,255,255,.35) !important; }
+.st-fill { border-radius: 99px; }
+`;
+  document.head.appendChild(css);
+
+  const realWarn = console.warn;
+  let lastErr = "";
+  console.warn = function () {
+    if (arguments[0] === "Story comment:") lastErr = String(arguments[1] || "");
+    return realWarn.apply(console, arguments);
+  };
+
+  const nice = m =>
+    /does not exist|schema cache|relation/i.test(m) ? "Comments aren't set up yet. Run the SQL in Supabase."
+    : /row-level|policy|permission/i.test(m) ? "Supabase is blocking comments. Run the SQL in Supabase to allow them."
+    : "Couldn't send: " + m.slice(0, 120);
+
+  document.addEventListener("story-shown", ev => {
+    const stage = ev.detail && ev.detail.stage;
+    if (!stage) return;
+
+    const f = Array.from(stage.querySelectorAll(".st-fill")).find(x =>
+      x.style.transitionDuration && x.style.transitionDuration !== "0s");
+    if (f) {
+      const d = f.style.transitionDuration;
+      f.style.transition = "none";
+      f.style.width = "0%";
+      void f.offsetWidth;
+      requestAnimationFrame(() => {
+        f.style.transition = "width " + d + " linear";
+        f.style.width = "100%";
+      });
+    }
+
+    new MutationObserver(list => {
+      list.forEach(m => m.addedNodes.forEach(n => {
+        if (n.nodeType === 1 && n.classList.contains("cs-err") && lastErr) n.textContent = nice(lastErr);
+      }));
+    }).observe(stage, { childList: true });
+  });
+} catch (err) {
+  console.error("Story progress + error add-on failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
