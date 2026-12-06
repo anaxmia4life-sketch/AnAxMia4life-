@@ -5479,6 +5479,32 @@ try {
 } catch (err) {
   console.error("New layouts add-on failed:", err);
 }
+  /* ===== ADD-ON: Room layout tweaks (smaller photo, fewer stats, smaller photo wall) ===== */
+try {
+  const roomTweaks = document.createElement("style");
+  roomTweaks.textContent = `
+/* profile photo scales with the screen (about 150px on phones, up to 220px on big screens) */
+#viewProfileSection.layout-room #viewAvatar {
+  width: clamp(150px, 22vw, 220px) !important;
+  max-width: 100% !important;
+}
+
+/* hide Blogs, Likes and Comments, keep Followers / Following / Friends */
+#viewProfileSection.layout-room .view-top .stats-row .stat-box:nth-child(-n+3) {
+  display: none !important;
+}
+
+/* photo wall: small tiles that scale a little with the screen, never huge */
+#viewProfileSection.layout-room #viewCollage {
+  grid-template-columns: repeat(auto-fill, minmax(clamp(90px, 14vw, 130px), 130px)) !important;
+  justify-content: center;
+  gap: 10px;
+}
+`;
+  document.head.appendChild(roomTweaks);
+} catch (err) {
+  console.error("Room tweaks add-on failed:", err);
+}
 /* START WEBSITE */
   checkSession();
 
