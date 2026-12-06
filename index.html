@@ -5246,6 +5246,72 @@ try {
 } catch (err) {
   console.error("Mini icons add-on failed:", err);
 }
+  /* ===== ADD-ON: neat stats pills, bigger banner, small logout, slim tabs ===== */
+try {
+  const tidyCss = document.createElement("style");
+  tidyCss.textContent = `
+/* 1. stats: small neat pills under the picture/name instead of the big corner box */
+#viewProfileSection .view-top .stats-row.stats-row {
+  position: static !important;
+  width: auto !important;
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: flex-start !important;
+  gap: 6px !important;
+  margin: 10px 0 6px !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+#viewProfileSection.layout-mockup .view-top .stats-row.stats-row,
+#viewProfileSection.layout-social .view-top .stats-row.stats-row {
+  margin-left: 18px !important;
+  margin-right: 18px !important;
+}
+#viewProfileSection .view-top .stats-row .stat-box {
+  display: inline-flex !important;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0 !important;
+  padding: 4px 11px !important;
+  line-height: 1.2;
+  background: var(--card, rgba(255,255,255,.7)) !important;
+  border: 1px solid var(--accent, #bfc7e8) !important;
+  border-radius: 999px !important;
+}
+#viewProfileSection .view-top .stats-row .stat-box strong { display: inline !important; font-size: 13px !important; }
+#viewProfileSection .view-top .stats-row .stat-box span { font-size: 11px !important; opacity: .85; }
+
+/* 2. bigger banner (your banner-height slider still works above this) */
+#viewBanner { min-height: clamp(190px, 30vw, 300px); }
+
+/* 3. small logout in the top-left corner, big title panel hidden */
+#community > section.profile-top { display: none !important; }
+#logoutButton { display: block; margin: 0 0 6px; padding: 5px 12px; font-size: 12px; border-radius: 999px; }
+
+/* 4. slimmer tabs in one tidy row */
+#community .community-nav { display: flex; flex-wrap: nowrap; gap: 6px; margin: 6px 0 14px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+#community .community-nav::-webkit-scrollbar { display: none; }
+#community .community-nav button { flex: none; white-space: nowrap; padding: 6px 13px; font-size: 13px; border-radius: 999px; }
+
+/* slimmer top header (delete these 3 lines if you want it back to normal) */
+header { padding: 10px 6%; }
+.logo { font-size: 20px; letter-spacing: 4px; }
+.page { margin: 14px auto; }
+`;
+  document.head.appendChild(tidyCss);
+
+  /* move Log out to the very top-left of the community page */
+  byId("community").prepend(byId("logoutButton"));
+
+  /* put the stats right under the picture/name block (before the bio) */
+  const statsRow = document.querySelector("#viewProfileSection .stats-row");
+  if (statsRow) byId("viewMood").after(statsRow);
+} catch (err) {
+  console.error("Tidy layout add-on failed:", err);
+}
 /* START WEBSITE */
   checkSession();
 
