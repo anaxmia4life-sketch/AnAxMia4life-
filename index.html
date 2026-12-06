@@ -4850,6 +4850,7 @@ try {
   console.error("Discord redirect fix failed:", err);
 }
 /* START WEBSITE */
+  checkSession();
 
 // ===== MESSAGES v3 =====
 (function () {
@@ -5493,16 +5494,14 @@ try {
     document.querySelectorAll('#chatBody video, #chatBody audio').forEach(x => x.pause());
   }
 
-  document.addEventListener('click', function (e) {
-    const btn = e.target.closest('button, a, div');
-    if (!btn) return;
-    if (btn.textContent.trim() !== 'Message') return;
+    document.addEventListener('click', function (e) {
+    const btn = e.target.closest('button');
+    if (!btn || btn.id !== 'viewMessageButton') return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    const match = document.body.innerText.match(/@([A-Za-z0-9_.]+)/);
-    if (!match) { alert('Could not find the username on this page.'); return; }
-    const nameEl = document.querySelector('h1, h2');
-    open(match[1], nameEl ? nameEl.textContent.trim() : match[1]);
+    const p = viewingId ? profileCache.get(viewingId) : null;
+    if (!p || !p.username) { alert('Could not open this chat. Try reopening the profile.'); return; }
+    open(p.username, nameOfProfile(p));
   }, true);
 })();
 // ===== END MESSAGES v3 =====
