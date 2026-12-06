@@ -6766,21 +6766,30 @@ try {
   setInterval(poll, 700);
 })();
 // ===== END PROFILE MUSIC v3 ===== 
-  // ===== PROFILE MUSIC: cute small player with lyrics =====
+// ===== PROFILE MUSIC v4: custom player + lyrics =====
 try {
   const css = document.createElement("style");
   css.textContent = `
 #profileMusicBox { display: none !important; }
-#cuteMusic { display: none; width: 100%; max-width: 440px; margin: 12px auto; padding: 12px 14px; box-sizing: border-box; border: 2px dashed var(--accent, #bfc7e8); border-radius: 22px; background: var(--card, rgba(255,255,255,.9)); color: var(--ptext, #34445D); text-align: center; }
-#cuteMusic .cm-top { display: flex; align-items: center; gap: 6px; justify-content: center; font-size: 13px; margin-bottom: 6px; }
-#cuteMusic .cm-title { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+#cuteMusic { display: none; width: 100%; max-width: 460px; margin: 12px auto; padding: 14px 16px 12px; box-sizing: border-box; border: 2px dashed var(--accent, #bfc7e8); border-radius: 24px; background: var(--card, rgba(255,255,255,.92)); color: var(--ptext, #34445D); text-align: center; position: relative; }
 #cuteMusic button { background: none; border: 0; padding: 2px 5px; font-size: 15px; cursor: pointer; color: inherit; }
-#cuteMusic .cm-play { font-size: 24px; }
-#cuteMusic iframe { border: 0; border-radius: 14px; width: 100%; }
-#cuteMusic .cm-lyrics { min-height: 48px; margin-top: 6px; font-family: "Sacramento", cursive; }
-#cuteMusic .cm-now { font-size: 25px; line-height: 1.15; }
-#cuteMusic .cm-next { font-size: 17px; opacity: .45; margin-top: 2px; }
-#cuteMusic .cm-hint { font-family: "Quicksand", sans-serif; font-size: 11px; opacity: .6; }
+#cuteMusic .cm-top { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 13px; margin-bottom: 10px; }
+#cuteMusic .cm-title { max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+#cuteMusic .cm-main { display: flex; align-items: center; gap: 12px; }
+#cuteMusic button.cm-play { flex: none; width: 50px; height: 50px; border-radius: 50%; background: var(--accent, #bfc7e8); font-size: 20px; padding: 0; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(0,0,0,.14); }
+#cuteMusic .cm-seek { flex: 1; min-width: 0; }
+#cuteMusic .cm-bar { position: relative; height: 8px; border-radius: 99px; background: rgba(0,0,0,.1); cursor: pointer; touch-action: none; margin: 8px 9px 0 0; }
+#cuteMusic .cm-fill { height: 100%; width: 0; border-radius: 99px; background: var(--ptext, #34445D); opacity: .55; }
+#cuteMusic .cm-thumb { position: absolute; top: 50%; left: 0; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: #fff; border: 2px solid var(--ptext, #34445D); font-size: 10px; line-height: 16px; pointer-events: none; }
+#cuteMusic .cm-times { display: flex; justify-content: space-between; font-size: 11px; opacity: .7; margin-top: 8px; font-variant-numeric: tabular-nums; }
+#cuteMusic .cm-lyrics { margin-top: 12px; min-height: 92px; font-family: "Sacramento", cursive; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+#cuteMusic .cm-prev, #cuteMusic .cm-next { font-size: 17px; opacity: .38; min-height: 20px; }
+#cuteMusic .cm-now { font-size: 28px; line-height: 1.15; min-height: 32px; animation: cmPop .35s ease; }
+@keyframes cmPop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+#cuteMusic .cm-hint { font-family: "Quicksand", sans-serif; font-size: 11px; opacity: .6; margin-top: 4px; min-height: 14px; }
+#cuteMusic .cm-embed iframe { width: 100%; border: 0; border-radius: 14px; }
+#cuteMusic .cm-embed.tuck { position: absolute; left: -9999px; top: 0; width: 320px; height: 80px; overflow: hidden; }
+#cuteMusic .cm-embed:not(.tuck) { margin-top: 10px; }
 `;
   document.head.appendChild(css);
 
@@ -6800,14 +6809,19 @@ try {
     b.addEventListener("click", fn);
     return b;
   };
+  const fmt = s => {
+    s = Math.max(0, Math.floor(s || 0));
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  };
 
-  let audio = null, ctrl = null, lines = null, lastIdx = -2, tried = false;
+  let audio = null, ctrl = null, player = null, ticker = null;
+  let lines = null, lastIdx = -2, lastQuery = "";
   let token = 0, busy = false, cur = { key: null };
-  let nowEl = null, nextEl = null, hintEl = null, lyricsBox = null;
+  let ui = {};
   let lyricsOn = true;
   try { lyricsOn = localStorage.getItem("cuteLyrics") !== "off"; } catch (_) {}
 
-  /* ---------- lyrics (free synced lyrics from lrclib.net) ---------- */
+  /* ---------- lyrics (lrclib.net, free) ---------- */
   const parseLrc = txt => {
     const out = [];
     String(txt || "").split("\n").forEach(l => {
@@ -6817,43 +6831,67 @@ try {
     return out;
   };
 
-  async function findLyrics(title, dur) {
-    const q = String(title || "").replace(/\.[a-z0-9]{2,4}$/i, "").replace(/[_]+/g, " ").trim();
-    if (!q) return null;
-    const r = await fetch("https://lrclib.net/api/search?q=" + encodeURIComponent(q));
-    if (!r.ok) return null;
-    const list = (await r.json()).filter(x => x.syncedLyrics);
-    if (!list.length) return null;
-    const best = (dur && list.find(x => Math.abs(x.duration - dur) <= 3)) || list[0];
-    const parsed = parseLrc(best.syncedLyrics);
-    return parsed.length ? parsed : null;
+  const clean = q => String(q || "")
+    .replace(/\.[a-z0-9]{2,4}$/i, "")
+    .replace(/[_]+/g, " ")
+    .replace(/\s+/g, " ").trim();
+
+  async function lookup(queries) {
+    let plain = null;
+    const tried = new Set();
+    for (const raw of queries) {
+      for (const q of [clean(raw), clean(String(raw).replace(/\(.*?\)|\[.*?\]/g, ""))]) {
+        if (!q || tried.has(q)) continue;
+        tried.add(q);
+        const r = await fetch("https://lrclib.net/api/search?q=" + encodeURIComponent(q));
+        if (!r.ok) continue;
+        const list = await r.json();
+        const synced = list.find(x => x.syncedLyrics && parseLrc(x.syncedLyrics).length);
+        if (synced) return { lines: parseLrc(synced.syncedLyrics), approx: false };
+        if (!plain) plain = list.find(x => x.plainLyrics && x.duration);
+      }
+    }
+    if (plain) {
+      const rows = plain.plainLyrics.split("\n").map(s => s.trim()).filter(Boolean);
+      if (rows.length) {
+        const step = plain.duration / rows.length;
+        return { lines: rows.map((s, i) => ({ t: i * step, s })), approx: true };
+      }
+    }
+    return null;
   }
 
-  function setLyrics(pos) {
-    if (!lines || !nowEl || !lyricsOn) return;
+  const setNow = t => { if (ui.now) ui.now.textContent = t; };
+  const setHint = t => { if (ui.hint) ui.hint.textContent = t; };
+
+  async function runLyrics(queries, my) {
+    setHint("searching lyrics…");
+    let res = null;
+    try { res = await lookup(queries); }
+    catch (_) { if (my === token) setHint("couldn’t reach the lyrics site"); return; }
+    if (my !== token) return;
+    lines = res ? res.lines : null;
+    lastIdx = -2;
+    ui.prev.textContent = ""; ui.next.textContent = "";
+    if (!res) { setNow("♡"); setHint("no lyrics found. Tap 🔎 to try song + artist"); }
+    else { setNow("press play ♡"); setHint(res.approx ? "lyric timing is approximate ♡" : ""); }
+  }
+
+  function showLyrics(pos) {
+    if (!lines || !ui.now || !lyricsOn) return;
     let i = -1;
     for (let k = 0; k < lines.length; k++) { if (lines[k].t <= pos) i = k; else break; }
     if (i === lastIdx) return;
     lastIdx = i;
-    nowEl.textContent = i < 0 ? "♪" : (lines[i].s || "♪");
-    nextEl.textContent = lines[i + 1] ? lines[i + 1].s : "";
-    hintEl.textContent = "";
+    ui.prev.textContent = i > 0 ? lines[i - 1].s : "";
+    ui.now.textContent = i < 0 ? "♪" : (lines[i].s || "♪");
+    ui.next.textContent = lines[i + 1] ? lines[i + 1].s : "";
+    ui.now.style.animation = "none";
+    void ui.now.offsetWidth;
+    ui.now.style.animation = "";
   }
 
-  async function loadLyrics(title, dur, myToken) {
-    try {
-      const found = await findLyrics(title, dur);
-      if (myToken !== token) return;
-      if (!found) { if (hintEl) hintEl.textContent = "no lyrics found for this one ♡"; return; }
-      lines = found;
-      lastIdx = -2;
-      if (hintEl) hintEl.textContent = "";
-    } catch (_) {
-      if (myToken === token && hintEl) hintEl.textContent = "couldn't load lyrics";
-    }
-  }
-
-  /* ---------- players ---------- */
+  /* ---------- spotify controller ---------- */
   let spApi = null;
   const spotifyApi = () => spApi || (spApi = new Promise(res => {
     if (window.__spIFrame) return res(window.__spIFrame);
@@ -6876,14 +6914,26 @@ try {
 
   function teardown() {
     token++;
+    clearInterval(ticker); ticker = null;
     if (audio) { audio.pause(); audio = null; }
     if (ctrl) { try { ctrl.destroy(); } catch (_) {} ctrl = null; }
-    lines = null; lastIdx = -2; tried = false;
-    nowEl = nextEl = hintEl = lyricsBox = null;
+    player = null; lines = null; lastIdx = -2; ui = {};
     card.replaceChildren();
   }
 
   const oldBtn = t => document.querySelector('#profileMusicBox button[title="' + t + '"]');
+
+  function frame() {
+    if (!player || !ui.play) return;
+    const s = player.state();
+    ui.play.textContent = s.playing ? "⏸" : "▶";
+    const pct = s.dur ? Math.min(100, (s.pos / s.dur) * 100) : 0;
+    ui.fill.style.width = pct + "%";
+    ui.thumb.style.left = pct + "%";
+    ui.cur.textContent = fmt(s.pos);
+    ui.tot.textContent = s.dur ? fmt(s.dur) : "-:--";
+    if (s.playing || s.pos > 0) showLyrics(s.pos);
+  }
 
   function build(url, title, mine) {
     teardown();
@@ -6891,97 +6941,155 @@ try {
     if (!url && !mine) { card.style.display = "none"; return; }
     card.style.display = "block";
 
-    /* nothing set yet (only you see this) */
     if (!url) {
       card.appendChild(tinyBtn("🎵 Add profile music", "Add music", () => { const b = oldBtn("Add music"); if (b) b.click(); }));
       return;
     }
 
-    const top = mk("div", "cm-top");
     const sp = url.match(/^https:\/\/open\.spotify\.com\/track\/([A-Za-z0-9]{10,32})/);
     const isFile = url.indexOf("/profile-music/") > -1;
-    let playBtn = null;
-    if (isFile) {
-      playBtn = tinyBtn("▶", "Play / pause", () => {
-        if (!audio) return;
-        if (audio.paused) { audio.play().catch(() => {}); playBtn.textContent = "⏸"; }
-        else { audio.pause(); playBtn.textContent = "▶"; }
-      });
-      playBtn.className = "cm-play";
-      top.appendChild(playBtn);
-    }
+
+    const top = mk("div", "cm-top");
     top.appendChild(mk("span", "cm-title", "🎵 " + (title || "Profile song")));
-    top.appendChild(tinyBtn(lyricsOn ? "💬" : "🚫", "Lyrics on / off", e => {
-      lyricsOn = !lyricsOn;
-      try { localStorage.setItem("cuteLyrics", lyricsOn ? "on" : "off"); } catch (_) {}
-      e.currentTarget.textContent = lyricsOn ? "💬" : "🚫";
-      if (lyricsBox) lyricsBox.style.display = lyricsOn ? "" : "none";
-      lastIdx = -2;
-    }));
+
+    if (sp || isFile) {
+      top.appendChild(tinyBtn(lyricsOn ? "💬" : "🚫", "Lyrics on / off", e => {
+        lyricsOn = !lyricsOn;
+        try { localStorage.setItem("cuteLyrics", lyricsOn ? "on" : "off"); } catch (_) {}
+        e.currentTarget.textContent = lyricsOn ? "💬" : "🚫";
+        if (ui.lyrics) ui.lyrics.style.display = lyricsOn ? "" : "none";
+        lastIdx = -2;
+      }));
+      top.appendChild(tinyBtn("🔎", "Fix lyrics", () => {
+        const q = prompt("Type the song name + artist (example: Count a Hunnit Montana 700):", lastQuery || title || "");
+        if (q && q.trim()) { lastQuery = q.trim(); runLyrics([lastQuery], token); }
+      }));
+    }
+    if (sp) {
+      top.appendChild(tinyBtn("👁", "Show / hide Spotify player", () => {
+        if (ui.embed) ui.embed.classList.toggle("tuck");
+      }));
+    }
     if (mine) {
       top.appendChild(tinyBtn("✏️", "Change song", () => { const b = oldBtn("Change song"); if (b) b.click(); }));
       top.appendChild(tinyBtn("🗑", "Remove song", () => { const b = oldBtn("Remove song"); if (b) b.click(); }));
     }
     card.appendChild(top);
 
-    const holder = mk("div");
-    card.appendChild(holder);
-
-    if (sp || isFile) {
-      lyricsBox = mk("div", "cm-lyrics");
-      nowEl = mk("div", "cm-now", "press play ♡");
-      nextEl = mk("div", "cm-next");
-      hintEl = mk("div", "cm-hint");
-      lyricsBox.append(nowEl, nextEl, hintEl);
-      lyricsBox.style.display = lyricsOn ? "" : "none";
-      card.appendChild(lyricsBox);
+    /* other links (SoundCloud / YouTube / playlists): plain small player */
+    if (!sp && !isFile) {
+      const pe = plainEmbed(url);
+      if (pe) {
+        const box = mk("div", "cm-embed");
+        const f = document.createElement("iframe");
+        f.src = pe.src; f.height = pe.h;
+        f.setAttribute("allow", "autoplay; encrypted-media; fullscreen");
+        f.setAttribute("loading", "lazy");
+        box.appendChild(f);
+        card.appendChild(box);
+      }
+      return;
     }
+
+    /* custom player */
+    const main = mk("div", "cm-main");
+    ui.play = mk("button", "cm-play", "▶");
+    ui.play.type = "button";
+    ui.play.addEventListener("click", () => { if (player) player.toggle(); });
+
+    const seekWrap = mk("div", "cm-seek");
+    const bar = mk("div", "cm-bar");
+    ui.fill = mk("div", "cm-fill");
+    ui.thumb = mk("div", "cm-thumb", "♡");
+    bar.append(ui.fill, ui.thumb);
+    const times = mk("div", "cm-times");
+    ui.cur = mk("span", "", "0:00");
+    ui.tot = mk("span", "", "-:--");
+    times.append(ui.cur, ui.tot);
+    seekWrap.append(bar, times);
+    main.append(ui.play, seekWrap);
+    card.appendChild(main);
+
+    let dragging = false;
+    const seekTo = e => {
+      if (!player) return;
+      const s = player.state();
+      if (!s.dur) return;
+      const r = bar.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      player.seek(ratio * s.dur);
+      lastIdx = -2;
+    };
+    bar.addEventListener("pointerdown", e => { dragging = true; bar.setPointerCapture(e.pointerId); seekTo(e); });
+    bar.addEventListener("pointermove", e => { if (dragging) seekTo(e); });
+    bar.addEventListener("pointerup", () => { dragging = false; });
+    bar.addEventListener("pointercancel", () => { dragging = false; });
+
+    ui.lyrics = mk("div", "cm-lyrics");
+    ui.prev = mk("div", "cm-prev");
+    ui.now = mk("div", "cm-now", "♡");
+    ui.next = mk("div", "cm-next");
+    ui.lyrics.append(ui.prev, ui.now, ui.next);
+    ui.lyrics.style.display = lyricsOn ? "" : "none";
+    ui.hint = mk("div", "cm-hint");
+    card.append(ui.lyrics, ui.hint);
+
+    ticker = setInterval(frame, 250);
 
     if (isFile) {
       audio = new Audio(url);
       audio.loop = true;
       audio.preload = "metadata";
-      audio.addEventListener("loadedmetadata", () => loadLyrics(title, audio && audio.duration, my));
-      audio.addEventListener("timeupdate", () => { if (audio) setLyrics(audio.currentTime); });
+      player = {
+        state: () => ({ pos: audio.currentTime || 0, dur: isFinite(audio.duration) ? audio.duration : 0, playing: !audio.paused }),
+        toggle: () => { if (audio.paused) audio.play().catch(() => {}); else audio.pause(); },
+        seek: s => { audio.currentTime = s; }
+      };
+      lastQuery = title || "";
+      runLyrics([lastQuery], my);
       return;
     }
 
-    if (sp) {
-      spotifyApi().then(api => {
-        if (my !== token) return;
-        const slot = mk("div");
-        holder.appendChild(slot);
-        api.createController(slot, { uri: "spotify:track:" + sp[1], width: "100%", height: 80 }, c => {
-          if (my !== token) { try { c.destroy(); } catch (_) {} return; }
-          ctrl = c;
-          c.addListener("playback_update", ev => {
-            const d = ev && ev.data;
-            if (!d) return;
-            if (!tried && d.duration) {
-              tried = true;
-              fetch("https://open.spotify.com/oembed?url=" + encodeURIComponent(url))
-                .then(r => r.json()).catch(() => ({}))
-                .then(j => loadLyrics((j && j.title) || title, d.duration / 1000, my));
-            }
-            setLyrics(d.position / 1000);
-          });
+    /* spotify track */
+    ui.embed = mk("div", "cm-embed tuck");
+    card.appendChild(ui.embed);
+
+    const sync = { pos: 0, dur: 0, playing: false, at: 0 };
+    player = {
+      state: () => {
+        let p = sync.pos;
+        if (sync.playing) p += (Date.now() - sync.at) / 1000;
+        if (sync.dur) p = Math.min(p, sync.dur);
+        return { pos: p, dur: sync.dur, playing: sync.playing };
+      },
+      toggle: () => { if (ctrl) ctrl.togglePlay(); },
+      seek: s => { if (ctrl) { ctrl.seek(s); sync.pos = s; sync.at = Date.now(); } }
+    };
+
+    fetch("https://open.spotify.com/oembed?url=" + encodeURIComponent(url))
+      .then(r => r.json()).catch(() => ({}))
+      .then(j => { lastQuery = (j && j.title) || title || ""; if (my === token) runLyrics([lastQuery], my); });
+
+    spotifyApi().then(api => {
+      if (my !== token) return;
+      const slot = mk("div");
+      ui.embed.appendChild(slot);
+      api.createController(slot, { uri: "spotify:track:" + sp[1], width: "100%", height: 80 }, c => {
+        if (my !== token) { try { c.destroy(); } catch (_) {} return; }
+        ctrl = c;
+        c.addListener("playback_update", ev => {
+          const d = ev && ev.data;
+          if (!d) return;
+          sync.pos = (d.position || 0) / 1000;
+          sync.dur = (d.duration || 0) / 1000;
+          sync.playing = !d.isPaused;
+          sync.at = Date.now();
         });
       });
-      return;
-    }
-
-    /* other links: small player, no lyrics */
-    const pe = plainEmbed(url);
-    if (pe) {
-      const f = document.createElement("iframe");
-      f.src = pe.src; f.height = pe.h;
-      f.setAttribute("allow", "autoplay; encrypted-media; fullscreen");
-      f.setAttribute("loading", "lazy");
-      holder.appendChild(f);
-    }
+    });
   }
 
-  /* ---------- keep it in the right place and up to date ---------- */
+  /* ---------- placement + refresh ---------- */
   function place() {
     const sec = byId("viewProfileSection");
     const anchor = sec.querySelector(".social-tabs") || sec.querySelector(".view-top");
@@ -7012,7 +7120,8 @@ try {
   }
   setInterval(tick, 2000);
 } catch (err) {
-  console.error("Cute music add-on failed:", err);
+  console.error("Cute music v4 failed:", err);
+}
 }
 </script>
 </body>
