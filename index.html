@@ -5580,7 +5580,7 @@ try {
     }
     return null;
   }
-  const $ = id => document.getElementById(id);
+  const $ = id => { const m = document.getElementById('chatModal'); return (m && m.querySelector('#' + id)) || document.getElementById(id); };
   function h(tag, css, text) {
     const e = document.createElement(tag);
     if (css) e.style.cssText = css;
@@ -15132,6 +15132,141 @@ try {
 `;
   document.head.appendChild(s);
 } catch (e) {}
+// ===== MESSAGES: cute frames + fonts =====
+try {
+  const MARK = "\u2063";
+  const FR = [["","None"],["hearts","Hearts ♡"],["dots","Dotty"],["sparkle","Sparkle ✦"],["bow","Bow 🎀"],["cloud","Cloud ☁️"],["star","Star ⭐"],["winter","Winter ❄️"],["pixel","Pixel"]];
+  const FN = [["","Normal"],["Caveat","Caveat"],["Dancing Script","Dancing"],["Pacifico","Pacifico"],["Sacramento","Sacramento"],["Lora","Lora"],["Comfortaa","Comfortaa"],["Courier New","Typewriter"]];
+  const FRok = new Set(FR.map(x => x[0])), FNok = new Set(FN.map(x => x[0]));
+  const S = { fr: "", fn: "" };
+  try { const j = JSON.parse(localStorage.dmStyle || "{}"); if (FRok.has(j.fr)) S.fr = j.fr; if (FNok.has(j.fn)) S.fn = j.fn; } catch (_) {}
+  const save = () => { try { localStorage.dmStyle = JSON.stringify(S); } catch (_) {} };
+
+  const css = document.createElement("style");
+  css.textContent = `
+.dmx { position: relative !important; overflow: visible !important; color: #34445D !important; line-height: 1.45; }
+.dmx-hearts { background: #fff7fa !important; border: 3px solid #f5c6d8 !important; border-radius: 20px !important; }
+.dmx-hearts::before { content: "♡"; position: absolute; top: -13px; left: 10px; font-size: 18px; color: #e9879f; background: #fff; border-radius: 50%; padding: 0 4px; }
+.dmx-dots { background: #f5f9ff !important; border: 3px dotted #a9c9e9 !important; border-radius: 22px !important; }
+.dmx-sparkle { border: 3px solid transparent !important; border-radius: 20px !important; background: linear-gradient(#fffdfb,#fffdfb) padding-box, linear-gradient(135deg,#f5c6d8,#bfc7e8,#a9c9e9) border-box !important; }
+.dmx-sparkle::after { content: "✦"; position: absolute; top: -12px; right: 10px; font-size: 18px; color: #bfc7e8; }
+.dmx-bow { background: #fffafc !important; border: 2px solid #ffc9de !important; border-radius: 18px !important; margin-top: 12px; }
+.dmx-bow::before { content: "🎀"; position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 22px; }
+.dmx-cloud { background: #eaf4ff !important; border: 3px solid #cfe6ff !important; border-radius: 26px !important; }
+.dmx-cloud::after { content: "☁️"; position: absolute; bottom: -12px; right: 10px; font-size: 18px; }
+.dmx-star { background: #fffbe8 !important; border: 2px dashed #f0d98a !important; border-radius: 18px !important; }
+.dmx-star::before { content: "⭐"; position: absolute; top: -12px; left: 10px; font-size: 16px; }
+.dmx-winter { background: linear-gradient(#f4f9ff,#fff) !important; border: 3px solid #cfe3f7 !important; border-radius: 22px !important; }
+.dmx-winter::before { content: "❄️"; position: absolute; top: -12px; left: 10px; font-size: 16px; }
+.dmx-winter::after { content: "❄️"; position: absolute; bottom: -12px; right: 10px; font-size: 14px; }
+.dmx-pixel { background: #fffdf5 !important; border: 3px solid #34445D !important; border-radius: 0 !important; box-shadow: 3px 3px 0 #bfc7e8; font-family: 'Press Start 2P', monospace; font-size: 10px; line-height: 1.7; }
+#dmxTray { display: none; padding: 8px 10px; border-top: 1px solid #eee; background: #fff; color: #34445D; max-height: 190px; overflow-y: auto; }
+#dmxTray.open { display: block; }
+#dmxTray .dmx-lab { font-size: 11px; font-weight: 700; opacity: .6; margin: 6px 0 4px; text-transform: uppercase; letter-spacing: 1px; }
+#dmxTray .dmx-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+#dmxTray .dmx-chips button { border: 1px solid #d7e1f0; background: #f0f6ff; color: #34445D; border-radius: 999px; padding: 5px 11px; font-size: 12px; }
+#dmxTray .dmx-chips button.on { background: #fceaf2; border-color: #e9b9ce; font-weight: 700; }
+#dmxTray .dmx-prev { margin: 12px 8px 6px; display: inline-block; padding: 8px 12px; background: #fff; border: 1px solid #e3e8f5; border-radius: 14px; }
+`;
+  document.head.appendChild(css);
+
+  const RE = /^\u2063fr=([a-z]*);fn=([A-Za-z ]*)\u2063/;
+  function style(box, fr, fn) {
+    box.className = box.className.replace(/\bdmx(-\w+)?\b/g, "").trim();
+    box.style.fontFamily = "";
+    box.style.fontSize = "";
+    if (fr && FRok.has(fr)) box.classList.add("dmx", "dmx-" + fr);
+    if (fn && FNok.has(fn)) {
+      box.style.fontFamily = '"' + fn + '", sans-serif';
+      if (["Caveat", "Dancing Script", "Pacifico", "Sacramento"].includes(fn)) box.style.fontSize = "18px";
+    }
+  }
+  function decorate(box) {
+    if (!box || box.dataset.dmx) return;
+    const m = box.textContent.match(RE);
+    if (!m) return;
+    box.dataset.dmx = "1";
+    box.textContent = box.textContent.slice(m[0].length);
+    style(box, m[1], m[2]);
+  }
+  const scan = body => Array.from(body.children).forEach(r => decorate(r.firstElementChild));
+
+  /* add the style to messages you send */
+  const prevFrom = db.from.bind(db);
+  db.from = function (table) {
+    const q = prevFrom(table);
+    if (table !== "messages") return q;
+    const oi = q.insert.bind(q);
+    q.insert = function (row, ...rest) {
+      if (row && !Array.isArray(row) && row.kind === "text" && typeof row.content === "string" && (S.fr || S.fn) && !row.content.startsWith(MARK)) {
+        row.content = MARK + "fr=" + S.fr + ";fn=" + S.fn + MARK + row.content;
+      }
+      return oi(row, ...rest);
+    };
+    return q;
+  };
+
+  /* the ✨ button + style tray in the message window */
+  function inject() {
+    const modal = document.getElementById("chatModal");
+    if (!modal) return;
+    const input = modal.querySelector('input[placeholder^="Type"]');
+    if (!input) return;
+    if (!document.getElementById("dmxTray")) {
+      const tray = document.createElement("div");
+      tray.id = "dmxTray";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "✨";
+      btn.title = "Message style";
+      btn.style.cssText = "font-size:20px;background:none;border:none;";
+      btn.addEventListener("click", () => tray.classList.toggle("open"));
+      input.before(btn);
+      input.parentElement.before(tray);
+
+      const prev = document.createElement("div");
+      const paint = () => {
+        tray.replaceChildren();
+        const group = (label, list, key) => {
+          const l = document.createElement("div"); l.className = "dmx-lab"; l.textContent = label;
+          const c = document.createElement("div"); c.className = "dmx-chips";
+          list.forEach(([v, name]) => {
+            const b = document.createElement("button");
+            b.type = "button"; b.textContent = name;
+            if (S[key] === v) b.className = "on";
+            if (key === "fn" && v) b.style.fontFamily = '"' + v + '"';
+            b.addEventListener("click", () => { S[key] = v; save(); paint(); });
+            c.appendChild(b);
+          });
+          tray.append(l, c);
+        };
+        group("Frame", FR, "fr");
+        group("Font", FN, "fn");
+        prev.className = "dmx-prev";
+        prev.textContent = "Hi cutie ♡";
+        style(prev, S.fr, S.fn);
+        tray.appendChild(prev);
+      };
+      paint();
+    }
+    const body = document.getElementById("chatBody");
+    if (body && !body.dataset.dmxObs) {
+      body.dataset.dmxObs = "1";
+      new MutationObserver(() => scan(body)).observe(body, { childList: true });
+      scan(body);
+    }
+  }
+  setInterval(inject, 500);
+
+  /* hide the style code in the Messages inbox preview */
+  setInterval(() => {
+    document.querySelectorAll(".inbox-prev").forEach(el => {
+      if (el.textContent.includes(MARK)) el.textContent = el.textContent.replace(/\u2063[^\u2063]*\u2063/g, "");
+    });
+  }, 1000);
+} catch (err) {
+  console.error("Message styles failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
