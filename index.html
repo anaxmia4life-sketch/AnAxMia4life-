@@ -15696,6 +15696,103 @@ try {
     return r;
   };
 } catch (e) { console.error("Weight upgrade failed:", e); }
+try {
+  const css = document.createElement("style");
+  css.textContent = `
+/* show Likes, hide Friends, on every layout */
+html body #viewProfileSection#viewProfileSection .view-top .stats-row .stat-box:nth-child(2){display:inline-flex !important}
+html body #viewProfileSection#viewProfileSection .view-top .stats-row .stat-box:nth-child(6){display:none !important}
+#viewProfileSection .stats-row .stat-box:nth-child(4),
+#viewProfileSection .stats-row .stat-box:nth-child(5){cursor:pointer}
+
+/* followers / following list */
+.fl-wrap{position:fixed;inset:0;z-index:100050;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:700px){.fl-wrap{align-items:center}}
+.fl-card{background:#fff;color:#34445D;width:min(420px,100%);max-height:78vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.fl-card{border-radius:24px}}
+.fl-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:700;font-size:17px}
+.fl-head button{border:0;background:#f0f6ff;color:#34445D;border-radius:999px;width:32px;height:32px}
+.fl-row{display:flex;align-items:center;gap:12px;width:100%;padding:8px 0;border:0;background:none;text-align:left;color:#34445D}
+.fl-row img{width:44px;height:44px;border-radius:50%;object-fit:cover;border:3px solid #F5E5EF;background:#DCEBFA;flex:none}
+.fl-row b{display:block;font-size:15px}
+.fl-row span{font-size:12px;opacity:.65}
+html[data-theme="dark"] .fl-card{background:#1b2036;color:#e8ebf7}
+html[data-theme="dark"] .fl-row{color:#e8ebf7}
+`;
+  document.head.appendChild(css);
+
+  const close = () => { const w = document.querySelector(".fl-wrap"); if (w) w.remove(); };
+
+  async function openList(kind) {
+    const uid = viewingId;
+    if (!uid) return;
+    close();
+    const wrap = document.createElement("div");
+    wrap.className = "fl-wrap";
+    const card = document.createElement("div");
+    card.className = "fl-card";
+    const head = document.createElement("div");
+    head.className = "fl-head";
+    const t = document.createElement("span");
+    t.textContent = kind === "followers" ? "Followers ✦" : "Following →";
+    const x = document.createElement("button");
+    x.type = "button";
+    x.textContent = "✕";
+    x.addEventListener("click", close);
+    head.append(t, x);
+    const list = document.createElement("div");
+    list.textContent = "Loading...";
+    card.append(head, list);
+    wrap.appendChild(card);
+    wrap.addEventListener("click", e => { if (e.target === wrap) close(); });
+    document.body.appendChild(wrap);
+
+    try {
+      const mineCol = kind === "followers" ? "following_id" : "follower_id";
+      const otherCol = kind === "followers" ? "follower_id" : "following_id";
+      const { data, error } = await db.from("follows").select(otherCol).eq(mineCol, uid).limit(200);
+      if (error) throw error;
+      let ids = (data || []).map(r => r[otherCol]);
+      try { ids = ids.filter(id => !SF.BLOCKED.has(id)); } catch (_) {}
+      await ensureProfiles(ids);
+      list.replaceChildren();
+      if (!ids.length) {
+        list.textContent = kind === "followers" ? "No followers yet ♡" : "Not following anyone yet ♡";
+        return;
+      }
+      ids.forEach(id => {
+        const p = profileCache.get(id);
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "fl-row";
+        const img = document.createElement("img");
+        img.src = safeUrl(p && p.avatar_url) || PLACEHOLDER_AVATAR;
+        img.alt = "";
+        const txt = document.createElement("div");
+        const n = document.createElement("b");
+        n.textContent = nameOfProfile(p);
+        const h = document.createElement("span");
+        h.textContent = p && p.username ? "@" + p.username : "";
+        txt.append(n, h);
+        row.append(img, txt);
+        row.addEventListener("click", () => { close(); openProfile(id); });
+        list.appendChild(row);
+      });
+    } catch (err) {
+      list.textContent = err.message || String(err);
+    }
+  }
+
+  byId("viewProfileSection").addEventListener("click", e => {
+    const box = e.target.closest(".stat-box");
+    if (!box) return;
+    const i = Array.from(box.parentNode.children).indexOf(box);
+    if (i === 3) openList("followers");
+    else if (i === 4) openList("following");
+  });
+
+  byId("logoutButton").addEventListener("click", close);
+} catch (e) { console.error("Follower lists failed:", e); }
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
