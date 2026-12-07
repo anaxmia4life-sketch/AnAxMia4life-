@@ -13830,10 +13830,12 @@ const FILTERS=[["Normal",null],["Warm",["overlay","rgba(255,160,80,.35)"]],["Pin
 const EMOJI=["💖","🎀","🌸","⭐","🦋","🐰","🧸","☁️","🍓","✨","🫧","🍪","🌙","💌","🪽","🐱","❄️","🌷"];
 const DURS=[[15,"15s"],[30,"30s"],[60,"1 min"],[120,"2 min"]];
 
-const nav1=mk("button","","Vlog 🎬"),nav2=mk("button","","Vlogs 📺");
+const nav1=mk("button","","Vlog 🎬");
+nav1.type="button";nav1.id="vlogNav";
 nav1.type=nav2.type="button";nav1.id="vlogNav";nav2.id="vlogsNav";
 const anchor=byId("homeNav")||byId("profileNav");
-if(anchor)anchor.after(nav1,nav2);else byId("community").querySelector(".community-nav").prepend(nav1,nav2);
+if(anchor)anchor.after(nav1);else byId("community").querySelector(".community-nav").prepend(nav1);
+nav1.onclick=()=>showSection("vlogrec");
 nav1.onclick=()=>showSection("vlogrec");nav2.onclick=()=>showSection("vlogs");
 
 const rec=mk("section","panel hidden");rec.id="vlogRecSection";
@@ -13939,7 +13941,7 @@ $("[data-pbtn]").onclick=async()=>{
   const url=db.storage.from("profile-images").getPublicUrl(path).data.publicUrl;
   const {error}=await db.from("vlogs").insert({user_id:currentProfile.id,video_url:url,caption:$("[data-cap]").value.trim().slice(0,200)||null});
   if(error)throw error;
-  reset();showSection("vlogs");
+  reset();startCam();say("Your vlog is posted! ♡");
  }catch(err){const m=String(err.message||err);say(/relation|schema cache|does not exist/i.test(m)?"Vlogs aren't set up yet. Run the vlogs SQL in Supabase.":m,true)}
  b.disabled=false;
 };
