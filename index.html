@@ -16038,6 +16038,476 @@ try {
 `;
   document.head.appendChild(hideRows);
 } catch (e) {}
+// ===== BLOG: page layouts (Normal / Meal page / Collage page) =====
+// PASTE THIS right ABOVE the line:  async function deleteAccount() {
+// (run the 2-line SQL in Supabase first)
+try {
+  const sec = byId("blogSection");
+  const createPanel = Array.from(sec.children).find(el => el.classList.contains("panel"));
+  const pubBtn = byId("publishPostButton");
+  if (!createPanel || !pubBtn) throw new Error("Blog section not found.");
+
+  const LINE = 7;          /* height of one line on the meal page */
+  const PAGE_H = 133.33;   /* page is 3:4, measured in "page widths" */
+  const MAX_ITEMS = 24;
+  const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+
+  const css = document.createElement("style");
+  css.textContent = `
+.bl-pick { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 12px; }
+.bl-pick button { border: 1px solid #d7e1f0; background: #f0f6ff; color: #607493; border-radius: 999px; padding: 9px 15px; font-size: 14px; }
+.bl-pick button.on { background: #fceaf2; border-color: #e9b9ce; font-weight: 700; }
+#blEditor { display: none; margin: 12px 0; }
+.bl-custom #blEditor { display: block; }
+.bl-custom :is(label[for="postContent"], #postContent, label[for="postImage"], #postImage, #postCount, #postThumbs, #postImagePreview, label[for="postFont"], #postFont, #pdPanel) { display: none !important; }
+.bl-hint { font-size: 13px; color: var(--muted); margin: 2px 0 8px; }
+
+/* the page */
+.bl-pw { container-type: inline-size; width: 100%; max-width: 520px; margin: 0 auto; }
+.bl-page { position: relative; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 18px; border: 1px solid #eadfe0; box-shadow: 0 6px 18px rgba(0,0,0,.1); user-select: none; -webkit-user-select: none; touch-action: pan-y; text-align: left; }
+.bl-page.bl-meal {
+  background-color: #fffdf7;
+  background-image:
+    linear-gradient(90deg, transparent 0 9cqw, #f4a7b9 9cqw 9.4cqw, transparent 9.4cqw),
+    repeating-linear-gradient(to bottom, transparent 0 6.6cqw, #bcd4ee 6.6cqw 7cqw);
+}
+.bl-page.bl-collage {
+  background:
+    radial-gradient(#d9c8f5 1.2px, transparent 1.7px) 0 0 / 4.5cqw 4.5cqw,
+    linear-gradient(135deg, #fff0f6, #eaf4ff);
+}
+.bl-it { position: absolute; box-sizing: border-box; }
+.bl-edit .bl-it { cursor: grab; touch-action: none; }
+.bl-edit .bl-txi { outline: 1px dashed rgba(130,149,184,.45); outline-offset: .5cqw; }
+.bl-edit .bl-it.sel { outline: 2px dashed #8295b8; outline-offset: 1cqw; z-index: 5; }
+
+.bl-fr { background: #fff; padding: 1.6cqw; border-radius: 1.4cqw; box-shadow: 0 .8cqw 2cqw rgba(0,0,0,.2); }
+.bl-pw .bl-img img { display: block; width: 100%; height: auto; max-height: none; margin: 0; background: none; object-fit: cover; border-radius: .8cqw; pointer-events: none; -webkit-user-drag: none; }
+.bl-cap { font-family: "Caveat", "Sacramento", cursive; font-size: 4cqw; line-height: 1.15; text-align: center; margin-top: 1.2cqw; color: #34445D; overflow-wrap: anywhere; white-space: pre-wrap; }
+.bl-meal .bl-img::before { content: ""; position: absolute; top: -1.6cqw; left: 50%; width: 12cqw; height: 3.4cqw; transform: translateX(-50%) rotate(-3deg); background: rgba(255,201,222,.85); z-index: 2; }
+.bl-tx { font-family: "Caveat", "Sacramento", cursive; font-size: 4.6cqw; line-height: 7cqw; min-height: 7cqw; color: #34445D; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bl-collage .bl-tx { line-height: 1.3; font-size: 4.2cqw; }
+.bl-tx.empty::before, .bl-cap.empty::before { content: attr(data-ph); opacity: .4; }
+.bl-empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 10cqw; color: #8996AA; font-size: 4cqw; pointer-events: none; }
+
+/* editing tools */
+.bl-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.bl-tools button { border: 0; border-radius: 999px; padding: 9px 14px; background: var(--blue); color: var(--ink); font-size: 13px; }
+.bl-tools button.main { background: var(--pink); font-weight: 700; }
+.bl-edlab { font-size: 13px; font-weight: 700; margin-top: 8px; }
+#blText { margin: 6px 0; min-height: 64px; }
+.post-card .bl-pw { margin: 10px auto 4px; }
+.post-card .bl-page, .pv-card .bl-page { box-shadow: none; }
+`;
+  document.head.appendChild(css);
+
+  /* ---------- state ---------- */
+  const S = { layout: "normal", items: [], sel: null, busy: false };
+  const origLabel = pubBtn.textContent;
+
+  /* ---------- the layout picker (above "Post title") ---------- */
+  const titleLabel = createPanel.querySelector('label[for="postTitle"]');
+  const pickLabel = mk("label", "", "Post layout");
+  const pick = mk("div", "bl-pick");
+  const LAYS = [["normal", "📝 Normal"], ["meal", "🍽️ Meal page"], ["collage", "📸 Collage page"]];
+  const pickBtns = LAYS.map(([key, label]) => {
+    const b = mk("button", key === "normal" ? "on" : "", label);
+    b.type = "button";
+    b.addEventListener("click", () => setLayout(key));
+    pick.appendChild(b);
+    return b;
+  });
+  if (titleLabel) titleLabel.before(pickLabel, pick); else createPanel.prepend(pickLabel, pick);
+
+  /* ---------- the page editor (above the publish button) ---------- */
+  const editor = mk("div");
+  editor.id = "blEditor";
+  editor.innerHTML = `
+    <p class="bl-hint" data-hint></p>
+    <div class="bl-pw"><div class="bl-page bl-edit bl-meal" data-page></div></div>
+    <div class="bl-tools">
+      <button type="button" class="main" data-addimg>📷 Add photos</button>
+      <button type="button" class="main" data-addtxt>✏️ Add text</button>
+      <button type="button" data-clear>Clear page</button>
+    </div>
+    <input type="file" accept="image/*" multiple class="hidden" data-file>
+    <div class="hidden" data-sel>
+      <div class="bl-edlab" data-lab></div>
+      <textarea id="blText" rows="2"></textarea>
+      <div class="bl-tools">
+        <button type="button" data-big>➕ Bigger</button>
+        <button type="button" data-small>➖ Smaller</button>
+        <button type="button" data-left>↺ Tilt</button>
+        <button type="button" data-right>↻ Tilt</button>
+        <button type="button" data-front>⬆ Front</button>
+        <button type="button" data-del>🗑 Delete</button>
+      </div>
+    </div>`;
+  pubBtn.before(editor);
+  const $ = s => editor.querySelector(s);
+  const page = $("[data-page]");
+  const ta = byId("blText");
+  const say = (t, bad) => showMessage("postMessage", t, bad);
+
+  /* ---------- building one item (used by the editor AND the finished post) ---------- */
+  function buildItem(it, editable) {
+    const el = mk("div", "bl-it " + (it.t === "img" ? "bl-img" : "bl-txi"));
+    if (it.t === "img") {
+      const fr = mk("div", "bl-fr");
+      const im = new Image();
+      im.alt = "";
+      im.draggable = false;
+      im.src = it.src || it.u || "";
+      fr.appendChild(im);
+      if (editable || it.c) {
+        const cap = mk("div", "bl-cap", it.c || "");
+        cap.dataset.ph = "write here ✎";
+        if (editable) { cap.classList.toggle("empty", !it.c); it.cap = cap; }
+        fr.appendChild(cap);
+      }
+      el.appendChild(fr);
+    } else {
+      const tx = mk("div", "bl-tx", it.s || "");
+      tx.dataset.ph = "tap, then type below ✎";
+      if (editable) { tx.classList.toggle("empty", !it.s); it.tx = tx; }
+      el.appendChild(tx);
+    }
+    return el;
+  }
+  function place(it, el) {
+    el.style.left = it.x + "cqw";
+    el.style.top = it.y + "cqw";
+    el.style.width = it.w + "cqw";
+    el.style.transform = it.r ? "rotate(" + it.r + "deg)" : "";
+  }
+
+  /* ---------- editor behaviour ---------- */
+  function select(it) {
+    S.sel = it;
+    S.items.forEach(i => { if (i.el) i.el.classList.toggle("sel", i === it); });
+    paintSel();
+  }
+  function paintSel() {
+    const box = $("[data-sel]");
+    const it = S.sel;
+    if (!it || !S.items.includes(it)) { box.classList.add("hidden"); return; }
+    box.classList.remove("hidden");
+    $("[data-lab]").textContent = it.t === "img" ? "Write under this picture ✎" : "Write your text ✎";
+    ta.maxLength = it.t === "img" ? 120 : 300;
+    ta.placeholder = it.t === "img" ? "A little caption..." : "What did you eat? Ingredients, thoughts...";
+    ta.value = it.t === "img" ? (it.c || "") : (it.s || "");
+    $("[data-left]").style.display = $("[data-right]").style.display = it.t === "img" ? "" : "none";
+  }
+  ta.addEventListener("input", () => {
+    const it = S.sel;
+    if (!it) return;
+    if (it.t === "img") {
+      it.c = ta.value.slice(0, 120);
+      it.cap.textContent = it.c;
+      it.cap.classList.toggle("empty", !it.c);
+    } else {
+      it.s = ta.value.slice(0, 300);
+      it.tx.textContent = it.s;
+      it.tx.classList.toggle("empty", !it.s);
+    }
+  });
+
+  function wire(it, el) {
+    el.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      select(it);
+      const r = page.getBoundingClientRect();
+      const k = 100 / r.width;
+      const sx = e.clientX, sy = e.clientY, ox = it.x, oy = it.y;
+      const hCqw = el.offsetHeight * k;
+      el.setPointerCapture(e.pointerId);
+      const move = m => {
+        let nx = clamp(ox + (m.clientX - sx) * k, 0, Math.max(0, 100 - it.w));
+        let ny = clamp(oy + (m.clientY - sy) * k, 0, Math.max(0, PAGE_H - hCqw));
+        if (it.t === "txt" && S.layout === "meal") ny = Math.round(ny / LINE) * LINE;
+        it.x = Math.round(nx * 10) / 10;
+        it.y = Math.round(ny * 10) / 10;
+        place(it, el);
+      };
+      const up = () => {
+        el.removeEventListener("pointermove", move);
+        el.removeEventListener("pointerup", up);
+        el.removeEventListener("pointercancel", up);
+      };
+      el.addEventListener("pointermove", move);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointercancel", up);
+    });
+  }
+
+  function renderEditor() {
+    page.className = "bl-page bl-edit bl-" + (S.layout === "collage" ? "collage" : "meal");
+    page.replaceChildren();
+    if (!S.items.length) page.appendChild(mk("div", "bl-empty", "Your page is empty ♡ Add photos or text, then drag them anywhere."));
+    S.items.forEach(it => {
+      const el = buildItem(it, true);
+      it.el = el;
+      place(it, el);
+      if (it === S.sel) el.classList.add("sel");
+      wire(it, el);
+      page.appendChild(el);
+    });
+    paintSel();
+  }
+
+  function setLayout(l) {
+    S.layout = l;
+    sec.classList.toggle("bl-custom", l !== "normal");
+    pickBtns.forEach((b, i) => b.classList.toggle("on", LAYS[i][0] === l));
+    pubBtn.textContent = l === "normal" ? origLabel : "PUBLISH PAGE ♡";
+    $("[data-hint]").textContent = l === "meal"
+      ? "Lined paper ✦ add photos of your meal and text lines, then drag them anywhere. Text snaps to the lines."
+      : "Add photos, drag them anywhere on the page, and write underneath each one.";
+    if (l === "meal") S.items.forEach(i => { if (i.t === "txt") i.y = Math.round(i.y / LINE) * LINE; });
+    if (l !== "normal") renderEditor();
+  }
+
+  /* add photos */
+  $("[data-addimg]").addEventListener("click", () => $("[data-file]").click());
+  $("[data-file]").addEventListener("change", e => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    let skipped = 0;
+    files.forEach(f => {
+      if (!f.type.startsWith("image/") || f.size > 30 * 1024 * 1024 || S.items.length >= MAX_ITEMS) { skipped++; return; }
+      const n = S.items.filter(i => i.t === "img").length;
+      const col = S.layout === "collage";
+      const w = col ? 42 : 36;
+      const it = {
+        t: "img", file: f, src: URL.createObjectURL(f),
+        x: clamp(6 + ((n * 23) % 50), 0, 100 - w), y: clamp(6 + ((n * 29) % 62), 0, 60),
+        w, r: col ? [-4, 3, -2, 5, -5, 2][n % 6] : 0, c: ""
+      };
+      S.items.push(it);
+      S.sel = it;
+    });
+    renderEditor();
+    say(skipped ? skipped + " file(s) skipped (images only, up to " + MAX_ITEMS + " things per page)." : "", !!skipped);
+  });
+
+  /* add text */
+  $("[data-addtxt]").addEventListener("click", () => {
+    if (S.items.length >= MAX_ITEMS) { say("That's the most things one page can hold ♡", true); return; }
+    const n = S.items.filter(i => i.t === "txt").length;
+    const meal = S.layout === "meal";
+    const it = {
+      t: "txt", s: "", w: meal ? 72 : 48, r: 0,
+      x: meal ? 11 : 10,
+      y: meal ? LINE * (1 + (n * 2) % 17) : clamp(8 + ((n * 14) % 100), 0, PAGE_H - 14)
+    };
+    S.items.push(it);
+    S.sel = it;
+    renderEditor();
+    ta.focus();
+  });
+
+  /* tools for the selected thing */
+  const resize = d => {
+    const it = S.sel;
+    if (!it) return;
+    it.w = clamp(it.w + d * (it.t === "img" ? 4 : 6), it.t === "img" ? 14 : 20, it.t === "img" ? 90 : 96);
+    it.x = clamp(it.x, 0, 100 - it.w);
+    place(it, it.el);
+  };
+  const tilt = d => {
+    const it = S.sel;
+    if (!it || it.t !== "img") return;
+    it.r = clamp((it.r || 0) + d * 5, -30, 30);
+    place(it, it.el);
+  };
+  $("[data-big]").addEventListener("click", () => resize(1));
+  $("[data-small]").addEventListener("click", () => resize(-1));
+  $("[data-left]").addEventListener("click", () => tilt(-1));
+  $("[data-right]").addEventListener("click", () => tilt(1));
+  $("[data-front]").addEventListener("click", () => {
+    const it = S.sel;
+    if (!it) return;
+    S.items = S.items.filter(i => i !== it).concat(it);
+    renderEditor();
+  });
+  $("[data-del]").addEventListener("click", () => {
+    const it = S.sel;
+    if (!it) return;
+    if (it.src) URL.revokeObjectURL(it.src);
+    S.items = S.items.filter(i => i !== it);
+    S.sel = null;
+    renderEditor();
+  });
+  function clearAll() {
+    S.items.forEach(i => { if (i.src) URL.revokeObjectURL(i.src); });
+    S.items = [];
+    S.sel = null;
+    if (S.layout !== "normal") renderEditor();
+  }
+  $("[data-clear]").addEventListener("click", () => { if (!S.items.length || confirm("Clear the whole page?")) clearAll(); });
+
+  /* ---------- publishing a page ---------- */
+  sec.addEventListener("click", async e => {
+    const b = e.target.closest && e.target.closest("#publishPostButton");
+    if (!b || S.layout === "normal") return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    if (S.busy) return;
+    S.busy = true;
+    b.disabled = true;
+    try {
+      if (!S.items.length) throw new Error("Add a photo or some text first ♡");
+      const { data: { user }, error: authError } = await db.auth.getUser();
+      if (authError || !user) throw new Error("Please log in first.");
+
+      const imgs = S.items.filter(i => i.t === "img");
+      const urls = new Map();
+      for (let i = 0; i < imgs.length; i += 3) {
+        say("Uploading pictures " + Math.min(i + 3, imgs.length) + "/" + imgs.length + "...");
+        const group = imgs.slice(i, i + 3);
+        const got = await Promise.all(group.map(p => uploadImage(p.file, user.id, "post")));
+        group.forEach((p, k) => urls.set(p, got[k]));
+      }
+      say("Publishing your page...");
+
+      const items = S.items.map(it => it.t === "img"
+        ? { t: "img", u: urls.get(it), x: it.x, y: it.y, w: it.w, r: it.r || 0, c: (it.c || "").trim() }
+        : { t: "txt", s: (it.s || "").trim(), x: it.x, y: it.y, w: it.w }
+      ).filter(o => o.t === "img" || o.s);
+
+      const summary = items.filter(o => o.t === "txt")
+        .sort((a, b2) => a.y - b2.y || a.x - b2.x).map(o => o.s).join("\n")
+        .replace(/\u200b/g, "").trim().slice(0, 300).trim();
+      const firstImg = items.find(o => o.t === "img");
+
+      const row = {
+        user_id: user.id,
+        title: byId("postTitle").value.trim(),
+        content: summary || "\u200b",
+        image_url: firstImg ? firstImg.u : null,
+        layout: S.layout,
+        layout_data: JSON.stringify({ v: 1, items })
+      };
+      const { error } = await db.from("posts").insert(row);
+      if (error) {
+        if (/layout/i.test(error.message)) throw new Error("Run the SQL step in Supabase first (it adds the layout columns) ♡");
+        throw error;
+      }
+
+      byId("postTitle").value = "";
+      clearAll();
+      say("Your page is published! ♡");
+      await loadPosts();
+    } catch (err) {
+      say(err.message || String(err), true);
+    } finally {
+      S.busy = false;
+      b.disabled = false;
+    }
+  }, true);
+
+  /* ---------- showing finished pages on posts (Home, profile, search) ---------- */
+  function parseLayout(raw) {
+    let d = raw;
+    if (typeof d === "string") { try { d = JSON.parse(d); } catch (_) { return []; } }
+    const list = d && Array.isArray(d.items) ? d.items : [];
+    return list.slice(0, 30).map(i => {
+      if (!i || typeof i !== "object") return null;
+      const x = clamp(Number(i.x) || 0, 0, 100), y = clamp(Number(i.y) || 0, 0, 140), w = clamp(Number(i.w) || 30, 10, 100);
+      if (i.t === "img") {
+        const u = safeUrl(i.u);
+        if (!u) return null;
+        return { t: "img", u, x, y, w, r: clamp(Number(i.r) || 0, -45, 45), c: String(i.c || "").slice(0, 120) };
+      }
+      if (i.t === "txt") {
+        const s = String(i.s || "").slice(0, 300);
+        return s ? { t: "txt", s, x, y, w } : null;
+      }
+      return null;
+    }).filter(Boolean);
+  }
+  function renderPage(layout, items) {
+    const wrap = mk("div", "bl-pw");
+    const pg = mk("div", "bl-page bl-" + (layout === "collage" ? "collage" : "meal"));
+    items.forEach(it => {
+      const el = buildItem(it, false);
+      place(it, el);
+      pg.appendChild(el);
+    });
+    wrap.appendChild(pg);
+    return wrap;
+  }
+
+  const ROWS = new Map();
+  const keyOf = (t, c) => (t || "Untitled post") + "|" + String(c || "").slice(0, 60);
+  const prevFrom = db.from.bind(db);
+  db.from = function (table) {
+    const q = prevFrom(table);
+    if (table !== "posts") return q;
+    const os = q.select.bind(q);
+    q.select = function (...args) {
+      const b = os(...args);
+      const ot = b.then.bind(b);
+      b.then = (res, rej) => ot(x => {
+        if (x && Array.isArray(x.data)) {
+          x.data.forEach(r => {
+            if (r && (r.layout === "meal" || r.layout === "collage") && r.layout_data && typeof r.content === "string") {
+              ROWS.set(keyOf(r.title, r.content), r);
+            }
+          });
+        }
+        return res ? res(x) : x;
+      }, rej);
+      return b;
+    };
+    return q;
+  };
+
+  function decorate(card) {
+    if (card.dataset.bl) return;
+    const pv = card.classList.contains("pv-card");
+    const h = card.querySelector(pv ? ".pv-title" : "h3");
+    if (!h) return;
+    const b = card.querySelector(pv ? ".pv-body" : ".post-body");
+    const row = ROWS.get(keyOf(h.textContent, b && b.textContent ? b.textContent : "\u200b"));
+    if (!row) return;
+    const items = parseLayout(row.layout_data);
+    if (!items.length) return;
+    card.dataset.bl = "1";
+    const pg = renderPage(row.layout, items);
+    if (pv) {
+      card.querySelectorAll(":scope > img, :scope > video, :scope > .pv-body").forEach(x => x.remove());
+      const d = card.querySelector(".pv-date");
+      (d || h).after(pg);
+    } else {
+      card.querySelectorAll(":scope > img, :scope > video, :scope > button.link-btn").forEach(x => x.remove());
+      if (b) b.remove();
+      h.after(pg);
+    }
+  }
+  const SELC = "article.post-card, .pv-card";
+  new MutationObserver(list => {
+    list.forEach(m => m.addedNodes.forEach(n => {
+      if (n.nodeType !== 1) return;
+      if (n.matches && n.matches(SELC)) decorate(n);
+      else if (n.querySelectorAll) n.querySelectorAll(SELC).forEach(decorate);
+    }));
+  }).observe(document.body, { childList: true, subtree: true });
+
+  byId("logoutButton").addEventListener("click", () => {
+    clearAll();
+    setLayout("normal");
+  });
+} catch (err) {
+  console.error("Blog layouts add-on failed:", err);
+}
+
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
