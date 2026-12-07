@@ -15793,6 +15793,243 @@ html[data-theme="dark"] .fl-row{color:#e8ebf7}
 
   byId("logoutButton").addEventListener("click", close);
 } catch (e) { console.error("Follower lists failed:", e); }
+// ===== PROFILE BLOG: floating square tiles =====
+try {
+  const css = document.createElement("style");
+  css.textContent = `
+/* the old title list stays hidden behind the tiles */
+#viewPosts .mini-post { display: none !important; }
+
+.pt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px; padding: 6px 2px 10px; }
+.pt-tile {
+  position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 18px; overflow: hidden;
+  text-align: left; cursor: pointer; touch-action: manipulation;
+  color: var(--ptext, #34445D);
+  background: var(--card, #fff);
+  background: color-mix(in srgb, var(--accent, #bfc7e8) 28%, var(--card, #fff));
+  background-size: cover; background-position: center;
+  box-shadow: 0 6px 16px rgba(0,0,0,.14), inset 0 0 0 2px var(--accent, #bfc7e8);
+  transition: transform .2s ease;
+}
+.pt-tile:nth-child(2n) { background-color: color-mix(in srgb, var(--accent, #bfc7e8) 42%, var(--card, #fff)); }
+.pt-tile.photo { color: #fff; }
+.pt-tile.photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 35%, rgba(0,0,0,.7)); }
+.pt-tile:hover, .pt-tile:active { transform: scale(1.05); }
+.pt-in { position: absolute; inset: 0; z-index: 1; padding: 9px; display: flex; flex-direction: column; justify-content: space-between; }
+.pt-tile.photo .pt-in { justify-content: flex-end; gap: 4px; }
+.pt-title { font-weight: 700; font-size: 12px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.pt-snip { font-size: 10.5px; line-height: 1.35; opacity: .8; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.pt-meta { display: flex; gap: 8px; font-size: 11px; font-weight: 700; }
+.pt-badge { position: absolute; top: 7px; right: 7px; z-index: 2; padding: 1px 7px; border-radius: 999px; background: rgba(0,0,0,.5); color: #fff; font-size: 10px; font-weight: 700; }
+
+@keyframes ptFloat { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .pt-tile { animation: ptFloat 4s ease-in-out infinite; }
+  .pt-tile:nth-child(2n) { animation-delay: -1.3s; }
+  .pt-tile:nth-child(3n) { animation-delay: -2.6s; }
+  .pt-tile:hover, .pt-tile:active { animation-play-state: paused; }
+}
+
+.pv-wrap { position: fixed; inset: 0; z-index: 100015; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; }
+@media (min-width: 700px) { .pv-wrap { align-items: center; } }
+.pv-card { position: relative; width: min(520px, 100%); max-height: 90vh; overflow-y: auto; background: #fff; color: #34445D; border-radius: 22px 22px 0 0; padding: 20px 18px calc(20px + env(safe-area-inset-bottom)); }
+@media (min-width: 700px) { .pv-card { border-radius: 22px; } }
+.pv-x { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: #f0f6ff; color: #34445D; font-size: 15px; }
+.pv-title { margin: 0 40px 2px 0; font-family: "DM Serif Display", serif; font-size: 22px; overflow-wrap: anywhere; }
+.pv-date { font-size: 12px; color: #8996AA; margin-bottom: 10px; }
+.pv-card img, .pv-card video { display: block; width: 100%; max-height: 420px; object-fit: contain; border-radius: 12px; margin: 8px 0; background: #DCEBFA; }
+.pv-body { white-space: pre-wrap; line-height: 1.65; overflow-wrap: anywhere; margin: 10px 0; }
+.pv-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.pv-actions button, .pv-actions span { border: 0; border-radius: 999px; padding: 8px 15px; background: #DCEBFA; color: #34445D; font-size: 14px; }
+.pv-actions button.on { background: #F5E5EF; }
+.pv-actions button.danger { background: #fde4ea; }
+`;
+  document.head.appendChild(css);
+
+  const VIDEO_RE = /\.(mp4|webm|mov|m4v|ogv)(\?[^#]*)?(#.*)?$/i;
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+  const tidy = s => String(s || "").replace(/[\u200b\s]+/g, " ").trim();
+  const readImages = raw => {
+    let l = raw;
+    if (typeof l === "string") { try { l = JSON.parse(l); } catch (_) { return []; } }
+    return Array.isArray(l) ? l.map(safeUrl).filter(Boolean).slice(0, 30) : [];
+  };
+
+  /* ---------- full post viewer ---------- */
+  function openPost(post, photos, likeSet, commentCount, userId, onChange) {
+    if (document.querySelector(".pv-wrap") || !currentProfile) return;
+    const me = currentProfile.id;
+    const wrap = mk("div", "pv-wrap");
+    const card = mk("div", "pv-card");
+    wrap.appendChild(card);
+
+    const close = () => { document.removeEventListener("keydown", onKey); wrap.remove(); };
+    const onKey = e => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    wrap.addEventListener("click", e => { if (e.target === wrap) close(); });
+
+    const x = mk("button", "pv-x", "✕");
+    x.type = "button";
+    x.addEventListener("click", close);
+    card.appendChild(x);
+
+    card.appendChild(mk("h3", "pv-title", post.title || "Untitled post"));
+    card.appendChild(mk("div", "pv-date", post.created_at ? new Date(post.created_at).toLocaleString() : ""));
+
+    photos.forEach(u => {
+      if (VIDEO_RE.test(u)) {
+        const v = document.createElement("video");
+        v.src = u; v.controls = true; v.playsInline = true; v.preload = "metadata";
+        card.appendChild(v);
+      } else {
+        const im = document.createElement("img");
+        im.src = u; im.alt = "Post picture"; im.loading = "lazy";
+        card.appendChild(im);
+      }
+    });
+
+    const text = String(post.content || "").replace(/\u200b/g, "").trim();
+    if (text) card.appendChild(mk("p", "pv-body", text));
+
+    const actions = mk("div", "pv-actions");
+    const likeBtn = mk("button", "pv-like");
+    likeBtn.type = "button";
+    const paint = () => {
+      const liked = likeSet.has(me);
+      likeBtn.className = "pv-like" + (liked ? " on" : "");
+      likeBtn.textContent = (liked ? "♥ " : "♡ ") + likeSet.size;
+    };
+    paint();
+    likeBtn.addEventListener("click", async () => {
+      likeBtn.disabled = true;
+      try {
+        if (likeSet.has(me)) {
+          const { error } = await db.from("post_likes").delete()
+            .eq("post_id", String(post.id)).eq("user_id", me);
+          if (error) throw error;
+          likeSet.delete(me);
+        } else {
+          const { error } = await db.from("post_likes")
+            .insert({ post_id: String(post.id), user_id: me });
+          if (error) throw error;
+          likeSet.add(me);
+        }
+        paint();
+        onChange();
+      } catch (_) {
+      } finally {
+        likeBtn.disabled = false;
+      }
+    });
+    actions.append(likeBtn, mk("span", "", "💬 " + commentCount));
+
+    if (post.user_id === me) {
+      const del = mk("button", "danger", "🗑 Delete");
+      del.type = "button";
+      del.addEventListener("click", async () => {
+        if (!confirm("Delete this post? This can't be undone.")) return;
+        del.disabled = true;
+        const { error } = await db.from("posts").delete().eq("id", post.id).eq("user_id", me);
+        if (error) { alert(error.message); del.disabled = false; return; }
+        close();
+        loadViewStats(userId);
+      });
+      actions.appendChild(del);
+    }
+    card.appendChild(actions);
+    document.body.appendChild(wrap);
+  }
+
+  /* ---------- one tile ---------- */
+  function makeTile(post, likes, comments, userId) {
+    const key = String(post.id);
+    let likeSet = likes.get(key);
+    if (!likeSet) { likeSet = new Set(); likes.set(key, likeSet); }
+    const commentCount = comments.get(key) || 0;
+
+    const imgs = readImages(post.images);
+    const first = safeUrl(post.image_url);
+    const photos = imgs.length ? imgs : (first ? [first] : []);
+    const cover = photos.find(u => !VIDEO_RE.test(u)) || "";
+    const hasVideo = photos.some(u => VIDEO_RE.test(u));
+    const text = tidy(post.content);
+    const title = (post.title || "").trim();
+
+    const btn = mk("button", "pt-tile" + (cover ? " photo" : ""));
+    btn.type = "button";
+    if (cover) btn.style.backgroundImage = 'url("' + cover + '")';
+
+    const inner = mk("div", "pt-in");
+    const top = mk("div", "pt-top");
+    top.appendChild(mk("div", "pt-title", title || (text ? text.slice(0, 40) : (hasVideo ? "Video post" : "Photo post"))));
+    if (!cover && text) top.appendChild(mk("div", "pt-snip", text.slice(0, 110)));
+
+    const meta = mk("div", "pt-meta");
+    const likeSpan = mk("span", "", "");
+    const refresh = () => { likeSpan.textContent = "♡ " + likeSet.size; };
+    refresh();
+    meta.append(likeSpan, mk("span", "", "💬 " + commentCount));
+
+    if (cover) inner.append(top, meta); else inner.append(top, meta);
+    btn.appendChild(inner);
+
+    if (photos.length > 1) btn.appendChild(mk("div", "pt-badge", "▣ " + photos.length));
+    else if (hasVideo) btn.appendChild(mk("div", "pt-badge", "🎬"));
+
+    btn.addEventListener("click", () => openPost(post, photos, likeSet, commentCount, userId, refresh));
+    return btn;
+  }
+
+  /* ---------- fill the Blog section ---------- */
+  let token = 0;
+
+  async function paintTiles(userId, my) {
+    const box = byId("viewPosts");
+    const old = byId("postTiles");
+    if (old) old.remove();
+
+    const { data: posts, error } = await db.from("posts").select("*")
+      .eq("user_id", userId).order("created_at", { ascending: false }).limit(60);
+    if (error || !posts || !posts.length || my !== token) return;
+
+    const ids = posts.map(p => String(p.id));
+    const [lr, cr] = await Promise.all([
+      db.from("post_likes").select("post_id, user_id").in("post_id", ids),
+      db.from("post_comments").select("post_id").in("post_id", ids)
+    ]);
+    if (my !== token) return;
+
+    const likes = new Map(), comments = new Map();
+    (lr.data || []).forEach(l => {
+      if (!likes.has(l.post_id)) likes.set(l.post_id, new Set());
+      likes.get(l.post_id).add(l.user_id);
+    });
+    (cr.data || []).forEach(c => comments.set(c.post_id, (comments.get(c.post_id) || 0) + 1));
+
+    const grid = mk("div", "pt-grid");
+    grid.id = "postTiles";
+    posts.forEach(p => grid.appendChild(makeTile(p, likes, comments, userId)));
+
+    const again = byId("postTiles");
+    if (again) again.remove();
+    box.appendChild(grid);
+  }
+
+  const baseStats = loadViewStats;
+  loadViewStats = async function (userId) {
+    const my = ++token;
+    await baseStats(userId);
+    try { await paintTiles(userId, my); }
+    catch (err) { console.warn("Blog tiles:", err); }
+  };
+} catch (err) {
+  console.error("Profile blog tiles failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
