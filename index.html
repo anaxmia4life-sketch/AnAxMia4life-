@@ -15289,6 +15289,168 @@ body::after {
 `;
   document.head.appendChild(s);
 } catch (e) {}
+try {
+  /* ===== 1. all the little buttons live in one row at the bottom ===== */
+  const css = document.createElement("style");
+  css.textContent = `
+#toolsDock{display:flex;gap:12px;justify-content:center;align-items:center;padding:16px 10px 4px}
+html body #toolsDock button{position:static !important;left:auto !important;right:auto !important;top:auto !important;bottom:auto !important;width:40px !important;height:40px !important;padding:0 !important;margin:0 !important;border-radius:50% !important;opacity:.85 !important;box-shadow:0 2px 8px rgba(0,0,0,.12) !important}
+html body #toolsDock button#gx-btn#gx-btn{font-size:0 !important;display:flex !important;align-items:center;justify-content:center}
+
+/* weight log */
+#weightCard .w-stats{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+#weightCard .w-stats span{background:var(--card,rgba(255,255,255,.75));border:1px solid var(--accent,#bfc7e8);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700}
+#weightCard .w-row{font-size:13px;padding:4px 0;border-bottom:1px dashed rgba(130,149,184,.4)}
+
+/* vlog flash */
+#vlFlash{border:0;border-radius:999px;padding:11px 14px;background:rgba(255,255,255,.16);color:#fff;font-size:13px}
+#vlFlash.on{background:#fff3b0;color:#34445D;font-weight:700}
+.vl-ring{position:absolute;inset:0;border:26px solid #fff8e6;box-shadow:inset 0 0 40px #fff;pointer-events:none;z-index:5;border-radius:22px}
+`;
+  document.head.appendChild(css);
+
+  const dock = document.createElement("div");
+  dock.id = "toolsDock";
+  const foot = document.querySelector("footer");
+  foot.before(dock);
+  setInterval(() => {
+    ["gx-btn", "adminBubble", "themeBtn"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.parentNode !== dock) dock.appendChild(el);
+    });
+    const del = document.querySelector('button[title="Delete my account"]');
+    if (del && del.parentNode !== dock) dock.appendChild(del);
+  }, 500);
+
+  /* ===== 2. private weight log on your own profile ===== */
+  const card = document.createElement("div");
+  card.className = "glass";
+  card.id = "weightCard";
+  card.style.display = "none";
+  card.innerHTML = `
+    <h3>MY WEIGHT LOG ⚖️</h3>
+    <p class="subtitle">Only you can see this. It's saved on this device.</p>
+    <div class="w-stats" id="wStats"></div>
+    <label for="wNow">Today's weight</label>
+    <input id="wNow" type="number" step="0.1" inputmode="decimal" placeholder="Current weight">
+    <label for="wGoal">Goal weight</label>
+    <input id="wGoal" type="number" step="0.1" inputmode="decimal" placeholder="Goal weight">
+    <label for="wUnit">Unit</label>
+    <select id="wUnit"><option value="lb">lb</option><option value="kg">kg</option></select>
+    <button type="button" class="primary full" id="wSave">Save ♡</button>
+    <div id="wList"></div>`;
+  document.querySelector("#viewProfileSection .view-top").after(card);
+
+  const key = () => "weightLog:" + currentProfile.id;
+  const load = () => { try { return JSON.parse(localStorage.getItem(key())) || { unit: "lb", goal: "", entries: [] }; } catch (_) { return { unit: "lb", goal: "", entries: [] }; } };
+  const W = id => document.getElementById(id);
+
+  function paintWeight() {
+    const d = load();
+    W("wUnit").value = d.unit;
+    W("wGoal").value = d.goal;
+    const last = d.entries[d.entries.length - 1];
+    const stats = W("wStats");
+    stats.replaceChildren();
+    const chip = t => { const s = document.createElement("span"); s.textContent = t; stats.appendChild(s); };
+    if (last) chip("Current: " + last[1] + " " + d.unit);
+    if (d.goal !== "") chip("Goal: " + d.goal + " " + d.unit);
+    if (last && d.goal !== "") {
+      const diff = Math.round((last[1] - d.goal) * 10) / 10;
+      chip(diff === 0 ? "You're at your goal ♡" : Math.abs(diff) + " " + d.unit + " from your goal");
+    }
+    const list = W("wList");
+    list.replaceChildren();
+    d.entries.slice(-6).reverse().forEach(([date, w]) => {
+      const r = document.createElement("div");
+      r.className = "w-row";
+      r.textContent = date + " · " + w + " " + d.unit;
+      list.appendChild(r);
+    });
+  }
+
+  W("wSave").addEventListener("click", () => {
+    const d = load();
+    d.unit = W("wUnit").value;
+    const goal = parseFloat(W("wGoal").value);
+    d.goal = isNaN(goal) ? "" : goal;
+    const now = parseFloat(W("wNow").value);
+    if (!isNaN(now) && now > 0) {
+      const today = new Date().toISOString().slice(0, 10);
+      d.entries = d.entries.filter(e => e[0] !== today);
+      d.entries.push([today, now]);
+      d.entries = d.entries.slice(-60);
+    }
+    try { localStorage.setItem(key(), JSON.stringify(d)); } catch (_) {}
+    W("wNow").value = "";
+    paintWeight();
+  });
+
+  const prevRender = renderProfileView;
+  renderProfileView = async function (profile) {
+    const r = await prevRender(profile);
+    const mine = !!currentProfile && profile.id === currentProfile.id;
+    card.style.display = mine ? "block" : "none";
+    if (mine) paintWeight();
+    return r;
+  };
+
+  /* ===== 3. flash for vlogs ===== */
+  const md = navigator.mediaDevices;
+  if (md && md.getUserMedia) {
+    const orig = md.getUserMedia.bind(md);
+    md.getUserMedia = async c => {
+      const s = await orig(c);
+      if (c && c.video) window.__vlStream = s;
+      return s;
+    };
+  }
+  let flashOn = false, lastStream = null;
+  const ringOff = () => document.querySelectorAll(".vl-ring").forEach(r => r.remove());
+
+  setInterval(() => {
+    const row = document.querySelector("#vlogRecSection .vl-main");
+    if (!row) return;
+    let btn = document.getElementById("vlFlash");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.id = "vlFlash";
+      btn.type = "button";
+      btn.textContent = "⚡ Flash";
+      const spacer = row.querySelector("span");
+      if (spacer) spacer.replaceWith(btn); else row.appendChild(btn);
+      btn.addEventListener("click", async () => {
+        flashOn = !flashOn;
+        const track = window.__vlStream && window.__vlStream.getVideoTracks()[0];
+        const caps = track && track.getCapabilities ? track.getCapabilities() : {};
+        const stage = document.querySelector("#vlogRecSection .vl-stage");
+        try {
+          if (caps.torch) {
+            await track.applyConstraints({ advanced: [{ torch: flashOn }] });
+          } else {
+            ringOff();
+            if (flashOn && stage) {
+              const ring = document.createElement("div");
+              ring.className = "vl-ring";
+              stage.appendChild(ring);
+            }
+          }
+        } catch (_) {
+          flashOn = false;
+        }
+        btn.classList.toggle("on", flashOn);
+        btn.textContent = flashOn ? "⚡ Flash on" : "⚡ Flash";
+      });
+    }
+    if (window.__vlStream !== lastStream) {
+      lastStream = window.__vlStream;
+      flashOn = false;
+      ringOff();
+      btn.classList.remove("on");
+      btn.textContent = "⚡ Flash";
+    }
+  }, 600);
+} catch (e) { console.error("Dock/weight/flash failed:", e); }
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
