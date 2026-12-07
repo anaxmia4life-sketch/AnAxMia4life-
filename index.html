@@ -13087,6 +13087,484 @@ body::after { bottom: auto !important; top: calc(100vh - 46px) !important; trans
 } catch (err) {
   console.error("Quotes / fonts / likes add-on failed:", err);
 }
+// ===== VLOGGIES: cute like + comment buttons, creator replies, vlog alerts, "Vloggies" top button =====
+// PASTE THIS right ABOVE the line:  async function deleteAccount() {
+try {
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+  const when = iso => iso ? new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+
+  /* ---------- cute icons ---------- */
+  const HEART = "M50 88 C10 58 6 30 28 20 C40 15 48 22 50 30 C52 22 60 15 72 20 C94 30 90 58 50 88Z";
+  const face = c => '<circle cx="39" cy="50" r="4" fill="' + c + '"/><circle cx="61" cy="50" r="4" fill="' + c + '"/><path d="M45 58 Q50 64 55 58" stroke="' + c + '" stroke-width="3" fill="none" stroke-linecap="round"/>';
+  const HOFF = '<svg viewBox="0 0 100 100"><path d="' + HEART + '" fill="#fff" stroke="#e9879f" stroke-width="6" stroke-linejoin="round"/>' + face("#e9879f") + '</svg>';
+  const HON = '<svg viewBox="0 0 100 100"><path d="' + HEART + '" fill="#ff8fb1" stroke="#e9879f" stroke-width="6" stroke-linejoin="round"/><ellipse cx="30" cy="31" rx="6" ry="4" fill="#fff" opacity=".75" transform="rotate(-30 30 31)"/>' + face("#4a3b4f") + '<ellipse cx="29" cy="57" rx="5" ry="3" fill="#ff6f9c" opacity=".6"/><ellipse cx="71" cy="57" rx="5" ry="3" fill="#ff6f9c" opacity=".6"/></svg>';
+  const BUB = '<svg viewBox="0 0 100 100"><path d="M14 18 H86 Q94 18 94 26 V58 Q94 66 86 66 H58 L40 84 L42 66 H14 Q6 66 6 58 V26 Q6 18 14 18Z" fill="#d9f0ff" stroke="#8fb8e6" stroke-width="6" stroke-linejoin="round"/><circle cx="30" cy="42" r="5" fill="#4a3b4f"/><circle cx="50" cy="42" r="5" fill="#4a3b4f"/><circle cx="70" cy="42" r="5" fill="#4a3b4f"/></svg>';
+
+  const css = document.createElement("style");
+  css.textContent = `
+.vg-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.vg-note { font-size: 12px; color: var(--muted); }
+.vg-btn { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid #f5c6d8; border-radius: 999px; padding: 5px 15px 5px 7px; background: linear-gradient(135deg, #fff0f6, #eaf4ff); color: #704C60; font-weight: 700; font-size: 14px; box-shadow: 0 3px 8px rgba(233,135,159,.2); transition: transform .12s; }
+.vg-btn svg { width: 28px; height: 28px; display: block; }
+.vg-btn:active { transform: scale(.94); }
+.vg-btn.on { background: #ffe0ec; border-color: #e9879f; }
+.vg-btn.pop svg { animation: vgPop .35s ease; }
+@keyframes vgPop { 40% { transform: scale(1.4) rotate(-8deg); } }
+.vg-pane { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #dce7f5; }
+.vg-c { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; }
+.vg-c.vg-n { margin-left: 34px; padding-left: 10px; border-left: 2px solid var(--pink); }
+.vg-c > img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid var(--pink); background: var(--blue); flex: none; margin: 0; }
+.vg-cb { flex: 1; min-width: 0; text-align: left; }
+.vg-ch { font-size: 12px; color: var(--muted); }
+.vg-ch .link-btn { color: var(--ink); font-size: 13px; }
+.vg-tag { display: inline-block; margin-left: 4px; padding: 0 8px; border-radius: 999px; background: var(--pink); color: var(--ink); font-size: 10px; font-weight: 700; }
+.vg-ct { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; margin-top: 2px; }
+.vg-mini { border: 0; background: none; padding: 2px 8px 2px 0; font-size: 12px; font-weight: 700; color: #8295b8; }
+.vg-form { display: flex; gap: 8px; margin-top: 6px; }
+.vg-form input { margin: 0; flex: 1; min-width: 0; }
+.vg-form button { border: 0; border-radius: 999px; padding: 0 16px; background: linear-gradient(135deg, #ffd1e6, #bfc7e8); color: var(--ink); font-weight: 700; white-space: nowrap; }
+.vg-empty { font-size: 13px; color: var(--muted); padding: 4px 0; }
+#vloggiesNav { background: linear-gradient(135deg, #ffd1e6, #bfc7e8); font-weight: 700; }
+.va-row { cursor: pointer; }
+`;
+  document.head.appendChild(css);
+
+  /* ---------- the "Vloggies" button at the top ---------- */
+  const nav = mk("button", "", "Vloggies 🎀");
+  nav.type = "button";
+  nav.id = "vloggiesNav";
+  byId("community").querySelector(".community-nav").prepend(nav);
+  nav.addEventListener("click", () => showSection("vlogs"));
+
+  const feedSec = byId("vlogFeedSection");
+  if (feedSec) {
+    const h = feedSec.querySelector("h2");
+    if (h) h.textContent = "VLOGGIES 🎀";
+    const sub = feedSec.querySelector(".subtitle");
+    if (sub) sub.textContent = "Every vlog everyone has posted. Like them and leave a comment ♡";
+  }
+
+  /* ---------- remember the vlog rows when the feed loads ---------- */
+  const ROWS = new Map(); /* video url -> vlog row */
+  const realFrom = db.from.bind(db);
+  db.from = function (table) {
+    const q = realFrom(table);
+    if (table !== "vlogs") return q;
+    const os = q.select.bind(q);
+    q.select = function (...args) {
+      const b = os(...args);
+      const ot = b.then.bind(b);
+      b.then = (res, rej) => ot(x => {
+        if (x && Array.isArray(x.data)) x.data.forEach(r => { if (r && r.video_url) ROWS.set(r.video_url, r); });
+        return res ? res(x) : x;
+      }, rej);
+      return b;
+    };
+    return q;
+  };
+
+  /* ---------- like + comment buttons on every vlog card ---------- */
+  const pending = [];
+  let sched = 0;
+
+  function decorate(card) {
+    if (card.dataset.vg) return;
+    const v = card.querySelector("video");
+    if (!v) return;
+    const row = ROWS.get(v.getAttribute("src"));
+    if (!row) return;
+    card.dataset.vg = "1";
+    const st = { card, id: String(row.id), ownerId: row.user_id, likes: [], comments: [], open: false };
+    st.bar = mk("div", "vg-bar");
+    st.bar.appendChild(mk("span", "vg-note", "Loading ♡"));
+    st.pane = mk("div", "vg-pane hidden");
+    const del = Array.from(card.children).find(c => c.tagName === "BUTTON");
+    if (del) del.before(st.bar, st.pane); else card.append(st.bar, st.pane);
+    pending.push(st);
+    clearTimeout(sched);
+    sched = setTimeout(flush, 60);
+  }
+
+  async function flush() {
+    const batch = pending.splice(0);
+    if (!batch.length || !currentProfile) return;
+    const ids = [...new Set(batch.map(b => b.id))];
+    const [lr, cr] = await Promise.all([
+      db.from("vlog_likes").select("vlog_id, user_id").in("vlog_id", ids),
+      db.from("vlog_comments").select("*").in("vlog_id", ids).order("created_at", { ascending: true })
+    ]);
+    if (lr.error || cr.error) {
+      console.warn("Vloggies:", (lr.error || cr.error).message);
+      batch.forEach(st => st.bar.replaceChildren(mk("span", "vg-note", "Likes & comments aren't set up yet. Run the vloggies SQL in Supabase ♡")));
+      return;
+    }
+    const comments = cr.data || [];
+    await ensureProfiles([...comments.map(c => c.user_id), ...batch.map(b => b.ownerId)]);
+    batch.forEach(st => {
+      st.likes = (lr.data || []).filter(l => l.vlog_id === st.id).map(l => l.user_id);
+      st.comments = comments.filter(c => c.vlog_id === st.id);
+      build(st);
+    });
+  }
+
+  function build(st) {
+    const me = currentProfile.id;
+    const isOwner = st.ownerId === me;
+    st.bar.replaceChildren();
+
+    const lb = mk("button", "vg-btn");
+    const cb = mk("button", "vg-btn");
+    lb.type = cb.type = "button";
+
+    const paint = () => {
+      const liked = st.likes.includes(me);
+      lb.classList.toggle("on", liked);
+      lb.innerHTML = (liked ? HON : HOFF) + "<span></span>";
+      lb.lastChild.textContent = st.likes.length || "Like";
+      cb.classList.toggle("on", st.open);
+      cb.innerHTML = BUB + "<span></span>";
+      cb.lastChild.textContent = st.comments.length || "Comment";
+    };
+    paint();
+    st.bar.append(lb, cb);
+
+    lb.addEventListener("click", async () => {
+      lb.disabled = true;
+      const was = st.likes.includes(me);
+      st.likes = was ? st.likes.filter(i => i !== me) : [...st.likes, me];
+      paint();
+      if (!was) { lb.classList.add("pop"); setTimeout(() => lb.classList.remove("pop"), 400); }
+      try {
+        const { error } = was
+          ? await db.from("vlog_likes").delete().eq("vlog_id", st.id).eq("user_id", me)
+          : await db.from("vlog_likes").insert({ vlog_id: st.id, user_id: me });
+        if (error) throw error;
+      } catch (err) {
+        st.likes = was ? [...st.likes, me] : st.likes.filter(i => i !== me);
+        paint();
+        console.warn("Vlog like failed:", err.message);
+      }
+      lb.disabled = false;
+    });
+
+    /* comments pane: list + new comment box */
+    st.pane.replaceChildren();
+    const list = mk("div");
+    const form = mk("div", "vg-form");
+    const input = document.createElement("input");
+    input.maxLength = 300;
+    input.placeholder = "Say something sweet...";
+    input.autocomplete = "off";
+    const send = mk("button", "", "Send ♡");
+    send.type = "button";
+    form.append(input, send);
+    st.pane.append(list, form);
+
+    async function post(text, replyTo) {
+      const row = { vlog_id: st.id, user_id: me, content: text.slice(0, 300) };
+      if (replyTo != null) row.reply_to = replyTo;
+      const { data, error } = await db.from("vlog_comments").insert(row).select().single();
+      if (error) throw error;
+      st.comments.push(data);
+      paint();
+      renderList();
+    }
+
+    async function remove(c) {
+      if (!confirm("Delete this comment?")) return;
+      const { error } = await db.from("vlog_comments").delete().eq("id", c.id);
+      if (error) { alert(error.message); return; }
+      st.comments = st.comments.filter(x => x.id !== c.id && String(x.reply_to) !== String(c.id));
+      paint();
+      renderList();
+    }
+
+    function node(c, nested) {
+      const p = profileCache.get(c.user_id);
+      const wrap = mk("div", "vg-c" + (nested ? " vg-n" : ""));
+      const img = document.createElement("img");
+      img.src = safeUrl(p && p.avatar_url) || PLACEHOLDER_AVATAR;
+      img.alt = "";
+
+      const body = mk("div", "vg-cb");
+      const head = mk("div", "vg-ch");
+      head.appendChild(profileLink(c.user_id, nameOfProfile(p)));
+      if (c.user_id === st.ownerId) head.appendChild(mk("span", "vg-tag", "creator ♡"));
+      head.append(" · " + when(c.created_at));
+      body.append(head, mk("div", "vg-ct", c.content));
+
+      const acts = mk("div");
+      let rform = null;
+      if (isOwner && !nested) {
+        const rb = mk("button", "vg-mini", "↪ Reply");
+        rb.type = "button";
+        rb.addEventListener("click", () => {
+          if (rform) { rform.classList.toggle("hidden"); if (!rform.classList.contains("hidden")) rform.querySelector("input").focus(); }
+        });
+        acts.appendChild(rb);
+      }
+      if (c.user_id === me || isOwner) {
+        const db2 = mk("button", "vg-mini", "🗑");
+        db2.type = "button";
+        db2.addEventListener("click", () => remove(c));
+        acts.appendChild(db2);
+      }
+      body.appendChild(acts);
+
+      if (isOwner && !nested) {
+        rform = mk("div", "vg-form hidden");
+        const ri = document.createElement("input");
+        ri.maxLength = 300;
+        ri.placeholder = "Reply to " + nameOfProfile(p) + "...";
+        ri.autocomplete = "off";
+        const rs = mk("button", "", "Reply ♡");
+        rs.type = "button";
+        const go = async () => {
+          const t = ri.value.trim();
+          if (!t) return;
+          rs.disabled = true;
+          try { await post(t, c.id); }
+          catch (err) { alert(err.message || String(err)); rs.disabled = false; }
+        };
+        rs.addEventListener("click", go);
+        ri.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+        rform.append(ri, rs);
+        body.appendChild(rform);
+      }
+      wrap.append(img, body);
+      return wrap;
+    }
+
+    function renderList() {
+      list.replaceChildren();
+      const tops = st.comments.filter(c => c.reply_to == null);
+      if (!tops.length) list.appendChild(mk("div", "vg-empty", "No comments yet. Be the first ♡"));
+      tops.forEach(c => {
+        list.appendChild(node(c, false));
+        st.comments.filter(k => k.reply_to != null && String(k.reply_to) === String(c.id))
+          .forEach(k => list.appendChild(node(k, true)));
+      });
+    }
+    renderList();
+
+    const sendTop = async () => {
+      const t = input.value.trim();
+      if (!t) return;
+      send.disabled = true;
+      try { await post(t, null); input.value = ""; }
+      catch (err) { alert(err.message || String(err)); }
+      send.disabled = false;
+    };
+    send.addEventListener("click", sendTop);
+    input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); sendTop(); } });
+
+    cb.addEventListener("click", () => {
+      st.open = !st.open;
+      st.pane.classList.toggle("hidden", !st.open);
+      paint();
+    });
+    st.pane.classList.toggle("hidden", !st.open);
+  }
+
+  if (feedSec) {
+    new MutationObserver(list => {
+      list.forEach(m => m.addedNodes.forEach(n => {
+        if (n.nodeType !== 1) return;
+        if (n.matches && n.matches("article.vl-card")) decorate(n);
+        else if (n.querySelectorAll) n.querySelectorAll("article.vl-card").forEach(decorate);
+      }));
+    }).observe(feedSec, { childList: true, subtree: true });
+  }
+
+  /* ================= ALERTS: vlog likes, comments + replies ================= */
+  const A = { items: [] };
+  const sessionNew = new Set();
+  const toasted = new Set();
+  let firstRun = true, lastRun = 0;
+
+  const seenKey = () => "vlogAlertSeen:" + currentProfile.id;
+  const initKey = () => "vlogAlertInit:" + currentProfile.id;
+  const getSeen = () => { try { return new Set(JSON.parse(localStorage.getItem(seenKey()) || "[]")); } catch (_) { return new Set(); } };
+  const saveSeen = s => { try { localStorage.setItem(seenKey(), JSON.stringify([...s].slice(-800))); } catch (_) {} };
+  const alertsHidden = () => { const s = byId("alertsSection"); return !s || s.classList.contains("hidden"); };
+
+  async function fetchVlogAlerts() {
+    const me = currentProfile.id;
+    const found = new Map();
+
+    const mine = await db.from("vlogs").select("id, caption").eq("user_id", me)
+      .order("created_at", { ascending: false }).limit(100);
+    if (mine.error) throw mine.error;
+    const ids = (mine.data || []).map(v => String(v.id));
+
+    if (ids.length) {
+      const lr = await db.from("vlog_likes").select("vlog_id, user_id, created_at").in("vlog_id", ids).neq("user_id", me);
+      if (lr.error) throw lr.error;
+      (lr.data || []).forEach(l => {
+        const key = "vl:" + l.vlog_id + ":" + l.user_id;
+        found.set(key, { key, type: "like", uid: l.user_id, at: l.created_at ? Date.parse(l.created_at) : 0 });
+      });
+      const cr = await db.from("vlog_comments").select("*").in("vlog_id", ids).neq("user_id", me)
+        .order("created_at", { ascending: false }).limit(100);
+      if (cr.error) throw cr.error;
+      (cr.data || []).forEach(c => {
+        const key = "vc:" + c.id;
+        found.set(key, { key, type: "comment", uid: c.user_id, text: String(c.content || ""), at: c.created_at ? Date.parse(c.created_at) : 0 });
+      });
+    }
+
+    /* replies to your comments on other people's vlogs */
+    const myc = await db.from("vlog_comments").select("id").eq("user_id", me).limit(300);
+    const cids = (myc.data || []).map(c => c.id);
+    if (cids.length) {
+      const rr = await db.from("vlog_comments").select("*").in("reply_to", cids).neq("user_id", me)
+        .order("created_at", { ascending: false }).limit(100);
+      (rr.data || []).forEach(c => {
+        const key = "vc:" + c.id;
+        found.set(key, { key, type: "reply", uid: c.user_id, text: String(c.content || ""), at: c.created_at ? Date.parse(c.created_at) : 0 });
+      });
+    }
+    const list = [...found.values()].sort((a, b) => b.at - a.at).slice(0, 60);
+    await ensureProfiles(list.map(i => i.uid));
+    return list;
+  }
+
+  const verb = i => i.type === "like" ? " liked your vlog 🎬"
+    : i.type === "comment" ? " commented on your vlog 🎬"
+    : " replied to your comment on a vlog 🎬";
+  const icon = i => ({ like: "💗", comment: "💬", reply: "↪" })[i.type];
+  const ago = t => {
+    if (!t) return "";
+    const s = Math.max(0, (Date.now() - t) / 1000);
+    if (s < 60) return "now";
+    if (s < 3600) return Math.floor(s / 60) + "m";
+    if (s < 86400) return Math.floor(s / 3600) + "h";
+    return Math.floor(s / 86400) + "d";
+  };
+
+  function paintMine() {
+    const navA = byId("alertsNav");
+    if (!navA || !currentProfile) return;
+    const seen = getSeen();
+    const n = A.items.filter(i => !seen.has(i.key)).length;
+    let b = navA.querySelector(".al-badge");
+    if (!b) {
+      if (n <= 0) return;
+      b = mk("span", "al-badge");
+      b.dataset.base = "0";
+      navA.appendChild(b);
+    }
+    if (b.dataset.base === undefined) b.dataset.base = String(b.textContent === "9+" ? 10 : (parseInt(b.textContent, 10) || 0));
+    const total = (+b.dataset.base) + n;
+    if (total <= 0) { b.remove(); return; }
+    b.textContent = total > 9 ? "9+" : String(total);
+  }
+
+  function inject() {
+    const box = byId("alertsList");
+    if (!box || alertsHidden() || !currentProfile) return;
+    const old = box.querySelector("#vaWrap");
+    if (old) old.remove();
+    if (!A.items.length) return;
+
+    const seen = getSeen();
+    A.items.forEach(i => { if (!seen.has(i.key)) sessionNew.add(i.key); });
+
+    const wrap = mk("div");
+    wrap.id = "vaWrap";
+    A.items.forEach(i => {
+      const p = profileCache.get(i.uid);
+      const row = mk("button", "al-row va-row" + (sessionNew.has(i.key) ? " new" : ""));
+      row.type = "button";
+      const img = document.createElement("img");
+      img.src = safeUrl(p && p.avatar_url) || PLACEHOLDER_AVATAR;
+      img.alt = "";
+      const mid = mk("div", "al-mid");
+      const line = mk("div", "al-t");
+      line.append(icon(i) + " ", mk("b", "", nameOfProfile(p)), verb(i));
+      mid.appendChild(line);
+      if (i.text) mid.appendChild(mk("div", "al-s", "“" + i.text.slice(0, 90) + (i.text.length > 90 ? "…" : "") + "”"));
+      row.append(img, mid, mk("div", "al-time", ago(i.at)));
+      row.addEventListener("click", () => showSection("vlogs"));
+      wrap.appendChild(row);
+    });
+    box.prepend(wrap);
+
+    A.items.forEach(i => seen.add(i.key));
+    saveSeen(seen);
+    paintMine();
+  }
+
+  function toast(i, extra) {
+    const o = document.getElementById("alertToast");
+    if (o) o.remove();
+    const t = mk("div", "", icon(i) + " " + nameOfProfile(profileCache.get(i.uid)) + verb(i) + (extra > 0 ? " (+" + extra + " more)" : ""));
+    t.id = "alertToast";
+    t.addEventListener("click", () => { t.remove(); showSection("alerts"); });
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 5500);
+  }
+
+  async function refresh(allowToast) {
+    if (!currentProfile) return;
+    try {
+      A.items = await fetchVlogAlerts();
+      const seen = getSeen();
+      if (!localStorage.getItem(initKey())) {
+        A.items.forEach(i => seen.add(i.key));
+        saveSeen(seen);
+        try { localStorage.setItem(initKey(), "1"); } catch (_) {}
+      }
+      const unseen = A.items.filter(i => !seen.has(i.key));
+      if (firstRun) { unseen.forEach(i => toasted.add(i.key)); firstRun = false; }
+
+      if (!alertsHidden()) inject();
+      else if (allowToast) {
+        const fresh = unseen.filter(i => !toasted.has(i.key));
+        fresh.forEach(i => toasted.add(i.key));
+        if (fresh.length) toast(fresh[0], fresh.length - 1);
+      }
+      paintMine();
+    } catch (err) {
+      console.warn("Vlog alerts:", err.message || err);
+    }
+  }
+
+  /* when the Alerts page re-draws its list, put the vlog alerts back on top */
+  const boxA = byId("alertsList");
+  if (boxA) new MutationObserver(() => { if (!boxA.querySelector("#vaWrap")) inject(); }).observe(boxA, { childList: true });
+  const navA = byId("alertsNav");
+  if (navA) new MutationObserver(paintMine).observe(navA, { childList: true });
+
+  const prevShow = showSection;
+  showSection = function (s) {
+    prevShow(s);
+    if (s === "alerts") { sessionNew.clear(); refresh(false); }
+  };
+
+  setInterval(() => {
+    if (document.hidden || !currentProfile) return;
+    if (Date.now() - lastRun < 20000) return;
+    lastRun = Date.now();
+    refresh(true);
+  }, 1500);
+
+  byId("logoutButton").addEventListener("click", () => {
+    A.items = [];
+    sessionNew.clear();
+    toasted.clear();
+    firstRun = true;
+    lastRun = 0;
+    pending.length = 0;
+  });
+} catch (err) {
+  console.error("Vloggies add-on failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
