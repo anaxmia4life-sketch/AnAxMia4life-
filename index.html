@@ -13832,12 +13832,10 @@ const DURS=[[15,"15s"],[30,"30s"],[60,"1 min"],[120,"2 min"]];
 
 const nav1=mk("button","","Vlog 🎬");
 nav1.type="button";nav1.id="vlogNav";
-nav1.type=nav2.type="button";nav1.id="vlogNav";nav2.id="vlogsNav";
+
 const anchor=byId("homeNav")||byId("profileNav");
 if(anchor)anchor.after(nav1);else byId("community").querySelector(".community-nav").prepend(nav1);
 nav1.onclick=()=>showSection("vlogrec");
-nav1.onclick=()=>showSection("vlogrec");nav2.onclick=()=>showSection("vlogs");
-
 const rec=mk("section","panel hidden");rec.id="vlogRecSection";
 rec.innerHTML=`<h2>RECORD A VLOG 🎬</h2>
 <div class="vl-stage"><canvas width="540" height="960"></canvas><video class="hidden" playsinline controls></video><div class="vl-time"></div><div class="vl-count hidden"></div></div>
