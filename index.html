@@ -15451,6 +15451,251 @@ html body #toolsDock button#gx-btn#gx-btn{font-size:0 !important;display:flex !i
     }
   }, 600);
 } catch (e) { console.error("Dock/weight/flash failed:", e); }
+try {
+  const css = document.createElement("style");
+  css.textContent = `
+#weightCard{display:none !important}
+.wg-pill{display:inline-flex;flex-wrap:wrap;gap:2px 8px;align-items:center;margin:6px 0;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;background:var(--card,rgba(255,255,255,.8));border:1.5px dashed var(--accent,#bfc7e8);color:var(--ptext,#34445D)}
+.wg-pill small{opacity:.7;font-weight:600}
+#wgEdit .wg-row{display:flex;gap:8px}
+#wgEdit .wg-row input,#wgEdit .wg-row select{flex:1;min-width:0;margin:0}
+#wgEdit label.wg-chk{display:flex;gap:8px;align-items:center;font-size:14px}
+#wgEdit label.wg-chk input{width:auto;margin:0}
+`;
+  document.head.appendChild(css);
+
+  /* ---- the edit box (in Edit profile) ---- */
+  const edit = document.createElement("div");
+  edit.className = "glass";
+  edit.id = "wgEdit";
+  edit.innerHTML = `
+    <h3 class="section-title">Weight log ⚖️🎀</h3>
+    <div class="wg-row">
+      <input id="wgNow" type="number" step="0.1" inputmode="decimal" placeholder="Current">
+      <input id="wgGoal" type="number" step="0.1" inputmode="decimal" placeholder="Goal">
+      <select id="wgUnit"><option value="lb">lb</option><option value="kg">kg</option></select>
+    </div>
+    <label class="wg-chk"><input type="checkbox" id="wgShow"> Show on my profile (everyone can see it)</label>
+    <button type="button" class="primary full" id="wgSave">Save weight ♡</button>
+    <p id="wgMsg" class="status"></p>`;
+  byId("saveProfileButton").closest(".glass").before(edit);
+
+  const G = id => document.getElementById(id);
+  const fillW = p => {
+    G("wgNow").value = p.weight_current || "";
+    G("wgGoal").value = p.weight_goal || "";
+    G("wgUnit").value = p.weight_unit === "kg" ? "kg" : "lb";
+    G("wgShow").checked = p.weight_show === true;
+  };
+  const prevLoad = loadProfileSettings;
+  loadProfileSettings = function (p) { prevLoad(p); fillW(p); };
+
+  G("wgSave").addEventListener("click", async () => {
+    const b = G("wgSave");
+    const num = v => { const n = parseFloat(v); return n > 0 && n < 1000 ? Math.round(n * 10) / 10 : null; };
+    b.disabled = true;
+    showMessage("wgMsg", "Saving...");
+    try {
+      const { data, error } = await db.from("profiles").update({
+        weight_current: num(G("wgNow").value),
+        weight_goal: num(G("wgGoal").value),
+        weight_unit: G("wgUnit").value === "kg" ? "kg" : "lb",
+        weight_show: G("wgShow").checked
+      }).eq("id", currentProfile.id).select().single();
+      if (error) throw error;
+      currentProfile = { ...currentProfile, ...data };
+      profileCache.set(currentProfile.id, currentProfile);
+      showMessage("wgMsg", G("wgShow").checked ? "Saved! It shows on your profile ♡" : "Saved! Only you can see it ♡");
+    } catch (err) {
+      const m = String(err.message || err);
+      showMessage("wgMsg", /weight_|schema cache|column/i.test(m) ? "Run the SQL step in Supabase first ♡" : m, true);
+    }
+    b.disabled = false;
+  });
+
+  /* ---- the small cute pill on the profile ---- */
+  const pill = document.createElement("div");
+  pill.className = "wg-pill";
+  pill.style.display = "none";
+
+  const prevRender = renderProfileView;
+  renderProfileView = async function (profile) {
+    const r = await prevRender(profile);
+    const mine = !!currentProfile && profile.id === currentProfile.id;
+    const cur = Number(profile.weight_current) || 0;
+    const goal = Number(profile.weight_goal) || 0;
+    const unit = profile.weight_unit === "kg" ? "kg" : "lb";
+    const shown = cur > 0 && (profile.weight_show === true || mine);
+    pill.replaceChildren();
+    if (shown) {
+      const add = (t, tag) => { const e = document.createElement(tag || "span"); e.textContent = t; pill.appendChild(e); };
+      add("⚖️ " + cur + " " + unit);
+      if (goal > 0) {
+        add("→ " + goal + " " + unit + " 🎀");
+        const d = Math.round(Math.abs(cur - goal) * 10) / 10;
+        add(d === 0 ? "goal reached ♡" : d + " " + unit + " to go", "small");
+      }
+      if (mine && profile.weight_show !== true) add("🔒 only you", "small");
+    }
+    pill.style.display = shown ? "inline-flex" : "none";
+    byId("viewBio").before(pill);
+    return r;
+  };
+} catch (e) { console.error("Weight pill failed:", e); }
+try {
+  const css = document.createElement("style");
+  css.textContent = `
+.wg-extra{margin:2px 0 8px;max-width:300px}
+.wg-extra .wg-barwrap{height:10px;border-radius:99px;background:rgba(0,0,0,.1);overflow:hidden}
+.wg-extra .wg-bar{height:100%;border-radius:99px;background:linear-gradient(90deg,#f5c6d8,#bfc7e8,#a9c9e9);transition:width .6s}
+.wg-extra .wg-note{font-size:12px;font-weight:700;margin:4px 2px;color:var(--ptext,#34445D)}
+.wg-extra .wg-chartbtn{font-size:12px;opacity:.8}
+.wg-extra .wg-chart{display:none;margin-top:6px;padding:8px;border-radius:14px;background:var(--card,rgba(255,255,255,.8));border:1.5px dashed var(--accent,#bfc7e8);color:var(--ptext,#34445D)}
+.wg-extra .wg-chart.open{display:block}
+.wg-extra .wg-chart svg{width:100%;height:70px;display:block}
+.wg-extra .wg-chart div{font-size:11px;opacity:.75;margin-top:4px}
+`;
+  document.head.appendChild(css);
+
+  const readHist = raw => {
+    let l = raw;
+    if (typeof l === "string") { try { l = JSON.parse(l); } catch (_) { return []; } }
+    if (!Array.isArray(l)) return [];
+    return l.filter(e => Array.isArray(e) && /^\d{4}-\d{2}-\d{2}$/.test(e[0]) && Number(e[1]) > 0).map(e => [e[0], Number(e[1])]).slice(-60);
+  };
+  const num = v => { const n = parseFloat(v); return n > 0 && n < 1000 ? Math.round(n * 10) / 10 : null; };
+  const G = id => document.getElementById(id);
+
+  /* ---- better save button (adds start weight + history) ---- */
+  const old = G("wgSave");
+  const btn = old.cloneNode(true);
+  old.replaceWith(btn);
+  btn.addEventListener("click", async () => {
+    const p = currentProfile;
+    const cur = num(G("wgNow").value), goal = num(G("wgGoal").value);
+    let hist = readHist(p.weight_hist);
+    let start = Number(p.weight_start) || Number(p.weight_current) || cur || null;
+    if (cur) {
+      const today = new Date().toISOString().slice(0, 10);
+      hist = hist.filter(e => e[0] !== today);
+      hist.push([today, cur]);
+      hist = hist.slice(-60);
+    }
+    btn.disabled = true;
+    showMessage("wgMsg", "Saving...");
+    try {
+      const { data, error } = await db.from("profiles").update({
+        weight_current: cur, weight_goal: goal, weight_start: start,
+        weight_hist: JSON.stringify(hist),
+        weight_unit: G("wgUnit").value === "kg" ? "kg" : "lb",
+        weight_show: G("wgShow").checked
+      }).eq("id", p.id).select().single();
+      if (error) throw error;
+      currentProfile = { ...currentProfile, ...data };
+      profileCache.set(currentProfile.id, currentProfile);
+      showMessage("wgMsg", G("wgShow").checked ? "Saved! It shows on your profile ♡" : "Saved! Only you can see it ♡");
+    } catch (err) {
+      const m = String(err.message || err);
+      showMessage("wgMsg", /weight_|schema cache|column/i.test(m) ? "Run the SQL step in Supabase first ♡" : m, true);
+    }
+    btn.disabled = false;
+  });
+
+  /* "start over" link */
+  const reset = document.createElement("button");
+  reset.type = "button";
+  reset.className = "link-btn";
+  reset.textContent = "Start a fresh journey 🌱";
+  reset.style.fontSize = "12px";
+  btn.after(reset);
+  reset.addEventListener("click", async () => {
+    if (!confirm("Clear your weight history and start fresh?")) return;
+    const cur = num(G("wgNow").value) || Number(currentProfile.weight_current) || null;
+    const { data, error } = await db.from("profiles").update({
+      weight_start: cur, weight_hist: JSON.stringify(cur ? [[new Date().toISOString().slice(0, 10), cur]] : [])
+    }).eq("id", currentProfile.id).select().single();
+    if (error) { showMessage("wgMsg", error.message, true); return; }
+    currentProfile = { ...currentProfile, ...data };
+    profileCache.set(currentProfile.id, currentProfile);
+    showMessage("wgMsg", "Fresh start ♡");
+  });
+
+  /* ---- progress bar + chart under the pill ---- */
+  const extra = document.createElement("div");
+  extra.className = "wg-extra";
+  extra.style.display = "none";
+
+  const prevRender = renderProfileView;
+  renderProfileView = async function (profile) {
+    const r = await prevRender(profile);
+    const mine = !!currentProfile && profile.id === currentProfile.id;
+    const cur = Number(profile.weight_current) || 0;
+    const goal = Number(profile.weight_goal) || 0;
+    const start = Number(profile.weight_start) || 0;
+    const unit = profile.weight_unit === "kg" ? "kg" : "lb";
+    const hist = readHist(profile.weight_hist);
+    const shown = cur > 0 && (profile.weight_show === true || mine);
+    extra.replaceChildren();
+    extra.style.display = "none";
+    const pill = document.querySelector(".wg-pill");
+    if (!shown || !pill) return r;
+
+    if (goal > 0 && start > 0 && start !== goal) {
+      const pct = Math.max(0, Math.min(100, Math.round(((start - cur) / (start - goal)) * 100)));
+      const wrap = document.createElement("div");
+      wrap.className = "wg-barwrap";
+      const bar = document.createElement("div");
+      bar.className = "wg-bar";
+      bar.style.width = pct + "%";
+      wrap.appendChild(bar);
+      const note = document.createElement("div");
+      note.className = "wg-note";
+      note.textContent = pct + "% there · " + (pct >= 100 ? "You did it! 🎉" : pct >= 75 ? "So close ♡" : pct >= 50 ? "Over halfway ✨" : pct >= 25 ? "Great start 🌱" : "Every step counts 🎀");
+      extra.append(wrap, note);
+    }
+
+    if (hist.length >= 2) {
+      const cb = document.createElement("button");
+      cb.type = "button";
+      cb.className = "link-btn wg-chartbtn";
+      cb.textContent = "📈 my progress";
+      const chart = document.createElement("div");
+      chart.className = "wg-chart";
+      const ws = hist.map(e => e[1]);
+      const lo = Math.min(...ws), hi = Math.max(...ws), span = hi - lo || 1;
+      const pts = hist.map((e, i) => (6 + (i / (hist.length - 1)) * 248).toFixed(1) + "," + (60 - ((e[1] - lo) / span) * 48).toFixed(1));
+      const NS = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(NS, "svg");
+      svg.setAttribute("viewBox", "0 0 260 70");
+      const line = document.createElementNS(NS, "polyline");
+      line.setAttribute("points", pts.join(" "));
+      line.setAttribute("fill", "none");
+      line.setAttribute("stroke", "currentColor");
+      line.setAttribute("stroke-width", "2.5");
+      line.setAttribute("stroke-linecap", "round");
+      line.setAttribute("stroke-linejoin", "round");
+      svg.appendChild(line);
+      pts.forEach(pt => {
+        const c = document.createElementNS(NS, "circle");
+        const [x, y] = pt.split(",");
+        c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", "3.5");
+        c.setAttribute("fill", "#ff8fb1");
+        svg.appendChild(c);
+      });
+      const cap = document.createElement("div");
+      cap.textContent = hist[0][0] + " → " + hist[hist.length - 1][0] + " · " + hist.length + " check-ins ♡";
+      chart.append(svg, cap);
+      cb.addEventListener("click", () => chart.classList.toggle("open"));
+      extra.append(cb, chart);
+    }
+
+    if (extra.childElementCount) {
+      pill.after(extra);
+      extra.style.display = "block";
+    }
+    return r;
+  };
+} catch (e) { console.error("Weight upgrade failed:", e); }
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
