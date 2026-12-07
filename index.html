@@ -16030,14 +16030,6 @@ try {
 } catch (err) {
   console.error("Profile blog tiles failed:", err);
 }
-try {
-  const hideRows = document.createElement("style");
-  hideRows.textContent = `
-#viewPosts .mp2,
-#viewPosts .mini-post { display: none !important; }
-`;
-  document.head.appendChild(hideRows);
-} catch (e) {}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
