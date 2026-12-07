@@ -14396,6 +14396,819 @@ try {
   }, 400);
   byId("logoutButton").addEventListener("click", leave);
 } catch (err) { console.error("DM typing/seen failed:", err); }
+// =====================================================================
+// UNKNOWN ADD-ONS: dark mode, report/block, search + hashtags,
+// spotlight, badges + login streak, DM typing + seen
+// PASTE THIS right ABOVE the line:  async function deleteAccount() {
+// (run unknown-addons.sql in Supabase first)
+// =====================================================================
+
+/* ---------- shared bits ---------- */
+const SF = {
+  BLOCKED: new Set(),
+  mk(tag, cls, txt) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  },
+  ymd(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  },
+  toast(text) {
+    const old = document.getElementById("sfToast");
+    if (old) old.remove();
+    const t = SF.mk("div", "sf-toast", text);
+    t.id = "sfToast";
+    t.addEventListener("click", () => t.remove());
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 4500);
+  },
+  rawFrom: db.from.bind(db)
+};
+
+try {
+  const st = document.createElement("style");
+  st.textContent = `
+.sf-toast { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 100040; max-width: min(92vw, 380px); background: #34445D; color: #fff; padding: 11px 18px; border-radius: 999px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.3); cursor: pointer; }
+.sf-sheet { position: fixed; inset: 0; z-index: 100035; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 14px; }
+.sf-card { background: #fff; color: #34445D; width: min(400px, 100%); max-height: 92vh; overflow-y: auto; border-radius: 20px; padding: 18px; }
+.sf-card h3 { margin: 0 0 8px; font-family: "DM Serif Display", serif; font-size: 20px; }
+.sf-card button.sf-opt { display: block; width: 100%; text-align: left; border: 0; background: #f0f6ff; color: #34445D; border-radius: 12px; padding: 12px 14px; margin: 6px 0; font-size: 15px; }
+.sf-card .sf-go { background: #BFC7E8; font-weight: 700; text-align: center; }
+.sf-flag { border: 0; background: none; padding: 0 0 0 8px; font-size: 13px; color: #8996AA; cursor: pointer; opacity: .75; }
+.sf-flag:hover { opacity: 1; }
+.sf-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.sf-chips button { border: 0; border-radius: 999px; padding: 6px 13px; background: var(--blue); color: var(--ink); font-size: 13px; }
+.sf-ht { color: #6f93c9; font-weight: 700; text-decoration: none; }
+.sf-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; justify-content: flex-start; }
+.sf-badge { display: inline-flex; gap: 5px; align-items: center; padding: 3px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--card, rgba(255,255,255,.75)); border: 1px solid var(--accent, #bfc7e8); color: var(--ptext, #34445D); }
+.sf-prow { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
+.sf-prow button { border: 1px solid var(--accent, #bfc7e8); background: var(--card, rgba(255,255,255,.75)); color: var(--ptext, #34445D); border-radius: 999px; padding: 6px 14px; font-size: 13px; }
+.sf-spot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 14px; }
+@media (max-width: 650px) { .sf-spot { grid-template-columns: 1fr; } }
+.sf-sc { border: 2px solid transparent; border-radius: 18px; padding: 12px 14px; text-align: left; cursor: pointer; background: linear-gradient(var(--cream), var(--cream)) padding-box, linear-gradient(135deg, #f5c6d8, #bfc7e8, #a9c9e9) border-box; color: var(--ink); }
+.sf-sc small { display: block; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; opacity: .65; margin-bottom: 6px; }
+.sf-sc .sf-who { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 4px; }
+.sf-sc .sf-who img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 2px solid var(--pink); }
+.sf-sc p { margin: 4px 0 0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.sf-rrow { padding: 10px 0; border-bottom: 1px dashed #dce7f5; text-align: left; font-size: 14px; overflow-wrap: anywhere; }
+.sf-rrow .sf-rb { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.sf-rrow .sf-rb button { border: 0; border-radius: 999px; padding: 5px 12px; font-size: 12px; background: var(--blue); color: var(--ink); }
+.sf-res .post-card { margin: 10px 0; }
+.sf-res video { width: 100%; max-height: 360px; border-radius: 12px; background: #000; margin-top: 8px; }
+#themeBtn { position: fixed; left: 110px; bottom: 14px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid #bfc7e8; background: #fff; font-size: 17px; line-height: 1; padding: 0; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.12); z-index: 50; opacity: .85; }
+#dmTyping { font-size: 12px; color: #8996AA; padding: 0 12px 4px; min-height: 16px; }
+.dm-seen { font-size: 10px; color: #8996AA; margin-top: 1px; }
+
+/* ---------- dark mode ---------- */
+html[data-theme="dark"] { color-scheme: dark; --cream: #141829; --ink: #e8ebf7; --muted: #9aa6c0; --blue: #27324f; --pink: #3b2b48; --yellow: #2e2b4d; --purple: #3d4776; --silver: #4a5270; }
+html[data-theme="dark"] body { background: var(--cream); color: var(--ink); }
+html[data-theme="dark"] header { background: #1b2036; border-bottom-color: #2a3150; }
+html[data-theme="dark"] .panel:not(.themed-view):not(#profileSection),
+html[data-theme="dark"] .post-card, html[data-theme="dark"] .member-card, html[data-theme="dark"] .inbox-row,
+html[data-theme="dark"] .al-row, html[data-theme="dark"] .ap-row, html[data-theme="dark"] .mp-card,
+html[data-theme="dark"] .chat-box, html[data-theme="dark"] .sf-sc { background: #1b2036 !important; border-color: #2a3150 !important; color: var(--ink) !important; }
+html[data-theme="dark"] .al-row.new { background: #2a2140 !important; }
+html[data-theme="dark"] input:not([type="file"]):not([type="range"]):not([type="color"]):not([type="checkbox"]),
+html[data-theme="dark"] textarea, html[data-theme="dark"] select { background: #1d2338; color: var(--ink); border-color: #343c5e; }
+html[data-theme="dark"] .st-card, html[data-theme="dark"] .mc-card, html[data-theme="dark"] .ag-card,
+html[data-theme="dark"] .age-card, html[data-theme="dark"] .pw-card, html[data-theme="dark"] .sf-card,
+html[data-theme="dark"] #decoBar, html[data-theme="dark"] #chatInner { background: #1b2036 !important; color: var(--ink) !important; }
+html[data-theme="dark"] .sf-card button.sf-opt { background: #27324f; color: var(--ink); }
+html[data-theme="dark"] #chatBody { background: #141829 !important; }
+html[data-theme="dark"] .qb, html[data-theme="dark"] .qb[data-th] { background: #1b2036 !important; border-color: #343c5e !important; color: #8fb8ea !important; }
+html[data-theme="dark"] .community-nav button, html[data-theme="dark"] .room-tab { color: var(--ink); }
+html[data-theme="dark"] #themeBtn, html[data-theme="dark"] #adminBubble { background: #1b2036; color: #e8ebf7; border-color: #3d4776; }
+html[data-theme="dark"] .sf-ht { color: #8fb8ea; }
+`;
+  document.head.appendChild(st);
+} catch (err) { console.error("Add-on styles failed:", err); }
+
+/* ---------- A. light / dark mode ---------- */
+try {
+  const KEY = "unknownTheme";
+  const get = () => { try { return localStorage.getItem(KEY) || "light"; } catch (_) { return "light"; } };
+  const apply = t => {
+    document.documentElement.dataset.theme = t;
+    btn.textContent = t === "dark" ? "☀️" : "🌙";
+  };
+  const btn = SF.mk("button");
+  btn.type = "button";
+  btn.id = "themeBtn";
+  btn.title = "Light / dark mode";
+  document.body.appendChild(btn);
+  btn.addEventListener("click", () => {
+    const next = get() === "dark" ? "light" : "dark";
+    try { localStorage.setItem(KEY, next); } catch (_) {}
+    apply(next);
+  });
+  apply(get());
+} catch (err) { console.error("Dark mode failed:", err); }
+
+/* ---------- B. report + block ---------- */
+try {
+  const mk = SF.mk;
+  const BLOCKED = SF.BLOCKED;
+  const FILTER_KEYS = {
+    posts: "user_id", post_comments: "user_id", chat_messages: "user_id", profile_comments: "user_id",
+    stories: "user_id", story_comments: "user_id", vlogs: "user_id", vlog_comments: "user_id", messages: "sender_id"
+  };
+
+  /* hide anything written by people you blocked */
+  db.from = function (table) {
+    const q = SF.rawFrom(table);
+    const key = FILTER_KEYS[table];
+    if (!key) return q;
+    const os = q.select.bind(q);
+    q.select = function (...args) {
+      const b = os(...args);
+      const ot = b.then.bind(b);
+      b.then = (res, rej) => ot(x => {
+        if (BLOCKED.size && x && Array.isArray(x.data)) x.data = x.data.filter(r => !(r && BLOCKED.has(r[key])));
+        return res ? res(x) : x;
+      }, rej);
+      return b;
+    };
+    return q;
+  };
+
+  /* remember the user id on every name link */
+  const _profileLink = profileLink;
+  profileLink = function (userId, name) {
+    const b = _profileLink(userId, name);
+    b.dataset.uid = userId;
+    return b;
+  };
+
+  const _acm = appendChatMessage;
+  appendChatMessage = function (m) {
+    if (m && BLOCKED.has(m.user_id)) return;
+    return _acm(m);
+  };
+
+  const _loadMembers = loadMembers;
+  loadMembers = async function () {
+    await _loadMembers.apply(this, arguments);
+    if (BLOCKED.size) { membersCache = membersCache.filter(p => !BLOCKED.has(p.id)); renderMembers(); }
+  };
+
+  async function loadBlocks(uid) {
+    BLOCKED.clear();
+    try {
+      const { data, error } = await SF.rawFrom("blocks").select("blocked_id").eq("blocker_id", uid);
+      if (!error) (data || []).forEach(r => BLOCKED.add(r.blocked_id));
+    } catch (_) {}
+  }
+
+  function sheet() {
+    const old = document.querySelector(".sf-sheet");
+    if (old) old.remove();
+    const w = mk("div", "sf-sheet");
+    const c = mk("div", "sf-card");
+    w.appendChild(c);
+    w.addEventListener("click", e => { if (e.target === w) w.remove(); });
+    document.body.appendChild(w);
+    return { w, c };
+  }
+
+  function purge(uid) {
+    document.querySelectorAll('[data-uid="' + uid + '"]').forEach(b => {
+      const box = b.closest(".comment, .wall-item, .chat-msg, .vg-c, .mp2-c, .vl-card, .post-card, .mp-person");
+      if (box) box.remove();
+    });
+    if (viewingId === uid && !byId("viewProfileSection").classList.contains("hidden")) showSection("home");
+  }
+
+  async function blockUser(uid) {
+    let { error } = await db.rpc("block_user", { target: uid });
+    if (error && /function|schema cache/i.test(error.message)) {
+      /* enforcement SQL not run yet: fall back to a plain block */
+      ({ error } = await db.from("blocks").insert({ blocker_id: currentProfile.id, blocked_id: uid }));
+      if (error && error.code === "23505") error = null;
+    }
+    if (error) throw error;
+    BLOCKED.add(uid);
+    purge(uid);
+    SF.toast("Blocked. You can't see or message each other now.");
+  }
+  async function unblockUser(uid) {
+    const { error } = await db.from("blocks").delete().eq("blocker_id", currentProfile.id).eq("blocked_id", uid);
+    if (error) throw error;
+    BLOCKED.delete(uid);
+    SF.toast("Unblocked. Their posts come back on refresh.");
+  }
+
+  const REASONS = ["Spam or scam", "Harassment or bullying", "Hate or abuse", "Nudity or sexual content", "Someone under 18", "Self-harm or danger", "Other"];
+
+  function openReport(info) {
+    const { w, c } = sheet();
+    c.appendChild(mk("h3", "", "Report"));
+    const sel = document.createElement("select");
+    REASONS.forEach(r => { const o = document.createElement("option"); o.value = r; o.textContent = r; sel.appendChild(o); });
+    const det = document.createElement("textarea");
+    det.maxLength = 500;
+    det.placeholder = "Anything else we should know? (optional)";
+    const msg = mk("p", "status");
+    const go = mk("button", "sf-opt sf-go", "Send report");
+    go.type = "button";
+    c.append(sel, det, go, msg);
+    go.addEventListener("click", async () => {
+      go.disabled = true;
+      msg.textContent = "Sending...";
+      const { error } = await db.from("reports").insert({
+        reporter_id: currentProfile.id, target_user: info.uid || null, target_type: info.type,
+        snippet: (info.snippet || "").slice(0, 300) || null, reason: sel.value, details: det.value.trim().slice(0, 500) || null
+      });
+      if (error) {
+        msg.style.color = "#b34c64";
+        msg.textContent = /relation|schema cache|does not exist/i.test(error.message) ? "Reports aren't set up yet. Run the SQL in Supabase." : error.message;
+        go.disabled = false;
+        return;
+      }
+      w.remove();
+      SF.toast("Thanks, we'll take a look ♡");
+    });
+  }
+
+  function openActions(info) {
+    if (!currentProfile || !info.uid || info.uid === currentProfile.id) return;
+    const { w, c } = sheet();
+    const name = nameOfProfile(profileCache.get(info.uid));
+    c.appendChild(mk("h3", "", name));
+    const rep = mk("button", "sf-opt", "🚩 Report this " + info.type);
+    rep.type = "button";
+    rep.addEventListener("click", () => openReport(info));
+    const blocked = BLOCKED.has(info.uid);
+    const blk = mk("button", "sf-opt", blocked ? "✅ Unblock " + name : "🚫 Block " + name);
+    blk.type = "button";
+    blk.addEventListener("click", async () => {
+      try {
+        if (blocked) await unblockUser(info.uid);
+        else if (confirm("Block " + name + "? You won't see their posts, comments or messages.")) await blockUser(info.uid);
+        w.remove();
+      } catch (err) { alert(err.message || String(err)); }
+    });
+    const no = mk("button", "sf-opt", "Cancel");
+    no.type = "button";
+    no.addEventListener("click", () => w.remove());
+    c.append(rep, blk, no);
+  }
+
+  /* flag button on posts, comments, wall items, chat messages, vlogs */
+  const SEL = "article.post-card, .comment, .wall-item, .chat-msg, .mp2-c, .vg-c";
+  function typeOf(el) {
+    if (el.classList.contains("vl-card")) return "vlog";
+    if (el.matches("article.post-card")) return "post";
+    if (el.classList.contains("chat-msg")) return "chat message";
+    if (el.classList.contains("wall-item")) return "wall comment";
+    return "comment";
+  }
+  function decorate(el) {
+    if (el.dataset.sf || !currentProfile) return;
+    const who = el.querySelector("button.link-btn[data-uid]");
+    if (!who) return;
+    el.dataset.sf = "1";
+    const uid = who.dataset.uid;
+    if (uid === currentProfile.id) return;
+    const holder = el.querySelector(".post-actions, .chat-head, .vl-head, .post-meta") || el;
+    const f = mk("button", "sf-flag", "⚑");
+    f.type = "button";
+    f.title = "Report or block";
+    f.addEventListener("click", e => {
+      e.stopPropagation();
+      const body = el.querySelector(".post-body, .chat-text, .vg-ct, .mp2-c");
+      openActions({ uid, type: typeOf(el), snippet: ((body || el).textContent || "").trim() });
+    });
+    holder.appendChild(f);
+  }
+  new MutationObserver(list => {
+    list.forEach(m => m.addedNodes.forEach(n => {
+      if (n.nodeType !== 1) return;
+      if (n.matches && n.matches(SEL)) decorate(n);
+      if (n.querySelectorAll) n.querySelectorAll(SEL).forEach(decorate);
+    }));
+  }).observe(document.body, { childList: true, subtree: true });
+
+  /* report / block row on profiles */
+  const row = mk("div", "sf-prow");
+  row.id = "sfProfileRow";
+  byId("viewMessage").after(row);
+  function paintRow(profile) {
+    row.replaceChildren();
+    const mine = !currentProfile || profile.id === currentProfile.id;
+    const blocked = BLOCKED.has(profile.id);
+    ["viewFollowButton", "viewMessageButton", "viewFriendButton"].forEach(id => { byId(id).style.display = blocked ? "none" : ""; });
+    if (mine) return;
+    const rep = mk("button", "", "⚑ Report");
+    rep.type = "button";
+    rep.addEventListener("click", () => openReport({ uid: profile.id, type: "profile", snippet: nameOfProfile(profile) }));
+    const blk = mk("button", "", blocked ? "✅ Unblock" : "🚫 Block");
+    blk.type = "button";
+    blk.addEventListener("click", async () => {
+      try {
+        if (blocked) { await unblockUser(profile.id); paintRow(profile); }
+        else if (confirm("Block " + nameOfProfile(profile) + "?")) { await blockUser(profile.id); }
+      } catch (err) { alert(err.message || String(err)); }
+    });
+    row.append(rep, blk);
+  }
+  const _render = renderProfileView;
+  renderProfileView = async function (profile) {
+    const r = await _render(profile);
+    paintRow(profile);
+    return r;
+  };
+
+  /* "Blocked people" list on the edit-profile page */
+  const bcard = mk("div", "glass");
+  bcard.innerHTML = '<h3 class="section-title">Blocked people 🚫</h3><div data-list class="subtitle">Nobody blocked ♡</div>';
+  byId("saveProfileButton").closest(".glass").before(bcard);
+  async function loadBlockedList() {
+    const box = bcard.querySelector("[data-list]");
+    const ids = [...BLOCKED];
+    if (!ids.length) { box.textContent = "Nobody blocked ♡"; return; }
+    const { data } = await SF.rawFrom("profiles").select("id, username, display_name, avatar_url").in("id", ids);
+    box.replaceChildren();
+    (data || []).forEach(p => {
+      const r = mk("div", "sf-rrow", nameOfProfile(p) + " ");
+      const u = mk("button", "small-btn", "Unblock");
+      u.type = "button";
+      u.addEventListener("click", async () => {
+        try { await unblockUser(p.id); loadBlockedList(); } catch (err) { alert(err.message || String(err)); }
+      });
+      r.appendChild(u);
+      box.appendChild(r);
+    });
+  }
+
+  /* admin: open reports */
+  async function loadReports(panel) {
+    const list = panel.querySelector("[data-list]");
+    list.textContent = "Loading...";
+    const { data, error } = await db.from("reports").select("*").eq("status", "open").order("created_at", { ascending: false }).limit(50);
+    if (error) { list.textContent = error.message; return; }
+    const rows = data || [];
+    await ensureProfiles([...rows.map(r => r.reporter_id), ...rows.map(r => r.target_user)]);
+    list.replaceChildren();
+    if (!rows.length) { list.textContent = "No open reports ♡"; return; }
+    rows.forEach(r => {
+      const d = mk("div", "sf-rrow");
+      const t = nameOfProfile(profileCache.get(r.target_user));
+      d.append(mk("b", "", r.reason + " · " + r.target_type));
+      d.append(document.createElement("br"));
+      d.append("About: " + t + " · by " + nameOfProfile(profileCache.get(r.reporter_id)) + " · " + new Date(r.created_at).toLocaleString());
+      if (r.snippet) { d.append(document.createElement("br")); d.append("“" + r.snippet + "”"); }
+      if (r.details) { d.append(document.createElement("br")); d.append("Note: " + r.details); }
+      const rb = mk("div", "sf-rb");
+      const mkb = (label, fn) => { const b = mk("button", "", label); b.type = "button"; b.addEventListener("click", fn); rb.appendChild(b); };
+      if (r.target_user) mkb("Open profile", () => openProfile(r.target_user));
+      const setStatus = status => async () => {
+        const { error: e } = await db.from("reports").update({ status }).eq("id", r.id);
+        if (e) alert(e.message); else loadReports(panel);
+      };
+      mkb("✓ Handled", setStatus("handled"));
+      mkb("Dismiss", setStatus("dismissed"));
+      d.appendChild(rb);
+      list.appendChild(d);
+    });
+  }
+  setInterval(() => {
+    const sec = byId("adminSection");
+    if (!sec || byId("sfReports")) return;
+    const p = mk("div");
+    p.id = "sfReports";
+    p.innerHTML = '<h3 class="section-title">REPORTS 🚩</h3><div data-list>Loading...</div>';
+    sec.appendChild(p);
+  }, 1500);
+
+  const _show = showSection;
+  showSection = function (s) {
+    _show(s);
+    if (s === "profile") loadBlockedList();
+    if (s === "admin") { const p = byId("sfReports"); if (p) loadReports(p); }
+  };
+
+  const _community = showCommunity;
+  showCommunity = async function (user) {
+    await loadBlocks(user.id);
+    await _community(user);
+  };
+  byId("logoutButton").addEventListener("click", () => BLOCKED.clear());
+} catch (err) { console.error("Report/block failed:", err); }
+
+/* ---------- C. search + hashtags ---------- */
+try {
+  const mk = SF.mk;
+  const TAG_RE = /#[\p{L}\p{N}_]{2,30}/gu;
+
+  function linkTags(el, text) {
+    el.replaceChildren();
+    let last = 0, m;
+    const re = new RegExp(TAG_RE.source, "gu");
+    while ((m = re.exec(text))) {
+      const tag = m[0];
+      if (m.index > last) el.append(text.slice(last, m.index));
+      const b = mk("button", "link-btn sf-ht", tag);
+      b.type = "button";
+      b.addEventListener("click", e => { e.stopPropagation(); goSearch(tag); });
+      el.appendChild(b);
+      last = m.index + tag.length;
+    }
+    if (last < text.length) el.append(text.slice(last));
+  }
+  function tagBody(b) {
+    if (b.dataset.ht || b.children.length) return;
+    const t = b.textContent;
+    if (!/#[\p{L}\p{N}_]{2,}/u.test(t)) return;
+    b.dataset.ht = "1";
+    linkTags(b, t);
+  }
+  new MutationObserver(list => {
+    list.forEach(m => m.addedNodes.forEach(n => {
+      if (n.nodeType !== 1) return;
+      if (n.matches && n.matches(".post-body")) tagBody(n);
+      else if (n.querySelectorAll) n.querySelectorAll(".post-body").forEach(tagBody);
+    }));
+  }).observe(document.body, { childList: true, subtree: true });
+
+  const nav = mk("button", "", "Search 🔍");
+  nav.type = "button";
+  nav.id = "searchNav";
+  byId("membersNav").after(nav);
+  nav.addEventListener("click", () => showSection("search"));
+
+  const sec = mk("section", "panel hidden");
+  sec.id = "searchSection";
+  sec.innerHTML = '<h2>SEARCH 🔍</h2><p class="subtitle">Find members, posts, vlogs and #hashtags.</p>' +
+    '<input id="sfQ" placeholder="Search..." autocomplete="off"><div id="sfTrend" class="sf-chips"></div><div id="sfRes" class="sf-res"></div>';
+  byId("membersSection").before(sec);
+  SECTIONS.search = "searchSection";
+
+  const input = byId("sfQ"), out = byId("sfRes");
+  let tok = 0, timer = 0;
+
+  function goSearch(q) {
+    showSection("search");
+    input.value = q;
+    runSearch(q);
+  }
+  window.unknownSearch = goSearch;
+
+  async function runSearch(raw) {
+    const my = ++tok;
+    const q = raw.trim();
+    if (q.length < 2) { out.replaceChildren(); return; }
+    const c = q.replace(/[,()%*\\"']/g, " ").trim();
+    if (!c) return;
+    out.textContent = "Searching...";
+    const isTag = q.startsWith("#");
+    const cols = "id, username, display_name, avatar_url, headline";
+    const [mr, pr, vr] = await Promise.all([
+      isTag
+        ? db.from("profiles").select(cols).or("bio.ilike.*" + c + "*,interests.ilike.*" + c + "*").limit(12)
+        : db.from("profiles").select(cols).or("username.ilike.*" + c + "*,display_name.ilike.*" + c + "*,headline.ilike.*" + c + "*").limit(12),
+      db.from("posts").select("*").or("title.ilike.*" + c + "*,content.ilike.*" + c + "*").order("created_at", { ascending: false }).limit(20),
+      db.from("vlogs").select("*").ilike("caption", "%" + c + "%").order("created_at", { ascending: false }).limit(10)
+    ]);
+    if (my !== tok) return;
+    const people = (mr.data || []).filter(p => !SF.BLOCKED.has(p.id));
+    const posts = pr.data || [], vlogs = vr.data || [];
+    await ensureProfiles([...posts.map(p => p.user_id), ...vlogs.map(v => v.user_id)]);
+    if (my !== tok) return;
+    out.replaceChildren();
+
+    if (people.length) {
+      out.appendChild(mk("h3", "section-title", "MEMBERS"));
+      const grid = mk("div", "members-grid");
+      people.forEach(p => {
+        const card = mk("button", "member-card");
+        card.type = "button";
+        const img = document.createElement("img");
+        img.src = safeUrl(p.avatar_url) || PLACEHOLDER_AVATAR;
+        img.alt = "";
+        const n = mk("strong", "", nameOfProfile(p));
+        const h = mk("span", "", p.username ? "@" + p.username : "");
+        card.append(img, n, h);
+        card.addEventListener("click", () => openProfile(p.id));
+        grid.appendChild(card);
+      });
+      out.appendChild(grid);
+    }
+    if (posts.length) {
+      out.appendChild(mk("h3", "section-title", "POSTS"));
+      posts.forEach(p => {
+        const card = mk("article", "post-card");
+        const meta = mk("p", "post-meta");
+        meta.append("♡ ");
+        meta.appendChild(profileLink(p.user_id, nameOfProfile(profileCache.get(p.user_id))));
+        const body = mk("p", "post-body");
+        const text = String(p.content || "").replace(/\u200b/g, "").slice(0, 260);
+        linkTags(body, text);
+        body.dataset.ht = "1";
+        card.append(meta, mk("h3", "", p.title || "Untitled post"), body);
+        if (safeUrl(p.image_url) && !/\.(mp4|webm|mov|m4v|ogv)(\?|$)/i.test(p.image_url)) {
+          const im = document.createElement("img");
+          im.src = p.image_url; im.alt = "Post picture"; im.loading = "lazy";
+          card.appendChild(im);
+        }
+        card.appendChild(mk("p", "post-meta", p.created_at ? new Date(p.created_at).toLocaleString() : ""));
+        out.appendChild(card);
+      });
+    }
+    if (vlogs.length) {
+      out.appendChild(mk("h3", "section-title", "VLOGS"));
+      vlogs.forEach(v => {
+        if (!safeUrl(v.video_url)) return;
+        const card = mk("article", "post-card");
+        const meta = mk("p", "post-meta");
+        meta.append("🎬 ");
+        meta.appendChild(profileLink(v.user_id, nameOfProfile(profileCache.get(v.user_id))));
+        const cap = mk("p", "post-body");
+        linkTags(cap, String(v.caption || ""));
+        cap.dataset.ht = "1";
+        const vid = document.createElement("video");
+        vid.src = v.video_url; vid.controls = true; vid.playsInline = true; vid.preload = "metadata";
+        card.append(meta, cap, vid);
+        out.appendChild(card);
+      });
+    }
+    if (!people.length && !posts.length && !vlogs.length) out.textContent = "Nothing found for “" + q + "” ♡";
+  }
+
+  input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(() => runSearch(input.value), 350); });
+  input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(timer); runSearch(input.value); } });
+
+  async function loadTrend() {
+    const box = byId("sfTrend");
+    const { data } = await db.from("posts").select("title, content").order("created_at", { ascending: false }).limit(150);
+    const counts = new Map();
+    (data || []).forEach(p => {
+      const seen = new Set();
+      ((p.title || "") + " " + (p.content || "")).match(TAG_RE)?.forEach(t => seen.add(t.toLowerCase()));
+      seen.forEach(t => counts.set(t, (counts.get(t) || 0) + 1));
+    });
+    box.replaceChildren();
+    [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).forEach(([t, n]) => {
+      const b = mk("button", "", t + " · " + n);
+      b.type = "button";
+      b.addEventListener("click", () => goSearch(t));
+      box.appendChild(b);
+    });
+  }
+
+  const _showS = showSection;
+  showSection = function (s) {
+    _showS(s);
+    if (s === "search") { loadTrend(); setTimeout(() => input.focus(), 50); }
+  };
+
+  const _renderS = renderProfileView;
+  renderProfileView = async function (profile) {
+    const r = await _renderS(profile);
+    const bio = byId("viewBio");
+    if (bio && /#[\p{L}\p{N}_]{2,}/u.test(bio.textContent)) linkTags(bio, bio.textContent);
+    return r;
+  };
+} catch (err) { console.error("Search/hashtags failed:", err); }
+
+/* ---------- D. post of the day + member of the week ---------- */
+try {
+  const mk = SF.mk;
+  const box = mk("div");
+  box.id = "spotBox";
+  byId("homeFeed").before(box);
+  let at = 0, tok = 0;
+
+  async function loadSpot() {
+    if (!currentProfile) return;
+    if (Date.now() - at < 300000 && box.childElementCount) return;
+    const my = ++tok;
+    const since = new Date(Date.now() - 30 * 864e5).toISOString();
+    const { data: posts } = await db.from("posts").select("id, user_id, title, content, image_url, created_at")
+      .gte("created_at", since).order("created_at", { ascending: false }).limit(200);
+    if (my !== tok || !posts || !posts.length) { box.replaceChildren(); return; }
+
+    const age = h => posts.filter(p => Date.now() - Date.parse(p.created_at) < h * 36e5);
+    let pool = age(72);
+    if (!pool.length) pool = age(336);
+    if (!pool.length) pool = posts;
+
+    const ids = pool.map(p => String(p.id));
+    const [lr, cr] = await Promise.all([
+      db.from("post_likes").select("post_id").in("post_id", ids),
+      db.from("post_comments").select("post_id").in("post_id", ids)
+    ]);
+    const score = new Map();
+    (lr.data || []).forEach(l => score.set(String(l.post_id), (score.get(String(l.post_id)) || 0) + 2));
+    (cr.data || []).forEach(c => score.set(String(c.post_id), (score.get(String(c.post_id)) || 0) + 3));
+    const best = pool.slice().sort((a, b) => (score.get(String(b.id)) || 0) - (score.get(String(a.id)) || 0) || Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+
+    const authors = [...new Set(posts.map(p => p.user_id))].sort();
+    const star = authors[Math.floor(Date.now() / (7 * 864e5)) % authors.length];
+    await ensureProfiles([best.user_id, star]);
+    if (my !== tok) return;
+    at = Date.now();
+
+    const row = mk("div", "sf-spot");
+    const card = (label, uid, line, sub) => {
+      const p = profileCache.get(uid);
+      const c = mk("div", "sf-sc");
+      c.appendChild(mk("small", "", label));
+      const who = mk("div", "sf-who");
+      const im = document.createElement("img");
+      im.src = safeUrl(p && p.avatar_url) || PLACEHOLDER_AVATAR;
+      im.alt = "";
+      who.append(im, nameOfProfile(p));
+      c.appendChild(who);
+      if (line) c.appendChild(mk("p", "", line));
+      if (sub) c.appendChild(mk("p", "", sub));
+      c.addEventListener("click", () => openProfile(uid));
+      return c;
+    };
+    const text = String(best.content || "").replace(/\u200b/g, "").trim();
+    const likes = (lr.data || []).filter(l => String(l.post_id) === String(best.id)).length;
+    row.append(
+      card("⭐ Post of the day", best.user_id, (best.title || "Untitled post") + (text ? ": " + text.slice(0, 140) + (text.length > 140 ? "…" : "") : ""), "♡ " + likes),
+      card("🌟 Member of the week", star, "Tap to visit their profile ♡", "")
+    );
+    box.replaceChildren(row);
+  }
+
+  const _showH = showSection;
+  showSection = function (s) {
+    _showH(s);
+    if (s === "home") loadSpot();
+  };
+  byId("logoutButton").addEventListener("click", () => { tok++; at = 0; box.replaceChildren(); });
+} catch (err) { console.error("Spotlight failed:", err); }
+
+/* ---------- E. badges + login streak ---------- */
+try {
+  const mk = SF.mk;
+
+  async function bumpStreak() {
+    const me = currentProfile;
+    if (!me || !("login_streak" in me)) return; /* SQL not run yet */
+    const today = SF.ymd(new Date());
+    if (me.last_login_day === today) return;
+    const yest = SF.ymd(new Date(Date.now() - 864e5));
+    const streak = me.last_login_day === yest ? (me.login_streak || 0) + 1 : 1;
+    const best = Math.max(me.best_streak || 0, streak);
+    const { error } = await db.from("profiles").update({ login_streak: streak, best_streak: best, last_login_day: today }).eq("id", me.id);
+    if (error) return;
+    Object.assign(me, { login_streak: streak, best_streak: best, last_login_day: today });
+    profileCache.set(me.id, me);
+    if (streak >= 2) SF.toast("🔥 " + streak + "-day streak! Keep it going ♡");
+  }
+
+  function paintBadges(p) {
+    let row = byId("sfBadges");
+    if (!row) { row = mk("div", "sf-badges"); row.id = "sfBadges"; byId("viewBio").before(row); }
+    const n = id => parseInt(byId(id).textContent, 10) || 0;
+    const posts = n("viewStatBlogs"), likes = n("viewStatLikes"), fol = n("viewStatFollowers"), fr = n("viewStatFriends");
+    const days = p.created_at ? Math.floor((Date.now() - Date.parse(p.created_at)) / 864e5) : 0;
+    const today = SF.ymd(new Date()), yest = SF.ymd(new Date(Date.now() - 864e5));
+    const live = (p.last_login_day === today || p.last_login_day === yest) ? (p.login_streak || 0) : 0;
+    const list = [];
+    if (p.created_at && days < 14) list.push(["🌱", "New here"]);
+    if (days >= 90) list.push(["🌙", "3 months in"]);
+    if (days >= 365) list.push(["🎂", "1 year member"]);
+    if (posts >= 10) list.push(["📝", "Writer"]);
+    if (likes >= 100) list.push(["💗", "100 likes"]);
+    else if (likes >= 25) list.push(["💕", "25 likes"]);
+    if (fol >= 25) list.push(["✨", "Popular"]);
+    if (fr >= 10) list.push(["🐰", "Social butterfly"]);
+    if (live >= 30) list.push(["🔥", "30-day streak"]);
+    else if (live >= 7) list.push(["🔥", "7-day streak"]);
+    else if (live >= 2) list.push(["🔥", live + "-day streak"]);
+    row.replaceChildren();
+    list.forEach(([i, l]) => row.appendChild(mk("span", "sf-badge", i + " " + l)));
+    row.style.display = list.length ? "flex" : "none";
+  }
+
+  const _renderB = renderProfileView;
+  renderProfileView = async function (profile) {
+    const r = await _renderB(profile);
+    paintBadges(profile);
+    return r;
+  };
+
+  const _comm = showCommunity;
+  showCommunity = async function (user) {
+    await _comm(user);
+    bumpStreak().catch(() => {});
+  };
+} catch (err) { console.error("Badges/streak failed:", err); }
+
+/* ---------- F. private messages: typing + seen ---------- */
+try {
+  const mk = SF.mk;
+  let friend = null, chan = null, chanFriend = null, seenCount = 0;
+  let typingEl = null, typingTimer = 0, lastTypingSent = 0, obs = null, sendTimer = 0;
+
+  /* remember who the chat window is open with */
+  window.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("#viewMessageButton");
+    if (b && viewingId) friend = viewingId;
+  }, true);
+
+  const rows = kind => {
+    const body = byId("chatBody") || document.getElementById("chatBody");
+    return body ? Array.from(body.children).filter(r => r.style && r.style.alignItems === kind) : [];
+  };
+
+  function paintSeen() {
+    const body = document.getElementById("chatBody");
+    if (!body) return;
+    body.querySelectorAll(".dm-seen").forEach(x => x.remove());
+    const mine = rows("flex-end");
+    if (mine.length && mine.length <= seenCount) {
+      mine[mine.length - 1].appendChild(mk("div", "dm-seen", "Seen ✓✓"));
+    }
+  }
+  function sendSeen() {
+    if (!chan || document.hidden) return;
+    chan.send({ type: "broadcast", event: "seen", payload: { n: rows("flex-start").length } });
+  }
+  function showTyping() {
+    if (!typingEl) return;
+    typingEl.textContent = nameOfProfile(profileCache.get(chanFriend)) + " is typing…";
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => { if (typingEl) typingEl.textContent = ""; }, 3000);
+  }
+
+  function join() {
+    leave();
+    const me = currentProfile.id;
+    chanFriend = friend;
+    ensureProfiles([friend]);
+    chan = db.channel("dm-live-" + [me, friend].sort().join("_"), { config: { broadcast: { self: false } } });
+    chan.on("broadcast", { event: "typing" }, showTyping)
+      .on("broadcast", { event: "seen" }, ({ payload }) => { seenCount = Number(payload && payload.n) || 0; paintSeen(); })
+      .on("broadcast", { event: "hello" }, sendSeen)
+      .subscribe(status => {
+        if (status === "SUBSCRIBED") {
+          chan.send({ type: "broadcast", event: "hello", payload: {} });
+          sendSeen();
+        }
+      });
+    const status = document.getElementById("chatStatus");
+    if (status && !document.getElementById("dmTyping")) {
+      typingEl = mk("div");
+      typingEl.id = "dmTyping";
+      status.before(typingEl);
+    } else typingEl = document.getElementById("dmTyping");
+    const body = document.getElementById("chatBody");
+    if (body) {
+      obs = new MutationObserver(muts => {
+        const own = muts.every(m => [...m.addedNodes, ...m.removedNodes].every(n => n.classList && n.classList.contains("dm-seen")));
+        if (own) return;
+        paintSeen();
+        clearTimeout(sendTimer);
+        sendTimer = setTimeout(sendSeen, 300);
+      });
+      obs.observe(body, { childList: true });
+    }
+  }
+  function leave() {
+    if (obs) { obs.disconnect(); obs = null; }
+    if (chan) { db.removeChannel(chan); chan = null; }
+    chanFriend = null; seenCount = 0;
+    clearTimeout(typingTimer);
+    if (typingEl) typingEl.textContent = "";
+    typingEl = null;
+    const d = document.getElementById("dmTyping");
+    if (d) d.remove();
+  }
+
+  document.addEventListener("input", e => {
+    if (!chan || !e.target || e.target.id !== "chatInput" || !e.target.value) return;
+    if (Date.now() - lastTypingSent < 2000) return;
+    lastTypingSent = Date.now();
+    chan.send({ type: "broadcast", event: "typing", payload: {} });
+  }, true);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) sendSeen(); });
+
+  setInterval(() => {
+    const modal = document.getElementById("chatModal");
+    const open = !!modal && modal.style.display === "flex";
+    if (open && friend && currentProfile && (!chan || chanFriend !== friend)) join();
+    else if (!open && chan) leave();
+  }, 400);
+  byId("logoutButton").addEventListener("click", leave);
+} catch (err) { console.error("DM typing/seen failed:", err); }
+
+/* ---------- G. friendly message when a block stops an action ---------- */
+try {
+  const _showMsg = showMessage;
+  showMessage = function (id, message, error) {
+    if (/row-level security|violates row-level/i.test(String(message || ""))) {
+      message = "That isn't allowed. One of you may have blocked the other.";
+    }
+    return _showMsg(id, message, error);
+  };
+} catch (err) { console.error("Block message tweak failed:", err); }
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
