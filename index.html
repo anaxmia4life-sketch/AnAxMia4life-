@@ -15267,6 +15267,28 @@ try {
 } catch (err) {
   console.error("Message styles failed:", err);
 }
+try {
+  const s = document.createElement("style");
+  s.textContent = `
+body { position: relative; }
+body::before {
+  position: absolute !important;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  transform: none !important;
+  will-change: auto !important;
+}
+body::after {
+  position: absolute !important;
+  top: auto !important;
+  bottom: 12px !important;
+  right: 12px !important;
+  transform: none !important;
+}
+`;
+  document.head.appendChild(s);
+} catch (e) {}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
