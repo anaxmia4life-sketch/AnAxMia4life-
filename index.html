@@ -16038,18 +16038,23 @@ try {
 `;
   document.head.appendChild(hideRows);
 } catch (e) {}
-// ===== BLOG: page layouts (Normal / Meal page / Collage page) =====
-// PASTE THIS right ABOVE the line:  async function deleteAccount() {
-// (run the 2-line SQL in Supabase first)
+// =====================================================================
+// BLOG LAYOUTS v2  (REPLACES the earlier "BLOG: page layouts" block)
+// 1) Delete the old "BLOG: page layouts (Normal / Meal page / Collage page)" block
+// 2) Paste this whole file right ABOVE the line:  async function deleteAccount() {
+// No new SQL needed (the 2 layout columns from before are enough).
+// =====================================================================
+
+/* ---------- PART 1: page layouts + cute paper designs ---------- */
 try {
   const sec = byId("blogSection");
   const createPanel = Array.from(sec.children).find(el => el.classList.contains("panel"));
   const pubBtn = byId("publishPostButton");
   if (!createPanel || !pubBtn) throw new Error("Blog section not found.");
 
-  const LINE = 7;          /* height of one line on the meal page */
-  const PAGE_H = 133.33;   /* page is 3:4, measured in "page widths" */
-  const MAX_ITEMS = 24;
+  const LINE = 7, PAGE_H = 133.33, MAX_ITEMS = 24;
+  const LINED = new Set(["meal", "diary", "list"]);
+  const LAYOUT_SET = new Set(["meal", "diary", "list", "collage", "board", "postcard"]);
   const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
   const mk = (tag, cls, txt) => {
     const e = document.createElement(tag);
@@ -16058,45 +16063,66 @@ try {
     return e;
   };
 
+  const THEMES = {
+    cream:    { label: "Cream",    bg: "#fffdf7", line: "#bcd4ee", acc: "#f4a7b9", dot: "#d9c8f5", note: "#fff3a8", deco: "🎀" },
+    pink:     { label: "Pink",     bg: "#fff5f9", line: "#f5c6d8", acc: "#f08fb0", dot: "#ffd3e3", note: "#ffd9e6", deco: "🌸" },
+    blue:     { label: "Blue",     bg: "#f3f9ff", line: "#bcd4ee", acc: "#8fb8e6", dot: "#cfe3f8", note: "#d9ecff", deco: "❄️" },
+    lavender: { label: "Lavender", bg: "#f7f3ff", line: "#d6c9f3", acc: "#b9a4ff", dot: "#e3d8ff", note: "#e6dcff", deco: "🦋" },
+    mint:     { label: "Mint",     bg: "#f2fbf6", line: "#bfe3cf", acc: "#8fd1ab", dot: "#d4efe0", note: "#d5f2e1", deco: "🍀" },
+    butter:   { label: "Butter",   bg: "#fffbea", line: "#ecd9a0", acc: "#f0c24f", dot: "#f6e7b3", note: "#fff3a8", deco: "🌼" }
+  };
+  const themeCss = Object.entries(THEMES).map(([k, t]) =>
+    ".bl-th-" + k + "{--bg:" + t.bg + ";--line:" + t.line + ";--acc:" + t.acc + ";--dot:" + t.dot + ";--note:" + t.note + ';--deco:"' + t.deco + '"}'
+  ).join("\n");
+
   const css = document.createElement("style");
-  css.textContent = `
+  css.textContent = themeCss + `
 .bl-pick { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 12px; }
-.bl-pick button { border: 1px solid #d7e1f0; background: #f0f6ff; color: #607493; border-radius: 999px; padding: 9px 15px; font-size: 14px; }
+.bl-pick button { border: 1px solid #d7e1f0; background: #f0f6ff; color: #607493; border-radius: 999px; padding: 9px 14px; font-size: 14px; }
 .bl-pick button.on { background: #fceaf2; border-color: #e9b9ce; font-weight: 700; }
 #blEditor { display: none; margin: 12px 0; }
 .bl-custom #blEditor { display: block; }
 .bl-custom :is(label[for="postContent"], #postContent, label[for="postImage"], #postImage, #postCount, #postThumbs, #postImagePreview, label[for="postFont"], #postFont, #pdPanel) { display: none !important; }
 .bl-hint { font-size: 13px; color: var(--muted); margin: 2px 0 8px; }
+.bl-lab { font-size: 13px; font-weight: 700; margin: 8px 0 4px; }
+.bl-themes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.bl-themes button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #d7e1f0; background: #fff; color: #607493; border-radius: 999px; padding: 6px 12px 6px 7px; font-size: 13px; }
+.bl-themes button i { width: 16px; height: 16px; border-radius: 50%; display: block; }
+.bl-themes button.on { border-color: #8295b8; font-weight: 700; }
+#blDate { margin: 4px 0 8px; }
 
-/* the page */
 .bl-pw { container-type: inline-size; width: 100%; max-width: 520px; margin: 0 auto; }
-.bl-page { position: relative; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 18px; border: 1px solid #eadfe0; box-shadow: 0 6px 18px rgba(0,0,0,.1); user-select: none; -webkit-user-select: none; touch-action: pan-y; text-align: left; }
-.bl-page.bl-meal {
-  background-color: #fffdf7;
-  background-image:
-    linear-gradient(90deg, transparent 0 9cqw, #f4a7b9 9cqw 9.4cqw, transparent 9.4cqw),
-    repeating-linear-gradient(to bottom, transparent 0 6.6cqw, #bcd4ee 6.6cqw 7cqw);
-}
-.bl-page.bl-collage {
-  background:
-    radial-gradient(#d9c8f5 1.2px, transparent 1.7px) 0 0 / 4.5cqw 4.5cqw,
-    linear-gradient(135deg, #fff0f6, #eaf4ff);
-}
-.bl-it { position: absolute; box-sizing: border-box; }
+.bl-page { position: relative; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 18px; border: 1px solid #eadfe0; background-color: var(--bg); box-shadow: 0 6px 18px rgba(0,0,0,.1); user-select: none; -webkit-user-select: none; touch-action: pan-y; text-align: left; }
+.bl-page::before, .bl-page::after { content: var(--deco); position: absolute; font-size: 7cqw; pointer-events: none; z-index: 0; }
+.bl-page::before { top: 1.5cqw; right: 2.5cqw; }
+.bl-page::after { bottom: 1.5cqw; left: 2.5cqw; }
+.bl-lined { background-image: linear-gradient(90deg, transparent 0 9cqw, var(--acc) 9cqw 9.4cqw, transparent 9.4cqw), repeating-linear-gradient(to bottom, transparent 0 6.6cqw, var(--line) 6.6cqw 7cqw); }
+.bl-collage { background: radial-gradient(var(--dot) 1.2px, transparent 1.7px) 0 0 / 4.5cqw 4.5cqw, var(--bg); }
+.bl-board { background: radial-gradient(#d2b27d 1.2px, transparent 1.7px) 0 0 / 3cqw 3cqw, #e8cfa6; }
+.bl-postcard { border: 1.8cqw solid transparent; border-image: repeating-linear-gradient(45deg, #f4a7b9 0 2.5cqw, #fff 2.5cqw 5cqw, #a9c9e9 5cqw 7.5cqw, #fff 7.5cqw 10cqw) 30; border-radius: 0; }
+.bl-postcard::before { display: none; }
+
+.bl-hd { position: absolute; top: 1.5cqw; left: 12cqw; right: 3cqw; display: flex; justify-content: space-between; align-items: center; z-index: 1; pointer-events: none; font-family: "Caveat", "Sacramento", cursive; font-size: 5.4cqw; line-height: 7cqw; color: #34445D; }
+.bl-diary .bl-hd { right: 12cqw; }
+.bl-postcard .bl-hd { top: 2.5cqw; left: 4cqw; right: 4cqw; align-items: flex-start; }
+.bl-postcard .bl-hd .r { font-size: 3.6cqw; line-height: 1.2; border: .5cqw dashed var(--acc); background: #fff; border-radius: .8cqw; padding: 1cqw 2.2cqw; transform: rotate(3deg); }
+
+.bl-it { position: absolute; box-sizing: border-box; z-index: 1; }
 .bl-edit .bl-it { cursor: grab; touch-action: none; }
 .bl-edit .bl-txi { outline: 1px dashed rgba(130,149,184,.45); outline-offset: .5cqw; }
 .bl-edit .bl-it.sel { outline: 2px dashed #8295b8; outline-offset: 1cqw; z-index: 5; }
-
 .bl-fr { background: #fff; padding: 1.6cqw; border-radius: 1.4cqw; box-shadow: 0 .8cqw 2cqw rgba(0,0,0,.2); }
 .bl-pw .bl-img img { display: block; width: 100%; height: auto; max-height: none; margin: 0; background: none; object-fit: cover; border-radius: .8cqw; pointer-events: none; -webkit-user-drag: none; }
 .bl-cap { font-family: "Caveat", "Sacramento", cursive; font-size: 4cqw; line-height: 1.15; text-align: center; margin-top: 1.2cqw; color: #34445D; overflow-wrap: anywhere; white-space: pre-wrap; }
-.bl-meal .bl-img::before { content: ""; position: absolute; top: -1.6cqw; left: 50%; width: 12cqw; height: 3.4cqw; transform: translateX(-50%) rotate(-3deg); background: rgba(255,201,222,.85); z-index: 2; }
-.bl-tx { font-family: "Caveat", "Sacramento", cursive; font-size: 4.6cqw; line-height: 7cqw; min-height: 7cqw; color: #34445D; white-space: pre-wrap; overflow-wrap: anywhere; }
-.bl-collage .bl-tx { line-height: 1.3; font-size: 4.2cqw; }
+.bl-lined .bl-img::before { content: ""; position: absolute; top: -1.6cqw; left: 50%; width: 12cqw; height: 3.4cqw; transform: translateX(-50%) rotate(-3deg); background: var(--acc); opacity: .75; z-index: 2; }
+.bl-board .bl-img::before { content: ""; position: absolute; top: -1.8cqw; left: 50%; width: 3.6cqw; height: 3.6cqw; margin-left: -1.8cqw; border-radius: 50%; background: #e24b4a; box-shadow: 0 .6cqw 1cqw rgba(0,0,0,.3); z-index: 2; }
+.bl-tx { font-family: "Caveat", "Sacramento", cursive; font-size: 4.4cqw; line-height: 1.3; color: #34445D; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 5cqw; }
+.bl-lined .bl-tx { font-size: 4.6cqw; line-height: 7cqw; min-height: 7cqw; }
+.bl-list .bl-tx::before { content: "☐ "; color: var(--acc); }
+.bl-board .bl-tx { background: var(--note); padding: 2cqw; box-shadow: 0 .8cqw 1.6cqw rgba(0,0,0,.18); }
 .bl-tx.empty::before, .bl-cap.empty::before { content: attr(data-ph); opacity: .4; }
-.bl-empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 10cqw; color: #8996AA; font-size: 4cqw; pointer-events: none; }
+.bl-empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 10cqw; color: #8996AA; font-size: 4cqw; pointer-events: none; z-index: 1; }
 
-/* editing tools */
 .bl-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
 .bl-tools button { border: 0; border-radius: 999px; padding: 9px 14px; background: var(--blue); color: var(--ink); font-size: 13px; }
 .bl-tools button.main { background: var(--pink); font-weight: 700; }
@@ -16107,15 +16133,24 @@ try {
 `;
   document.head.appendChild(css);
 
-  /* ---------- state ---------- */
-  const S = { layout: "normal", items: [], sel: null, busy: false };
+  const todayStr = () => new Date().toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" });
+  const S = { layout: "normal", th: "cream", date: todayStr(), items: [], sel: null, busy: false };
   const origLabel = pubBtn.textContent;
+  const pageClass = (l, th) => "bl-page bl-" + l + (LINED.has(l) ? " bl-lined" : "") + " bl-th-" + (THEMES[th] ? th : "cream");
 
-  /* ---------- the layout picker (above "Post title") ---------- */
+  /* ---------- picker ---------- */
+  const LAYS = [["normal", "📝 Normal"], ["meal", "🍽️ Meal"], ["diary", "📔 Diary"], ["list", "✅ List"], ["collage", "📸 Collage"], ["board", "📌 Corkboard"], ["postcard", "💌 Postcard"]];
+  const HINTS = {
+    meal: "Lined paper ✦ add photos of your meal and text lines, then drag them anywhere. Text snaps to the lines.",
+    diary: "A diary page ✦ taped-in photos and your thoughts on the lines. Pick the date below.",
+    list: "A cute checklist ✦ every text line gets a little box. Add photos anywhere.",
+    collage: "Add photos, drag them anywhere on the page, and write underneath each one.",
+    board: "Pin photos on a corkboard and stick little notes next to them.",
+    postcard: "A postcard with a stamp ✦ put the photo anywhere and write your message."
+  };
   const titleLabel = createPanel.querySelector('label[for="postTitle"]');
   const pickLabel = mk("label", "", "Post layout");
   const pick = mk("div", "bl-pick");
-  const LAYS = [["normal", "📝 Normal"], ["meal", "🍽️ Meal page"], ["collage", "📸 Collage page"]];
   const pickBtns = LAYS.map(([key, label]) => {
     const b = mk("button", key === "normal" ? "on" : "", label);
     b.type = "button";
@@ -16125,11 +16160,14 @@ try {
   });
   if (titleLabel) titleLabel.before(pickLabel, pick); else createPanel.prepend(pickLabel, pick);
 
-  /* ---------- the page editor (above the publish button) ---------- */
+  /* ---------- editor ---------- */
   const editor = mk("div");
   editor.id = "blEditor";
   editor.innerHTML = `
     <p class="bl-hint" data-hint></p>
+    <div class="bl-lab">Paper design</div>
+    <div class="bl-themes" data-themes></div>
+    <input id="blDate" class="hidden" maxlength="24" placeholder="Date on the page" autocomplete="off">
     <div class="bl-pw"><div class="bl-page bl-edit bl-meal" data-page></div></div>
     <div class="bl-tools">
       <button type="button" class="main" data-addimg>📷 Add photos</button>
@@ -16153,9 +16191,38 @@ try {
   const $ = s => editor.querySelector(s);
   const page = $("[data-page]");
   const ta = byId("blText");
+  const dateIn = byId("blDate");
   const say = (t, bad) => showMessage("postMessage", t, bad);
 
-  /* ---------- building one item (used by the editor AND the finished post) ---------- */
+  const swatches = Object.keys(THEMES).map(k => {
+    const b = mk("button", k === S.th ? "on" : "");
+    b.type = "button";
+    const dot = mk("i");
+    dot.style.background = THEMES[k].acc;
+    b.append(dot, THEMES[k].label);
+    b.addEventListener("click", () => {
+      S.th = k;
+      swatches.forEach((x, i) => x.classList.toggle("on", Object.keys(THEMES)[i] === k));
+      page.className = pageClass(S.layout, S.th) + " bl-edit";
+    });
+    $("[data-themes]").appendChild(b);
+    return b;
+  });
+  dateIn.value = S.date;
+  dateIn.addEventListener("input", () => {
+    S.date = dateIn.value.slice(0, 24);
+    const r = page.querySelector(".bl-hd .r");
+    if (r) r.textContent = S.date;
+  });
+
+  function addHeader(pg, layout, date) {
+    if (layout !== "diary" && layout !== "postcard") return;
+    const hd = mk("div", "bl-hd");
+    hd.append(mk("span", "l", layout === "diary" ? "dear diary ♡" : "greetings ♡"), mk("span", "r", date || ""));
+    pg.appendChild(hd);
+  }
+
+  /* ---------- items ---------- */
   function buildItem(it, editable) {
     const el = mk("div", "bl-it " + (it.t === "img" ? "bl-img" : "bl-txi"));
     if (it.t === "img") {
@@ -16187,7 +16254,6 @@ try {
     el.style.transform = it.r ? "rotate(" + it.r + "deg)" : "";
   }
 
-  /* ---------- editor behaviour ---------- */
   function select(it) {
     S.sel = it;
     S.items.forEach(i => { if (i.el) i.el.classList.toggle("sel", i === it); });
@@ -16200,7 +16266,7 @@ try {
     box.classList.remove("hidden");
     $("[data-lab]").textContent = it.t === "img" ? "Write under this picture ✎" : "Write your text ✎";
     ta.maxLength = it.t === "img" ? 120 : 300;
-    ta.placeholder = it.t === "img" ? "A little caption..." : "What did you eat? Ingredients, thoughts...";
+    ta.placeholder = it.t === "img" ? "A little caption..." : "Write something...";
     ta.value = it.t === "img" ? (it.c || "") : (it.s || "");
     $("[data-left]").style.display = $("[data-right]").style.display = it.t === "img" ? "" : "none";
   }
@@ -16228,9 +16294,9 @@ try {
       const hCqw = el.offsetHeight * k;
       el.setPointerCapture(e.pointerId);
       const move = m => {
-        let nx = clamp(ox + (m.clientX - sx) * k, 0, Math.max(0, 100 - it.w));
+        const nx = clamp(ox + (m.clientX - sx) * k, 0, Math.max(0, 100 - it.w));
         let ny = clamp(oy + (m.clientY - sy) * k, 0, Math.max(0, PAGE_H - hCqw));
-        if (it.t === "txt" && S.layout === "meal") ny = Math.round(ny / LINE) * LINE;
+        if (it.t === "txt" && LINED.has(S.layout)) ny = Math.round(ny / LINE) * LINE;
         it.x = Math.round(nx * 10) / 10;
         it.y = Math.round(ny * 10) / 10;
         place(it, el);
@@ -16247,8 +16313,9 @@ try {
   }
 
   function renderEditor() {
-    page.className = "bl-page bl-edit bl-" + (S.layout === "collage" ? "collage" : "meal");
+    page.className = pageClass(S.layout, S.th) + " bl-edit";
     page.replaceChildren();
+    addHeader(page, S.layout, S.date);
     if (!S.items.length) page.appendChild(mk("div", "bl-empty", "Your page is empty ♡ Add photos or text, then drag them anywhere."));
     S.items.forEach(it => {
       const el = buildItem(it, true);
@@ -16266,14 +16333,12 @@ try {
     sec.classList.toggle("bl-custom", l !== "normal");
     pickBtns.forEach((b, i) => b.classList.toggle("on", LAYS[i][0] === l));
     pubBtn.textContent = l === "normal" ? origLabel : "PUBLISH PAGE ♡";
-    $("[data-hint]").textContent = l === "meal"
-      ? "Lined paper ✦ add photos of your meal and text lines, then drag them anywhere. Text snaps to the lines."
-      : "Add photos, drag them anywhere on the page, and write underneath each one.";
-    if (l === "meal") S.items.forEach(i => { if (i.t === "txt") i.y = Math.round(i.y / LINE) * LINE; });
+    $("[data-hint]").textContent = HINTS[l] || "";
+    dateIn.classList.toggle("hidden", l !== "diary" && l !== "postcard");
+    if (LINED.has(l)) S.items.forEach(i => { if (i.t === "txt") i.y = Math.round(i.y / LINE) * LINE; });
     if (l !== "normal") renderEditor();
   }
 
-  /* add photos */
   $("[data-addimg]").addEventListener("click", () => $("[data-file]").click());
   $("[data-file]").addEventListener("change", e => {
     const files = Array.from(e.target.files || []);
@@ -16282,12 +16347,12 @@ try {
     files.forEach(f => {
       if (!f.type.startsWith("image/") || f.size > 30 * 1024 * 1024 || S.items.length >= MAX_ITEMS) { skipped++; return; }
       const n = S.items.filter(i => i.t === "img").length;
-      const col = S.layout === "collage";
-      const w = col ? 42 : 36;
+      const tilted = S.layout === "collage" || S.layout === "board";
+      const w = S.layout === "postcard" ? 52 : (tilted ? 42 : 36);
       const it = {
         t: "img", file: f, src: URL.createObjectURL(f),
-        x: clamp(6 + ((n * 23) % 50), 0, 100 - w), y: clamp(6 + ((n * 29) % 62), 0, 60),
-        w, r: col ? [-4, 3, -2, 5, -5, 2][n % 6] : 0, c: ""
+        x: clamp(6 + ((n * 23) % 50), 0, 100 - w), y: clamp(14 + ((n * 29) % 58), 0, 60),
+        w, r: tilted ? [-4, 3, -2, 5, -5, 2][n % 6] : 0, c: ""
       };
       S.items.push(it);
       S.sel = it;
@@ -16296,15 +16361,15 @@ try {
     say(skipped ? skipped + " file(s) skipped (images only, up to " + MAX_ITEMS + " things per page)." : "", !!skipped);
   });
 
-  /* add text */
   $("[data-addtxt]").addEventListener("click", () => {
     if (S.items.length >= MAX_ITEMS) { say("That's the most things one page can hold ♡", true); return; }
     const n = S.items.filter(i => i.t === "txt").length;
-    const meal = S.layout === "meal";
+    const lined = LINED.has(S.layout);
     const it = {
-      t: "txt", s: "", w: meal ? 72 : 48, r: 0,
-      x: meal ? 11 : 10,
-      y: meal ? LINE * (1 + (n * 2) % 17) : clamp(8 + ((n * 14) % 100), 0, PAGE_H - 14)
+      t: "txt", s: "", r: 0,
+      w: lined ? 72 : 48,
+      x: lined ? 11 : 10,
+      y: lined ? LINE * (3 + (n * 2) % 15) : clamp(14 + ((n * 14) % 100), 0, PAGE_H - 14)
     };
     S.items.push(it);
     S.sel = it;
@@ -16312,7 +16377,6 @@ try {
     ta.focus();
   });
 
-  /* tools for the selected thing */
   const resize = d => {
     const it = S.sel;
     if (!it) return;
@@ -16352,7 +16416,7 @@ try {
   }
   $("[data-clear]").addEventListener("click", () => { if (!S.items.length || confirm("Clear the whole page?")) clearAll(); });
 
-  /* ---------- publishing a page ---------- */
+  /* ---------- publish ---------- */
   sec.addEventListener("click", async e => {
     const b = e.target.closest && e.target.closest("#publishPostButton");
     if (!b || S.layout === "normal") return;
@@ -16392,7 +16456,7 @@ try {
         content: summary || "\u200b",
         image_url: firstImg ? firstImg.u : null,
         layout: S.layout,
-        layout_data: JSON.stringify({ v: 1, items })
+        layout_data: JSON.stringify({ v: 2, th: S.th, d: (S.layout === "diary" || S.layout === "postcard") ? S.date : "", items })
       };
       const { error } = await db.from("posts").insert(row);
       if (error) {
@@ -16412,12 +16476,12 @@ try {
     }
   }, true);
 
-  /* ---------- showing finished pages on posts (Home, profile, search) ---------- */
+  /* ---------- showing finished pages + delete button ---------- */
   function parseLayout(raw) {
     let d = raw;
-    if (typeof d === "string") { try { d = JSON.parse(d); } catch (_) { return []; } }
+    if (typeof d === "string") { try { d = JSON.parse(d); } catch (_) { return { items: [] }; } }
     const list = d && Array.isArray(d.items) ? d.items : [];
-    return list.slice(0, 30).map(i => {
+    const items = list.slice(0, 30).map(i => {
       if (!i || typeof i !== "object") return null;
       const x = clamp(Number(i.x) || 0, 0, 100), y = clamp(Number(i.y) || 0, 0, 140), w = clamp(Number(i.w) || 30, 10, 100);
       if (i.t === "img") {
@@ -16431,11 +16495,13 @@ try {
       }
       return null;
     }).filter(Boolean);
+    return { items, th: d && THEMES[d.th] ? d.th : "cream", d: String((d && d.d) || "").slice(0, 24) };
   }
-  function renderPage(layout, items) {
+  function renderPage(layout, data) {
     const wrap = mk("div", "bl-pw");
-    const pg = mk("div", "bl-page bl-" + (layout === "collage" ? "collage" : "meal"));
-    items.forEach(it => {
+    const pg = mk("div", pageClass(layout, data.th));
+    addHeader(pg, layout, data.d);
+    data.items.forEach(it => {
       const el = buildItem(it, false);
       place(it, el);
       pg.appendChild(el);
@@ -16444,8 +16510,11 @@ try {
     return wrap;
   }
 
-  const ROWS = new Map();
+  const ALL = new Map();      /* every post we have loaded: title|content -> row */
+  const BYUSER = new Map();   /* user id -> their latest loaded list of posts */
   const keyOf = (t, c) => (t || "Untitled post") + "|" + String(c || "").slice(0, 60);
+  window.BLOG = { all: ALL, byUser: BYUSER, keyOf };
+
   const prevFrom = db.from.bind(db);
   db.from = function (table) {
     const q = prevFrom(table);
@@ -16455,12 +16524,14 @@ try {
       const b = os(...args);
       const ot = b.then.bind(b);
       b.then = (res, rej) => ot(x => {
-        if (x && Array.isArray(x.data)) {
+        if (x && Array.isArray(x.data) && x.data.length) {
+          const uids = new Set();
           x.data.forEach(r => {
-            if (r && (r.layout === "meal" || r.layout === "collage") && r.layout_data && typeof r.content === "string") {
-              ROWS.set(keyOf(r.title, r.content), r);
-            }
+            if (!r || r.id == null || !r.user_id) return;
+            uids.add(r.user_id);
+            if (typeof r.content === "string") ALL.set(keyOf(r.title, r.content), r);
           });
+          if (uids.size === 1) BYUSER.set([...uids][0], x.data);
         }
         return res ? res(x) : x;
       }, rej);
@@ -16469,27 +16540,49 @@ try {
     return q;
   };
 
+  function addDelete(card, row) {
+    if (card.querySelector(".bl-del") || card.querySelector("button.danger")) return;
+    let actions = card.querySelector(".post-actions");
+    if (!actions) { actions = mk("div", "post-actions"); card.appendChild(actions); }
+    const b = mk("button", "danger bl-del", "🗑 Delete");
+    b.type = "button";
+    b.addEventListener("click", async e => {
+      e.stopPropagation();
+      if (!confirm("Delete this post? This can't be undone.")) return;
+      b.disabled = true;
+      const { error } = await db.from("posts").delete().eq("id", row.id).eq("user_id", currentProfile.id);
+      if (error) { alert(error.message); b.disabled = false; return; }
+      ALL.forEach((v, k) => { if (v.id === row.id) ALL.delete(k); });
+      card.remove();
+    });
+    actions.appendChild(b);
+  }
+
   function decorate(card) {
     if (card.dataset.bl) return;
     const pv = card.classList.contains("pv-card");
     const h = card.querySelector(pv ? ".pv-title" : "h3");
     if (!h) return;
     const b = card.querySelector(pv ? ".pv-body" : ".post-body");
-    const row = ROWS.get(keyOf(h.textContent, b && b.textContent ? b.textContent : "\u200b"));
+    const row = ALL.get(keyOf(h.textContent, b && b.textContent ? b.textContent : "\u200b"));
     if (!row) return;
-    const items = parseLayout(row.layout_data);
-    if (!items.length) return;
     card.dataset.bl = "1";
-    const pg = renderPage(row.layout, items);
-    if (pv) {
-      card.querySelectorAll(":scope > img, :scope > video, :scope > .pv-body").forEach(x => x.remove());
-      const d = card.querySelector(".pv-date");
-      (d || h).after(pg);
-    } else {
-      card.querySelectorAll(":scope > img, :scope > video, :scope > button.link-btn").forEach(x => x.remove());
-      if (b) b.remove();
-      h.after(pg);
+    if (LAYOUT_SET.has(row.layout) && row.layout_data) {
+      const data = parseLayout(row.layout_data);
+      if (data.items.length) {
+        const pg = renderPage(row.layout, data);
+        if (pv) {
+          card.querySelectorAll(":scope > img, :scope > video, :scope > .pv-body").forEach(x => x.remove());
+          const d = card.querySelector(".pv-date");
+          (d || h).after(pg);
+        } else {
+          card.querySelectorAll(":scope > img, :scope > video, :scope > button.link-btn").forEach(x => x.remove());
+          if (b) b.remove();
+          h.after(pg);
+        }
+      }
     }
+    if (!pv && currentProfile && row.user_id === currentProfile.id) addDelete(card, row);
   }
   const SELC = "article.post-card, .pv-card";
   new MutationObserver(list => {
@@ -16505,9 +16598,561 @@ try {
     setLayout("normal");
   });
 } catch (err) {
-  console.error("Blog layouts add-on failed:", err);
+  console.error("Blog layouts v2 failed:", err);
 }
 
+/* ---------- PART 2: profile shows 3 posts at a time and rotates ---------- */
+try {
+  const B = window.BLOG;
+  if (!B) throw new Error("Part 1 did not load.");
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+
+  const css = document.createElement("style");
+  css.textContent = `
+#postTiles.pt-rot { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#postTiles .pt-tile.pg-hide { display: none; }
+.pt-dots { display: flex; justify-content: center; gap: 8px; margin: 2px 0 6px; }
+.pt-dots button { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%; background: var(--accent, #bfc7e8); opacity: .4; }
+.pt-dots button.on { opacity: 1; transform: scale(1.3); }
+.pt-del { position: absolute; top: 6px; left: 6px; z-index: 3; width: 24px; height: 24px; border-radius: 50%; background: rgba(0,0,0,.5); color: #fff; font-size: 12px; line-height: 24px; text-align: center; cursor: pointer; }
+`;
+  document.head.appendChild(css);
+
+  let timer = 0;
+
+  function addDeletes(grid, tiles) {
+    if (!currentProfile || viewingId !== currentProfile.id) return;
+    const rows = B.byUser.get(viewingId) || [];
+    if (rows.length < tiles.length) return;
+    tiles.forEach((t, i) => {
+      const r = rows[i];
+      if (!r || r.id == null || t.querySelector(".pt-del")) return;
+      const tt = t.querySelector(".pt-title");
+      if (r.title && r.title.trim() && tt && tt.textContent !== r.title.trim()) return;
+      const x = mk("span", "pt-del", "🗑");
+      x.setAttribute("role", "button");
+      x.setAttribute("aria-label", "Delete post");
+      x.addEventListener("click", async e => {
+        e.stopPropagation();
+        e.preventDefault();
+        if (!confirm("Delete this post? This can't be undone.")) return;
+        const { error } = await db.from("posts").delete().eq("id", r.id).eq("user_id", currentProfile.id);
+        if (error) { alert(error.message); return; }
+        loadViewStats(currentProfile.id);
+      });
+      t.appendChild(x);
+    });
+  }
+
+  function setup(grid) {
+    if (grid.dataset.rot) return;
+    grid.dataset.rot = "1";
+    clearInterval(timer);
+    const box = byId("viewPosts");
+    box.querySelectorAll(".pt-dots").forEach(d => d.remove());
+    const tiles = Array.from(grid.querySelectorAll(":scope > .pt-tile"));
+    grid.classList.add("pt-rot");
+    addDeletes(grid, tiles);
+
+    const per = 3, pages = Math.max(1, Math.ceil(tiles.length / per));
+    let pg = 0, hold = 0;
+    const dots = mk("div", "pt-dots");
+    const dotBtns = [];
+    for (let p = 0; p < pages && pages > 1; p++) {
+      const d = mk("button");
+      d.type = "button";
+      d.setAttribute("aria-label", "Page " + (p + 1));
+      d.addEventListener("click", () => { pg = p; hold = Date.now() + 12000; show(true); });
+      dots.appendChild(d);
+      dotBtns.push(d);
+    }
+    function show(animate) {
+      tiles.forEach((t, i) => {
+        const on = Math.floor(i / per) === pg;
+        t.classList.toggle("pg-hide", !on);
+        if (on && animate) t.animate([{ opacity: 0, transform: "scale(.85)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: "ease-out" });
+      });
+      dotBtns.forEach((d, i) => d.classList.toggle("on", i === pg));
+    }
+    show(false);
+    if (pages <= 1) return;
+    grid.after(dots);
+    grid.addEventListener("pointerdown", () => { hold = Date.now() + 12000; });
+    timer = setInterval(() => {
+      if (!grid.isConnected) { clearInterval(timer); return; }
+      if (document.hidden || Date.now() < hold || document.querySelector(".pv-wrap")) return;
+      pg = (pg + 1) % pages;
+      show(true);
+    }, 5000);
+  }
+
+  new MutationObserver(() => {
+    const grid = byId("postTiles");
+    if (grid) setup(grid);
+  }).observe(byId("viewPosts"), { childList: true });
+
+  /* new posts on the profile you're looking at show up by themselves */
+  let sig = "";
+  setInterval(async () => {
+    if (document.hidden || !currentProfile || !viewingId) return;
+    if (byId("viewProfileSection").classList.contains("hidden") || document.querySelector(".pv-wrap")) return;
+    const uid = viewingId;
+    const { data } = await db.from("posts").select("id").eq("user_id", uid).order("created_at", { ascending: false }).limit(60);
+    if (!data || uid !== viewingId) return;
+    const s = uid + ":" + data.map(r => r.id).join(",");
+    if (sig.split(":")[0] === uid && sig !== s) loadViewStats(uid);
+    sig = s;
+  }, 15000);
+} catch (err) {
+  console.error("Profile rotation failed:", err);
+}
+
+/* ---------- PART 3: Home feed shows brand-new posts by itself ---------- */
+try {
+  let top = "";
+  setInterval(async () => {
+    if (document.hidden || !currentProfile) return;
+    const home = byId("homeSection");
+    if (!home || home.classList.contains("hidden")) return;
+    const { data } = await db.from("posts").select("id").order("created_at", { ascending: false }).limit(1);
+    const id = data && data[0] ? String(data[0].id) : "";
+    if (!id) return;
+    if (top && top !== id) {
+      const a = document.activeElement;
+      const typing = a && home.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName);
+      if (window.scrollY < 300 && !typing) { const r = byId("homeRefresh"); if (r) r.click(); top = id; }
+      return;
+    }
+    top = id;
+  }, 25000);
+} catch (err) {
+  console.error("Home auto refresh failed:", err);
+}
+// =====================================================================
+// STORY TYPES: Photo/video, Record video, Text story, Collage story
+// Paste right ABOVE the line:  async function deleteAccount() {
+// (after all the existing STORIES blocks). No new SQL needed.
+// =====================================================================
+try {
+  const bar = byId("storiesBar");
+  if (!bar) throw new Error("Stories bar not found. Paste this after the STORIES blocks.");
+
+  const W = 720, H = 1280;
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+  const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+
+  const css = document.createElement("style");
+  css.textContent = `
+.sx-sheet { position: fixed; inset: 0; z-index: 100004; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; }
+@media (min-width: 700px) { .sx-sheet { align-items: center; } }
+.sx-card { background: #fff; color: #34445D; width: min(440px, 100%); border-radius: 24px 24px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
+@media (min-width: 700px) { .sx-card { border-radius: 24px; } }
+.sx-card h3 { margin: 0 0 10px; font-family: "DM Serif Display", serif; font-size: 20px; }
+.sx-opt { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: #f0f6ff; color: #34445D; border-radius: 16px; padding: 13px 14px; margin: 7px 0; text-align: left; font-size: 15px; }
+.sx-opt b { display: block; }
+.sx-opt span.e { font-size: 26px; }
+.sx-opt small { opacity: .65; }
+.sx-full { position: fixed; inset: 0; z-index: 100005; background: #fff; color: #34445D; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 0 14px calc(20px + env(safe-area-inset-bottom)); }
+.sx-head { width: min(440px, 100%); display: flex; justify-content: space-between; align-items: center; padding: calc(12px + env(safe-area-inset-top)) 0 8px; font-weight: 700; font-size: 18px; position: sticky; top: 0; background: #fff; z-index: 3; }
+.sx-head button { border: 0; background: #f0f6ff; color: #34445D; border-radius: 999px; padding: 8px 14px; }
+.sx-body { width: min(440px, 100%); }
+.sx-cv { display: block; width: 100%; max-width: 280px; aspect-ratio: 9 / 16; border-radius: 16px; margin: 6px auto 10px; box-shadow: 0 6px 18px rgba(0,0,0,.18); touch-action: manipulation; }
+.sx-lab { font-size: 13px; font-weight: 700; margin: 10px 0 4px; }
+.sx-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.sx-row button { border: 1px solid #d7e1f0; background: #f0f6ff; color: #34445D; border-radius: 999px; padding: 8px 13px; font-size: 13px; }
+.sx-row button.on { background: #fceaf2; border-color: #e9b9ce; font-weight: 700; }
+.sx-row button.sw { width: 36px; height: 36px; padding: 0; border: 3px solid #fff; box-shadow: 0 0 0 1px #c6d5ea; }
+.sx-row button.sw.on { box-shadow: 0 0 0 3px #34445D; }
+.sx-body textarea, .sx-body input[type="text"] { margin: 4px 0; }
+.sx-share { width: 100%; border: 0; border-radius: 16px; padding: 15px; margin-top: 14px; background: #BFC7E8; color: #34445D; font-weight: 700; font-size: 15px; }
+.sx-msg { min-height: 18px; font-size: 13px; margin-top: 6px; }
+`;
+  document.head.appendChild(css);
+
+  /* ---------- the "+" now asks what kind of story ---------- */
+  let bypass = false, lastTarget = null;
+
+  bar.addEventListener("click", e => {
+    if (bypass) return;
+    const plus = e.target.closest(".st-plus");
+    const item = e.target.closest(".st-item");
+    const isAdd = plus || (item && item.querySelector(".st-ring.add"));
+    if (!isAdd) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    lastTarget = plus || item;
+    chooser();
+  }, true);
+
+  function openOriginal(record) {
+    const t = lastTarget && lastTarget.isConnected ? lastTarget : (bar.querySelector(".st-plus") || bar.querySelector(".st-item"));
+    if (!t) return;
+    bypass = true;
+    t.click();
+    bypass = false;
+    if (record) {
+      setTimeout(() => {
+        const b = Array.from(document.querySelectorAll(".st-create .small-btn")).find(x => /Record/.test(x.textContent));
+        if (b) b.click();
+      }, 150);
+    }
+  }
+
+  function chooser() {
+    if (document.querySelector(".sx-sheet")) return;
+    const wrap = mk("div", "sx-sheet");
+    const card = mk("div", "sx-card");
+    card.appendChild(mk("h3", "", "New story ✨"));
+    const close = () => wrap.remove();
+    wrap.addEventListener("click", e => { if (e.target === wrap) close(); });
+    [
+      ["📷", "Photo or video", "From your gallery or camera", () => openOriginal(false)],
+      ["🎬", "Record a video", "Filters, stickers and a song", () => openOriginal(true)],
+      ["📝", "Text story", "Words on a cute background", textStory],
+      ["🧩", "Collage story", "Several photos on one page", collageStory]
+    ].forEach(([e, t, s, fn]) => {
+      const b = mk("button", "sx-opt");
+      b.type = "button";
+      const txt = mk("div");
+      txt.append(mk("b", "", t), mk("small", "", s));
+      b.append(mk("span", "e", e), txt);
+      b.addEventListener("click", () => { close(); fn(); });
+      card.appendChild(b);
+    });
+    const no = mk("button", "sx-opt", "Cancel");
+    no.type = "button";
+    no.style.justifyContent = "center";
+    no.addEventListener("click", close);
+    card.appendChild(no);
+    wrap.appendChild(card);
+    document.body.appendChild(wrap);
+  }
+
+  /* ---------- shared bits ---------- */
+  const BGS = [["#ff9ec7", "#ffd6a5"], ["#a9c9e9", "#e3d8ff"], ["#bfc7e8", "#f5e5ef"], ["#a8e6cf", "#dcedc1"], ["#ffd1dc", "#ffffff"], ["#34445D", "#6b5b95"], ["#f6d365", "#fda085"], ["#fbc2eb", "#a6c1ee"]];
+  function paintBg(x, i) {
+    const g = x.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, BGS[i][0]);
+    g.addColorStop(1, BGS[i][1]);
+    x.fillStyle = g;
+    x.fillRect(0, 0, W, H);
+  }
+  function rr(x, px, py, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    x.beginPath();
+    x.moveTo(px + r, py);
+    x.arcTo(px + w, py, px + w, py + h, r);
+    x.arcTo(px + w, py + h, px, py + h, r);
+    x.arcTo(px, py + h, px, py, r);
+    x.arcTo(px, py, px + w, py, r);
+    x.closePath();
+  }
+  function wrapLines(x, text, maxW) {
+    const out = [];
+    String(text).split("\n").forEach(par => {
+      let line = "";
+      par.split(" ").forEach(w => {
+        const t = line ? line + " " + w : w;
+        if (x.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t;
+      });
+      out.push(line);
+    });
+    return out;
+  }
+  function overlay(title) {
+    const wrap = mk("div", "sx-full");
+    const head = mk("div", "sx-head");
+    head.appendChild(mk("span", "", title));
+    const x = mk("button", "", "✕ Close");
+    x.type = "button";
+    head.appendChild(x);
+    const body = mk("div", "sx-body");
+    wrap.append(head, body);
+    document.body.appendChild(wrap);
+    x.addEventListener("click", () => wrap.remove());
+    return { wrap, body };
+  }
+  const chips = (box, items, isOn, onPick, cls) => {
+    const btns = items.map(([val, label]) => {
+      const b = mk("button", cls || "", label);
+      b.type = "button";
+      b.addEventListener("click", () => { onPick(val); paint(); });
+      box.appendChild(b);
+      return b;
+    });
+    const paint = () => btns.forEach((b, i) => b.classList.toggle("on", isOn(items[i][0])));
+    paint();
+    return btns;
+  };
+
+  async function postStory(canvas, btn, msgEl, wrap) {
+    const say = (t, bad) => { msgEl.textContent = t; msgEl.style.color = bad ? "#b34c64" : "#557c66"; };
+    btn.disabled = true;
+    say("Posting...");
+    try {
+      const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", 0.9));
+      if (!blob) throw new Error("Couldn't make the picture.");
+      const path = currentProfile.id + "/story-" + Date.now() + "-" + Math.floor(Math.random() * 100000) + ".jpg";
+      const up = await db.storage.from("profile-images").upload(path, blob, { contentType: "image/jpeg", upsert: false });
+      if (up.error) throw up.error;
+      const url = db.storage.from("profile-images").getPublicUrl(path).data.publicUrl;
+      const { error } = await db.from("stories").insert({
+        user_id: currentProfile.id, media_url: url, media_kind: "image",
+        caption: null, music_url: null, music_title: null, tags: []
+      });
+      if (error) throw error;
+      wrap.remove();
+      showSection("home");
+    } catch (err) {
+      say(err.message || String(err), true);
+      btn.disabled = false;
+    }
+  }
+
+  /* ---------- TEXT STORY ---------- */
+  function textStory() {
+    if (!currentProfile) return;
+    const { wrap, body } = overlay("Text story 📝");
+    const T = { bg: 0, font: "Quicksand", size: 80, dark: false, text: "" };
+    const FONTS = ["Quicksand", "Caveat", "Pacifico", "Dancing Script", "Lora", "DM Serif Display", "Courier New"];
+
+    const cv = mk("canvas", "sx-cv");
+    cv.width = W; cv.height = H;
+    const x = cv.getContext("2d");
+    body.appendChild(cv);
+
+    const ta = document.createElement("textarea");
+    ta.maxLength = 220;
+    ta.rows = 3;
+    ta.placeholder = "Write something...";
+    body.appendChild(ta);
+
+    function draw() {
+      paintBg(x, T.bg);
+      x.textAlign = "center";
+      x.textBaseline = "middle";
+      const txt = T.text.trim() || "Type something...";
+      let size = T.size, lines;
+      for (let k = 0; k < 14; k++) {
+        x.font = "700 " + size + 'px "' + T.font + '", sans-serif';
+        lines = wrapLines(x, txt, 580);
+        if (lines.length * size * 1.25 <= 1000) break;
+        size -= 4;
+      }
+      const lh = size * 1.25;
+      const y0 = H / 2 - (lines.length - 1) * lh / 2;
+      x.save();
+      if (!T.dark) { x.shadowColor = "rgba(0,0,0,.25)"; x.shadowBlur = 12; x.shadowOffsetY = 3; }
+      x.fillStyle = T.dark ? "#34445D" : "#ffffff";
+      x.globalAlpha = T.text.trim() ? 1 : 0.55;
+      lines.forEach((l, i) => x.fillText(l, W / 2, y0 + i * lh));
+      x.restore();
+    }
+    const redraw = () => {
+      const f = "700 40px \"" + T.font + "\"";
+      if (document.fonts && document.fonts.load) document.fonts.load(f).then(draw, draw); else draw();
+    };
+    ta.addEventListener("input", () => { T.text = ta.value; draw(); });
+
+    body.appendChild(mk("div", "sx-lab", "Background"));
+    const bgRow = mk("div", "sx-row");
+    BGS.forEach((p, i) => {
+      const b = mk("button", "sw" + (i === 0 ? " on" : ""));
+      b.type = "button";
+      b.style.background = "linear-gradient(135deg," + p[0] + "," + p[1] + ")";
+      b.addEventListener("click", () => { T.bg = i; bgRow.querySelectorAll("button").forEach((o, j) => o.classList.toggle("on", j === i)); draw(); });
+      bgRow.appendChild(b);
+    });
+    body.appendChild(bgRow);
+
+    body.appendChild(mk("div", "sx-lab", "Font"));
+    const fRow = mk("div", "sx-row");
+    chips(fRow, FONTS.map(f => [f, f]), v => T.font === v, v => { T.font = v; redraw(); });
+    Array.from(fRow.children).forEach((b, i) => { b.style.fontFamily = '"' + FONTS[i] + '"'; });
+    body.appendChild(fRow);
+
+    body.appendChild(mk("div", "sx-lab", "Size and color"));
+    const sRow = mk("div", "sx-row");
+    chips(sRow, [[56, "Small"], [80, "Medium"], [104, "Large"]], v => T.size === v, v => { T.size = v; draw(); });
+    chips(sRow, [[false, "White text"], [true, "Dark text"]], v => T.dark === v, v => { T.dark = v; draw(); });
+    body.appendChild(sRow);
+
+    const msg = mk("div", "sx-msg");
+    const share = mk("button", "sx-share", "SHARE STORY ♡");
+    share.type = "button";
+    share.addEventListener("click", () => {
+      if (!T.text.trim()) { msg.textContent = "Write something first ♡"; msg.style.color = "#b34c64"; return; }
+      postStory(cv, share, msg, wrap);
+    });
+    body.append(share, msg);
+    redraw();
+  }
+
+  /* ---------- COLLAGE STORY ---------- */
+  const TPL = {
+    two:     { label: "2 photos", cells: [[40, 100, 640, 520], [40, 660, 640, 520]] },
+    three:   { label: "3 photos", cells: [[40, 100, 640, 620], [40, 750, 310, 430], [370, 750, 310, 430]] },
+    four:    { label: "4 photos", cells: [[40, 100, 310, 520], [370, 100, 310, 520], [40, 660, 310, 520], [370, 660, 310, 520]] },
+    six:     { label: "6 photos", cells: [[40, 100, 310, 340], [370, 100, 310, 340], [40, 470, 310, 340], [370, 470, 310, 340], [40, 840, 310, 340], [370, 840, 310, 340]] },
+    scatter: { label: "Scatter", cells: [[50, 110, 360, 430, -5], [310, 290, 360, 430, 4], [60, 640, 360, 430, 3], [300, 810, 360, 430, -4]] }
+  };
+
+  function collageStory() {
+    if (!currentProfile) return;
+    const { wrap, body } = overlay("Collage story 🧩");
+    const C = { tpl: "four", bg: 2, frame: "rounded", cap: "", photos: [] };
+
+    const cv = mk("canvas", "sx-cv");
+    cv.width = W; cv.height = H;
+    const x = cv.getContext("2d");
+    body.appendChild(cv);
+    body.appendChild(mk("div", "sx-msg", "Tap a box to choose its photo.")).style.color = "#8996AA";
+
+    const file = mk("input");
+    file.type = "file"; file.accept = "image/*"; file.multiple = true; file.className = "hidden";
+    body.appendChild(file);
+    let target = -1;
+
+    function draw() {
+      paintBg(x, C.bg);
+      const cells = TPL[C.tpl].cells;
+      cells.forEach(([cx, cy, cw, ch, rot], i) => {
+        x.save();
+        x.translate(cx + cw / 2, cy + ch / 2);
+        if (rot) x.rotate(rot * Math.PI / 180);
+        x.translate(-cw / 2, -ch / 2);
+        let pad = 0, bottom = 0, rad = 26;
+        if (C.frame === "polaroid") {
+          pad = 18; bottom = 40; rad = 6;
+          x.shadowColor = "rgba(0,0,0,.28)"; x.shadowBlur = 20; x.shadowOffsetY = 6;
+          x.fillStyle = "#fff";
+          rr(x, 0, 0, cw, ch, 10);
+          x.fill();
+          x.shadowColor = "transparent"; x.shadowBlur = 0; x.shadowOffsetY = 0;
+        } else if (C.frame === "sharp") rad = 0;
+        const ix = pad, iy = pad, iw = cw - pad * 2, ih = ch - pad * 2 - bottom;
+        rr(x, ix, iy, iw, ih, rad);
+        x.clip();
+        const bmp = C.photos[i];
+        if (bmp) {
+          const sc = Math.max(iw / bmp.width, ih / bmp.height);
+          const sw = iw / sc, sh = ih / sc;
+          x.drawImage(bmp, (bmp.width - sw) / 2, (bmp.height - sh) / 2, sw, sh, ix, iy, iw, ih);
+        } else {
+          x.fillStyle = "rgba(255,255,255,.6)";
+          x.fillRect(ix, iy, iw, ih);
+          x.fillStyle = "#34445D";
+          x.globalAlpha = 0.5;
+          x.font = "700 80px sans-serif";
+          x.textAlign = "center"; x.textBaseline = "middle";
+          x.fillText("+", ix + iw / 2, iy + ih / 2);
+        }
+        x.restore();
+      });
+      if (C.cap.trim()) {
+        x.save();
+        x.font = '700 56px "Caveat", "Quicksand", sans-serif';
+        x.textAlign = "center"; x.textBaseline = "middle";
+        x.fillStyle = C.bg === 5 ? "#fff" : "#34445D";
+        x.fillText(C.cap.trim().slice(0, 40), W / 2, 1240);
+        x.restore();
+      }
+    }
+
+    function hit(px, py) {
+      const cells = TPL[C.tpl].cells;
+      for (let i = cells.length - 1; i >= 0; i--) {
+        const [cx, cy, cw, ch, rot] = cells[i];
+        let dx = px - (cx + cw / 2), dy = py - (cy + ch / 2);
+        if (rot) {
+          const a = -rot * Math.PI / 180;
+          const rx = dx * Math.cos(a) - dy * Math.sin(a), ry = dx * Math.sin(a) + dy * Math.cos(a);
+          dx = rx; dy = ry;
+        }
+        if (Math.abs(dx) <= cw / 2 && Math.abs(dy) <= ch / 2) return i;
+      }
+      return -1;
+    }
+    cv.addEventListener("click", e => {
+      const r = cv.getBoundingClientRect();
+      const i = hit((e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height);
+      if (i < 0) return;
+      target = i;
+      file.click();
+    });
+    file.addEventListener("change", async e => {
+      const files = Array.from(e.target.files || []).filter(f => f.type.startsWith("image/"));
+      e.target.value = "";
+      const n = TPL[C.tpl].cells.length;
+      for (const f of files) {
+        let i = target;
+        if (i < 0) { i = 0; while (i < n && C.photos[i]) i++; if (i >= n) break; }
+        try { C.photos[i] = await createImageBitmap(f); } catch (_) { alert("Couldn't read that picture."); }
+        target = -1;
+      }
+      target = -1;
+      draw();
+    });
+
+    const add = mk("button", "", "📷 Add photos");
+    add.type = "button";
+    add.className = "sx-share";
+    add.style.marginTop = "0";
+    add.addEventListener("click", () => { target = -1; file.click(); });
+    body.appendChild(add);
+
+    body.appendChild(mk("div", "sx-lab", "Layout"));
+    const tRow = mk("div", "sx-row");
+    chips(tRow, Object.keys(TPL).map(k => [k, TPL[k].label]), v => C.tpl === v, v => { C.tpl = v; draw(); });
+    body.appendChild(tRow);
+
+    body.appendChild(mk("div", "sx-lab", "Frame"));
+    const fRow = mk("div", "sx-row");
+    chips(fRow, [["rounded", "Rounded"], ["polaroid", "Polaroid"], ["sharp", "Square"]], v => C.frame === v, v => { C.frame = v; draw(); });
+    body.appendChild(fRow);
+
+    body.appendChild(mk("div", "sx-lab", "Background"));
+    const bgRow = mk("div", "sx-row");
+    BGS.forEach((p, i) => {
+      const b = mk("button", "sw" + (i === C.bg ? " on" : ""));
+      b.type = "button";
+      b.style.background = "linear-gradient(135deg," + p[0] + "," + p[1] + ")";
+      b.addEventListener("click", () => { C.bg = i; bgRow.querySelectorAll("button").forEach((o, j) => o.classList.toggle("on", j === i)); draw(); });
+      bgRow.appendChild(b);
+    });
+    body.appendChild(bgRow);
+
+    body.appendChild(mk("div", "sx-lab", "Words at the bottom (optional)"));
+    const cap = mk("input");
+    cap.type = "text"; cap.maxLength = 40; cap.placeholder = "weekend dump ♡"; cap.autocomplete = "off";
+    cap.addEventListener("input", () => { C.cap = cap.value; draw(); });
+    body.appendChild(cap);
+
+    const msg = mk("div", "sx-msg");
+    const share = mk("button", "sx-share", "SHARE STORY ♡");
+    share.type = "button";
+    share.addEventListener("click", () => {
+      if (!C.photos.some(Boolean)) { msg.textContent = "Add at least one photo first ♡"; msg.style.color = "#b34c64"; return; }
+      postStory(cv, share, msg, wrap);
+    });
+    body.append(share, msg);
+
+    document.fonts && document.fonts.load('700 40px "Caveat"').then(draw, draw);
+    draw();
+  }
+} catch (err) {
+  console.error("Story types add-on failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
