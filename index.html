@@ -17153,6 +17153,806 @@ try {
 } catch (err) {
   console.error("Story types add-on failed:", err);
 }
+// ===== UNKNOWN ♡ GLOW-UP: tab bar, coins + shop, gifts, Top 8, pet, visitors,
+// question of the day, seasonal magic, tour, polish =====
+try {
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  const ping = t => { try { SF.toast(t); } catch (_) {} };
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+  const blocked = id => { try { return SF.BLOCKED.has(id); } catch (_) { return false; } };
+  const parseJSON = (raw, fb) => { if (raw && typeof raw === "object") return raw; try { const v = JSON.parse(raw); return v == null ? fb : v; } catch (_) { return fb; } };
+  const UTCDAY = () => new Date().toISOString().slice(0, 10);
+  const avatarImg = p => { const im = document.createElement("img"); im.src = safeUrl(p && p.avatar_url) || PLACEHOLDER_AVATAR; im.alt = ""; im.loading = "lazy"; return im; };
+
+  /* ---------- styles ---------- */
+  const css = document.createElement("style");
+  css.textContent = `
+@keyframes uxIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes uxUp{from{transform:translateY(30px);opacity:0}}
+@keyframes uxFade{from{opacity:0}}
+@keyframes uxShim{to{background-position:-200% 0}}
+@keyframes uxBob{50%{transform:translateY(-6px)}}
+@keyframes uxPop{to{transform:translate(var(--dx),var(--dy)) scale(.6);opacity:0}}
+@keyframes uxRise{to{opacity:0;margin-top:-40px}}
+@keyframes uxTrail{to{opacity:0;margin-top:24px;transform:translate(-50%,-50%) scale(.4) rotate(40deg)}}
+@keyframes uxWalk{from{left:12px}to{left:calc(100% - 150px)}}
+@keyframes uxHop{to{transform:translateY(-7px)}}
+@keyframes uxGlow{50%{filter:brightness(1.08) drop-shadow(0 0 10px #ffe9a8)}}
+@media (prefers-reduced-motion:no-preference){
+  #community > section.panel:not(.hidden){animation:uxIn .35s ease both}
+  button{transition:transform .12s ease}
+  button:active:not(:disabled){transform:scale(.95)}
+}
+::selection{background:#F5E5EF}
+:focus-visible{outline:3px solid #BFC7E8;outline-offset:2px}
+.sf-card,.st-card,.mc-card,.ag-card,.age-card,.pw-card{border-radius:24px!important;box-shadow:0 18px 50px rgba(52,68,93,.25)!important}
+.small-btn,.post-actions button,.room-tab{border-radius:999px}
+
+.ux-loading{color:transparent!important;min-height:110px;border-radius:18px;background:linear-gradient(100deg,#eef3fb 30%,#fafcff 50%,#eef3fb 70%) 0 0/200% 100%;animation:uxShim 1.2s linear infinite}
+.ux-empty{text-align:center;padding:26px 12px;color:var(--muted);line-height:1.6}
+.ux-empty::before{content:attr(data-ux-icon);display:block;font-size:46px;margin-bottom:6px;animation:uxBob 3s ease-in-out infinite}
+.home-empty::before{content:"🌱";display:block;font-size:46px;margin-bottom:4px;animation:uxBob 3s ease-in-out infinite}
+.ux-giftmsg{display:inline-block;padding:6px 14px;border-radius:999px;background:linear-gradient(135deg,#fff0f6,#fffbe8);border:1.5px dashed #f5c6d8;color:#704C60;font-weight:700}
+
+.ux-sheet{position:fixed;inset:0;z-index:100045;background:rgba(30,36,60,.45);display:flex;align-items:flex-end;justify-content:center;animation:uxFade .2s}
+@media(min-width:700px){.ux-sheet{align-items:center}}
+.ux-card{background:#fff;color:#34445D;width:min(440px,100%);max-height:86vh;overflow-y:auto;border-radius:26px 26px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom));animation:uxUp .28s ease}
+@media(min-width:700px){.ux-card{border-radius:26px}}
+.ux-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:17px}
+.ux-x{border:0;background:#f0f6ff;color:#34445D;border-radius:50%;width:32px;height:32px}
+.ux-sub{font-size:13px;color:#8996AA;line-height:1.5;margin:4px 0 10px}
+.ux-lab{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.6;margin:12px 0 6px}
+.ux-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed #e3e8f5}
+.ux-ie{font-size:26px;width:36px;text-align:center}
+.ux-in{flex:1;font-weight:600}
+.ux-btn{border:0;border-radius:999px;padding:8px 14px;background:#DCEBFA;color:#34445D;font-weight:700;min-width:72px}
+.ux-btn.on{background:#F5E5EF}
+.ux-gifts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.ux-gifts button{aspect-ratio:1;border:0;border-radius:18px;background:linear-gradient(135deg,#fff0f6,#eaf4ff);font-size:34px}
+.ux-more{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ux-more button{border:0;border-radius:16px;padding:14px 6px;background:#f0f6ff;color:#34445D;font-size:13px;font-weight:600}
+.ux-person{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:7px 0;color:inherit;text-align:left;font-weight:600}
+.ux-person img{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid #F5E5EF}
+.ux-pop{position:fixed;z-index:100060;pointer-events:none;font-size:20px;animation:uxPop .9s ease-out forwards}
+.ux-float{position:fixed;z-index:100060;pointer-events:none;transform:translateX(-50%);font-weight:800;color:#c79a1e;animation:uxRise 1.4s ease-out forwards}
+.ux-trail{position:fixed;z-index:100050;pointer-events:none;font-size:18px;transform:translate(-50%,-50%);animation:uxTrail .8s ease-out forwards}
+
+.ux-coins{border:1.5px solid #f0d98a;background:#fffbe8;color:#72583D;border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px}
+.ux-chip{display:inline-block;border:1px dashed var(--accent,#bfc7e8);background:var(--card,rgba(255,255,255,.7));color:inherit;border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700;margin:4px 0}
+
+.ux-pet{position:absolute;top:10px;left:12px;z-index:5;border:0;background:none;font-size:34px;padding:0;cursor:pointer;filter:drop-shadow(0 3px 4px rgba(0,0,0,.2))}
+@media (prefers-reduced-motion:no-preference){.ux-pet{animation:uxWalk 14s ease-in-out infinite alternate,uxHop .6s ease-in-out infinite alternate}}
+
+#viewAvatar.ux-frame_hearts{box-shadow:0 0 0 4px #fff,0 0 0 8px #ff9ec7,0 0 26px 6px #ffb3d1!important}
+#viewAvatar.ux-frame_sparkle{box-shadow:0 0 0 4px #fff,0 0 0 8px #ffd95a,0 0 28px 8px #ffe9a8!important;animation:uxGlow 2.4s ease-in-out infinite}
+#viewAvatar.ux-frame_dreamy{box-shadow:0 0 0 4px #fff,0 0 0 8px #c5b2f0,0 0 0 12px #fff,0 0 0 15px #dcebfa,0 0 30px 8px #e3d8ff!important}
+#viewAvatar.ux-frame_rainbow{border:6px solid transparent!important;background:linear-gradient(#fff,#fff) padding-box,conic-gradient(#ff9ec7,#ffd95a,#a8e6cf,#8fc3f0,#c5b2f0,#ff9ec7) border-box!important;box-shadow:0 0 22px rgba(197,178,240,.7)!important}
+
+.ux-top8{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ux-t8{position:relative;border:0;background:none;padding:0;color:inherit;text-align:center;font-size:12px}
+.ux-t8 img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;border:3px solid var(--accent,#F5E5EF);background:var(--blue);margin-bottom:4px}
+.ux-t8 span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ux-t8 i{position:absolute;top:-6px;left:-6px;width:22px;height:22px;border-radius:50%;background:var(--ptext,#34445D);color:#fff;font-style:normal;font-size:11px;font-weight:700;line-height:22px}
+.ux-pick .ux-t8{opacity:.5}.ux-pick .ux-t8.on{opacity:1}.ux-pick .ux-t8:not(.on) i{display:none}
+.layout-social[data-tab="posts"] #uxTop8,.layout-social[data-tab="photos"] #uxTop8,.layout-social[data-tab="wall"] #uxTop8{display:none!important}
+
+.ux-qotd{margin:6px 0 14px;padding:14px 16px;border-radius:20px;background:linear-gradient(135deg,#fff0f6,#eaf4ff);border:1.5px solid #f5c6d8;text-align:left}
+.ux-qotd small{font-size:11px;letter-spacing:1px;text-transform:uppercase;opacity:.65}
+.ux-qotd h3{margin:4px 0 10px;font-family:"DM Serif Display",serif;font-size:20px}
+.ux-qrow{display:flex;gap:8px}.ux-qrow input{margin:0;flex:1;min-width:0}
+.ux-qrow button{border:0;border-radius:999px;padding:0 16px;background:var(--pink);color:var(--ink);font-weight:700}
+.ux-answers{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:220px;overflow-y:auto}
+.ux-ans{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:4px 12px 4px 4px;border-radius:999px;background:#fff;border:1px solid #e3e8f5;font-size:13px}
+.ux-ans img{width:24px;height:24px;border-radius:50%;object-fit:cover}
+.ux-ans span{overflow-wrap:anywhere}
+.ux-ans button.ux-del{border:0;background:none;color:var(--muted);padding:0 0 0 4px}
+
+.ux-tour .ux-card{text-align:center}
+.ux-te{font-size:56px;margin:6px 0}
+.ux-dots{display:flex;justify-content:center;gap:6px;margin:8px 0 12px}
+.ux-dots i{width:8px;height:8px;border-radius:50%;background:#d7dde8}
+.ux-dots i.on{background:#BFC7E8;transform:scale(1.3)}
+
+#uxSky{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:45}
+#uxSkyBtn{border:1px solid #bfc7e8;background:#fff;font-size:17px;cursor:pointer}
+
+#uxTabs{display:none}
+#uxTabs button{flex:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:var(--muted);position:relative;padding:4px 0}
+#uxTabs .i{font-size:21px;line-height:1;transition:transform .2s}
+#uxTabs button.on{color:var(--ink);font-weight:700}
+#uxTabs button.on .i{transform:translateY(-2px) scale(1.12)}
+#uxTabs .b{position:absolute;top:0;left:56%;min-width:16px;padding:0 5px;border-radius:999px;background:#e9879f;color:#fff;font-size:10px;font-weight:700;line-height:16px}
+@media (max-width:700px){
+  body.ux-in #uxTabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:9000;background:rgba(255,255,255,.93);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid #e3e8f5;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  body.ux-in #community .community-nav{display:none}
+  body.ux-in{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+}
+html[data-theme="dark"] .ux-card,html[data-theme="dark"] #uxTabs{background:#1b2036;color:#e8ebf7;border-color:#2a3150}
+html[data-theme="dark"] .ux-qotd{background:linear-gradient(135deg,#2a2140,#1d2a44);border-color:#3d4776}
+html[data-theme="dark"] .ux-ans{background:#1b2036;border-color:#343c5e}
+html[data-theme="dark"] .ux-more button,html[data-theme="dark"] .ux-btn,html[data-theme="dark"] .ux-x{background:#27324f;color:#e8ebf7}
+html[data-theme="dark"] .ux-loading{background:linear-gradient(100deg,#1d2338 30%,#27324f 50%,#1d2338 70%) 0 0/200% 100%}
+html[data-theme="dark"] #uxSkyBtn{background:#1b2036;color:#e8ebf7;border-color:#3d4776}
+`;
+  document.head.appendChild(css);
+
+  /* ---------- little helpers ---------- */
+  function sheet(titleText) {
+    document.querySelectorAll(".ux-sheet").forEach(s => s.remove());
+    const wrap = mk("div", "ux-sheet");
+    const card = mk("div", "ux-card");
+    const head = mk("div", "ux-head");
+    head.appendChild(mk("b", "", titleText));
+    const x = mk("button", "ux-x", "✕");
+    x.type = "button";
+    const close = () => wrap.remove();
+    x.onclick = close;
+    head.appendChild(x);
+    card.appendChild(head);
+    wrap.appendChild(card);
+    wrap.addEventListener("click", e => { if (e.target === wrap) close(); });
+    document.body.appendChild(wrap);
+    return { card, close };
+  }
+
+  function burst(x, y, emojis, n) {
+    if (reduce) return;
+    for (let i = 0; i < (n || 10); i++) {
+      const s = mk("span", "ux-pop", emojis[i % emojis.length]);
+      const a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 60;
+      s.style.left = x + "px";
+      s.style.top = y + "px";
+      s.style.setProperty("--dx", Math.cos(a) * d + "px");
+      s.style.setProperty("--dy", Math.sin(a) * d - 30 + "px");
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 900);
+    }
+  }
+
+  /* ================= COINS + SHOP ================= */
+  const ITEMS = {
+    frame_hearts: { n: "Heart glow", p: 60, e: "💖", k: "frame" },
+    frame_sparkle: { n: "Golden sparkle", p: 80, e: "✨", k: "frame" },
+    frame_dreamy: { n: "Dreamy lavender", p: 100, e: "🦋", k: "frame" },
+    frame_rainbow: { n: "Rainbow ring", p: 120, e: "🌈", k: "frame" },
+    trail_sparkle: { n: "Sparkle trail", p: 50, e: "✨", k: "trail" },
+    trail_hearts: { n: "Heart trail", p: 70, e: "💖", k: "trail" },
+    trail_petals: { n: "Petal trail", p: 70, e: "🌸", k: "trail" },
+    trail_stars: { n: "Star trail", p: 90, e: "⭐", k: "trail" }
+  };
+  const FRAME_IDS = Object.keys(ITEMS).filter(k => ITEMS[k].k === "frame");
+
+  const coinPill = mk("button", "ux-coins hidden");
+  coinPill.type = "button";
+  coinPill.id = "uxCoins";
+  coinPill.title = "Coin shop";
+  document.querySelector("header").appendChild(coinPill);
+  let coinsOn = false;
+
+  const paintCoins = () => { coinPill.textContent = "🪙 " + ((currentProfile && Number(currentProfile.coins)) || 0); };
+  function setCoins(n) {
+    if (!currentProfile || !isFinite(n)) return 0;
+    const before = Number(currentProfile.coins) || 0;
+    currentProfile.coins = n;
+    paintCoins();
+    if (n > before) {
+      const r = coinPill.getBoundingClientRect();
+      const f = mk("span", "ux-float", "+" + (n - before) + " 🪙");
+      f.style.left = (r.left + r.width / 2) + "px";
+      f.style.top = r.bottom + "px";
+      document.body.appendChild(f);
+      setTimeout(() => f.remove(), 1400);
+    }
+    return n - before;
+  }
+  async function earn(why) {
+    if (!coinsOn || !currentProfile) return 0;
+    const { data, error } = await db.rpc("earn_coins", { why });
+    return error ? 0 : setCoins(Number(data));
+  }
+
+  function applyFrame(p) {
+    const av = byId("viewAvatar");
+    FRAME_IDS.forEach(f => av.classList.remove("ux-" + f));
+    if (p && FRAME_IDS.includes(p.avatar_frame)) av.classList.add("ux-" + p.avatar_frame);
+  }
+
+  function openShop() {
+    if (!currentProfile) return;
+    const { card } = sheet("Coin shop 🪙");
+    const bal = mk("p", "ux-sub");
+    card.appendChild(bal);
+    const paint = () => {
+      bal.textContent = "You have 🪙 " + (Number(currentProfile.coins) || 0) + ". Earn more by logging in daily, posting, finishing games and answering the question of the day ♡";
+      card.querySelectorAll(".ux-shop").forEach(x => x.remove());
+      [["frame", "Profile picture glow"], ["trail", "Cursor trail on your profile"]].forEach(([k, label]) => {
+        const box = mk("div", "ux-shop");
+        box.appendChild(mk("div", "ux-lab", label));
+        const owned = Array.isArray(currentProfile.owned) ? currentProfile.owned : [];
+        const col = k === "frame" ? "avatar_frame" : "cursor_trail";
+        const equipped = currentProfile[col];
+        Object.keys(ITEMS).filter(id => ITEMS[id].k === k).forEach(id => {
+          const it = ITEMS[id], has = owned.includes(id);
+          const row = mk("div", "ux-item");
+          row.append(mk("span", "ux-ie", it.e), mk("span", "ux-in", it.n));
+          const b = mk("button", "ux-btn" + (has && equipped === id ? " on" : ""));
+          b.type = "button";
+          b.textContent = !has ? "🪙 " + it.p : equipped === id ? "✓ On" : "Use";
+          b.onclick = async () => {
+            b.disabled = true;
+            try {
+              if (!has) {
+                const { data, error } = await db.rpc("buy_item", { item: id });
+                if (error) throw error;
+                currentProfile.owned = owned.concat(id);
+                setCoins(Number(data));
+                ping("Yay! " + it.n + " is yours ♡");
+              }
+              const val = has && equipped === id ? null : id;
+              const { error: e2 } = await db.from("profiles").update({ [col]: val }).eq("id", currentProfile.id);
+              if (e2) throw e2;
+              currentProfile[col] = val;
+              profileCache.set(currentProfile.id, currentProfile);
+              if (viewingId === currentProfile.id) {
+                applyFrame(currentProfile);
+                trailEmoji = ITEMS[currentProfile.cursor_trail] ? ITEMS[currentProfile.cursor_trail].e : null;
+              }
+            } catch (err) {
+              ping(/not enough/i.test(err.message || "") ? "Not enough coins yet 🪙" : (err.message || String(err)));
+            }
+            paint();
+          };
+          row.appendChild(b);
+          box.appendChild(row);
+        });
+        card.appendChild(box);
+      });
+    };
+    paint();
+  }
+  coinPill.onclick = openShop;
+
+  /* coins for finishing games */
+  let lastGame = 0;
+  const gameWatch = setInterval(() => {
+    const body = document.getElementById("gx-body");
+    if (!body) return;
+    clearInterval(gameWatch);
+    new MutationObserver(list => {
+      const won = list.some(m => Array.from(m.addedNodes).some(n =>
+        n.nodeType === 1 && (n.matches("h2") || (n.querySelector && n.querySelector("h2"))) &&
+        /🎉|⭐|Time's up|Shift over|Solved|New best|Nice!/.test(n.textContent)));
+      if (won && Date.now() - lastGame > 20000) { lastGame = Date.now(); earn("game"); }
+    }).observe(body, { childList: true, subtree: true });
+  }, 1500);
+
+  /* coins for posting */
+  const baseMsg = showMessage;
+  showMessage = function (id, message, error) {
+    const r = baseMsg(id, message, error);
+    if (!error && /published|^Posted!/i.test(String(message || ""))) earn("post");
+    return r;
+  };
+
+  /* ================= PROFILE EXTRAS ================= */
+  const viewTop = document.querySelector("#viewProfileSection .view-top");
+  let trailEmoji = null, lastTrail = 0;
+
+  byId("viewProfileSection").addEventListener("pointermove", e => {
+    if (!trailEmoji || reduce || document.body.classList.contains("deco-on")) return;
+    const now = performance.now();
+    if (now - lastTrail < 45) return;
+    lastTrail = now;
+    const s = mk("span", "ux-trail", trailEmoji);
+    s.style.left = e.clientX + "px";
+    s.style.top = e.clientY + "px";
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 800);
+  });
+
+  /* gifts */
+  const GIFTS = ["🌸", "🧁", "💌", "🧸", "🍓", "⭐", "🎀", "🍪"];
+  const giftBtn = mk("button", "secondary full hidden", "🎁 Send a gift");
+  giftBtn.type = "button";
+  giftBtn.id = "uxGiftBtn";
+  byId("viewMessageButton").after(giftBtn);
+  giftBtn.onclick = () => {
+    const target = viewingId;
+    if (!target || !currentProfile) return;
+    const { card, close } = sheet("Send a gift 🎁");
+    card.appendChild(mk("p", "ux-sub", "Each gift costs 🪙 5 and lands on their wall ♡ You have 🪙 " + (Number(currentProfile.coins) || 0)));
+    const grid = mk("div", "ux-gifts");
+    GIFTS.forEach(g => {
+      const b = mk("button", "", g);
+      b.type = "button";
+      b.onclick = async e => {
+        b.disabled = true;
+        const { data, error } = await db.rpc("send_gift", { target, g });
+        if (error) {
+          ping(/not enough/i.test(error.message) ? "Not enough coins yet 🪙" : error.message);
+          b.disabled = false;
+          return;
+        }
+        setCoins(Number(data));
+        burst(e.clientX, e.clientY, [g, "✨", "💕"], 14);
+        close();
+        ping("Gift sent! " + g);
+        if (viewingId === target) loadWall(target);
+      };
+      grid.appendChild(b);
+    });
+    card.appendChild(grid);
+  };
+
+  /* pet on your profile (from the My Pet game) */
+  const PETS = ["🐰", "🐱", "🐻", "🐶", "🦊"];
+  const petEl = mk("button", "ux-pet hidden");
+  petEl.type = "button";
+  viewTop.appendChild(petEl);
+  async function showPet(profile) {
+    let pet = parseJSON(profile.pet, null);
+    const mine = !!currentProfile && profile.id === currentProfile.id;
+    if (mine) {
+      const local = parseJSON(lsGet("gxpet"), null);
+      if (local && PETS.includes(local.p)) {
+        const next = { p: local.p, n: String(local.n || "Mochi").slice(0, 12) };
+        if (!pet || pet.p !== next.p || pet.n !== next.n) {
+          pet = next;
+          const { error } = await db.from("profiles").update({ pet: JSON.stringify(next) }).eq("id", profile.id);
+          if (!error) currentProfile.pet = JSON.stringify(next);
+        }
+      }
+    }
+    if (viewingId !== profile.id) return;
+    const ok = !!pet && PETS.includes(pet.p);
+    petEl.classList.toggle("hidden", !ok);
+    if (!ok) return;
+    const name = String(pet.n || "Pet").slice(0, 12);
+    petEl.textContent = pet.p;
+    petEl.title = name + " ♡";
+    petEl.onclick = e => {
+      burst(e.clientX, e.clientY, ["💕", "🥕", "✨"], 9);
+      try { navigator.vibrate && navigator.vibrate(12); } catch (_) {}
+      ping(name + (mine ? " is happy to see you! 💕" : " loved the snack! 🥕💕"));
+    };
+  }
+
+  /* visitors (only you see yours) */
+  const visitChip = mk("button", "ux-chip hidden");
+  visitChip.type = "button";
+  byId("viewOnline").after(visitChip);
+  async function trackVisit(profile) {
+    if (!currentProfile || profile.id === currentProfile.id) return;
+    await db.from("profile_visits").upsert(
+      { profile_id: profile.id, visitor_id: currentProfile.id, day: UTCDAY() },
+      { onConflict: "profile_id,visitor_id,day", ignoreDuplicates: true });
+  }
+  async function showVisits(profile) {
+    visitChip.classList.add("hidden");
+    if (!currentProfile || profile.id !== currentProfile.id) return;
+    const since = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
+    const { data, error } = await db.from("profile_visits").select("visitor_id, day")
+      .eq("profile_id", currentProfile.id).gte("day", since).order("day", { ascending: false }).limit(200);
+    if (error || viewingId !== currentProfile.id) return;
+    const rows = (data || []).filter(r => !blocked(r.visitor_id));
+    visitChip.textContent = "👀 " + rows.length + " visit" + (rows.length === 1 ? "" : "s") + " this week";
+    visitChip.classList.remove("hidden");
+    visitChip.onclick = async () => {
+      const ids = [...new Set(rows.map(r => r.visitor_id))].slice(0, 40);
+      await ensureProfiles(ids);
+      const { card, close } = sheet("Recent visitors 👀");
+      card.appendChild(mk("p", "ux-sub", "Only you can see this ♡"));
+      if (!ids.length) card.appendChild(mk("p", "ux-sub", "No visitors yet this week ♡"));
+      ids.forEach(id => {
+        const p = profileCache.get(id);
+        const b = mk("button", "ux-person");
+        b.type = "button";
+        b.append(avatarImg(p), mk("span", "", nameOfProfile(p)));
+        b.onclick = () => { close(); openProfile(id); };
+        card.appendChild(b);
+      });
+    };
+  }
+
+  /* Top 8 on the profile */
+  const top8Card = mk("div", "glass hidden");
+  top8Card.id = "uxTop8";
+  top8Card.append(mk("h3", "", "TOP 8 ♡"), mk("div", "ux-top8"));
+  byId("viewAboutCard").after(top8Card);
+  async function showTop8(profile) {
+    const ids = parseJSON(profile.top8, []).filter(x => typeof x === "string").slice(0, 8).filter(x => !blocked(x));
+    top8Card.classList.toggle("hidden", !ids.length);
+    if (!ids.length) return;
+    await ensureProfiles(ids);
+    if (viewingId !== profile.id) return;
+    const grid = top8Card.querySelector(".ux-top8");
+    grid.replaceChildren();
+    ids.forEach((id, i) => {
+      const p = profileCache.get(id);
+      if (!p) return;
+      const b = mk("button", "ux-t8");
+      b.type = "button";
+      b.append(mk("i", "", String(i + 1)), avatarImg(p), mk("span", "", nameOfProfile(p)));
+      b.onclick = () => openProfile(id);
+      grid.appendChild(b);
+    });
+  }
+
+  /* Top 8 picker on the edit page */
+  const t8Edit = mk("div", "glass");
+  t8Edit.append(
+    mk("h3", "section-title", "Top 8 friends ♡"),
+    mk("p", "subtitle", "Tap friends in the order you want them shown."),
+    mk("div", "ux-top8 ux-pick"));
+  const t8Save = mk("button", "primary full", "Save my Top 8 ♡");
+  t8Save.type = "button";
+  const t8Msg = mk("p", "status");
+  t8Msg.id = "uxT8Msg";
+  t8Edit.append(t8Save, t8Msg);
+  byId("saveProfileButton").closest(".glass").before(t8Edit);
+  let t8Pick = [];
+  async function loadTop8Editor() {
+    if (!currentProfile) return;
+    const grid = t8Edit.querySelector(".ux-pick");
+    grid.textContent = "Loading friends...";
+    const me = currentProfile.id;
+    const { data, error } = await db.from("friendships").select("requester_id, addressee_id")
+      .or("requester_id.eq." + me + ",addressee_id.eq." + me).eq("status", "accepted");
+    if (error) { grid.textContent = error.message; return; }
+    const ids = [...new Set((data || []).map(r => r.requester_id === me ? r.addressee_id : r.requester_id))].filter(id => !blocked(id));
+    t8Pick = parseJSON(currentProfile.top8, []).filter(id => ids.includes(id)).slice(0, 8);
+    await ensureProfiles(ids);
+    const paint = () => {
+      grid.replaceChildren();
+      if (!ids.length) { grid.textContent = "Add some friends first ♡"; return; }
+      ids.forEach(id => {
+        const p = profileCache.get(id);
+        const n = t8Pick.indexOf(id);
+        const b = mk("button", "ux-t8" + (n >= 0 ? " on" : ""));
+        b.type = "button";
+        b.append(mk("i", "", String(n + 1)), avatarImg(p), mk("span", "", nameOfProfile(p)));
+        b.onclick = () => {
+          if (n >= 0) t8Pick.splice(n, 1);
+          else if (t8Pick.length < 8) t8Pick.push(id);
+          else ping("Your Top 8 is full ♡");
+          paint();
+        };
+        grid.appendChild(b);
+      });
+    };
+    paint();
+  }
+  t8Save.onclick = async () => {
+    t8Save.disabled = true;
+    const val = JSON.stringify(t8Pick);
+    const { error } = await db.from("profiles").update({ top8: val }).eq("id", currentProfile.id);
+    t8Save.disabled = false;
+    if (error) { showMessage("uxT8Msg", error.message, true); return; }
+    currentProfile.top8 = val;
+    showMessage("uxT8Msg", "Top 8 saved ♡");
+  };
+
+  /* ================= QUESTION OF THE DAY ================= */
+  const QS = ["What's your comfort snack? 🍪", "What song is stuck in your head? 🎧", "Describe your perfect lazy day ☁️", "What tiny thing made you smile this week? 😊", "If you could live in any movie world, which one? 🎬", "What's your dream pet? 🐰", "Favorite thing about winter? ❄️", "What are you looking forward to? ✨", "Sweet or salty? 🍓", "What's your go-to comfort show? 📺", "Best gift you ever got? 🎁", "Coffee, tea or hot cocoa? ☕", "What's your favorite color right now? 🎨", "Which emoji are you today? 💭", "Dream vacation spot? 🌴", "Morning person or night owl? 🌙", "What's your hidden talent? 🌟", "Favorite childhood cartoon? 📼", "What would your superpower be? 🦋", "What's the last photo you took? 📸", "What's on your wishlist? 💌", "Favorite season and why? 🍂", "Describe yourself in 3 words ♡", "Best thing you ate this week? 🍝", "Rain or sunshine? 🌧️", "What's your current obsession? 💿", "If you opened a café, what's on the menu? 🧁", "Favorite smell? 🌸", "Something you're proud of lately? 🏆", "What's your vibe today? 🎀"];
+  const qCard = mk("div", "ux-qotd");
+  const qInput = mk("input");
+  qInput.maxLength = 140;
+  qInput.placeholder = "Your answer ♡";
+  qInput.autocomplete = "off";
+  const qBtn = mk("button", "", "Share");
+  qBtn.type = "button";
+  const qRow = mk("div", "ux-qrow");
+  qRow.append(qInput, qBtn);
+  const qTitle = mk("h3");
+  const qList = mk("div", "ux-answers");
+  qCard.append(mk("small", "", "✨ Question of the day"), qTitle, qRow, qList);
+  (byId("spotBox") || byId("homeFeed")).before(qCard);
+
+  let qTok = 0;
+  async function loadQotd() {
+    if (!currentProfile) return;
+    const my = ++qTok, me = currentProfile.id;
+    qTitle.textContent = QS[Math.floor(Date.now() / 864e5) % QS.length];
+    const { data, error } = await db.from("qotd_answers").select("id, user_id, answer, created_at")
+      .eq("day", UTCDAY()).order("created_at", { ascending: false }).limit(60);
+    if (my !== qTok) return;
+    if (error) { qCard.style.display = "none"; return; }
+    qCard.style.display = "";
+    const rows = (data || []).filter(r => !blocked(r.user_id));
+    await ensureProfiles(rows.map(r => r.user_id));
+    if (my !== qTok) return;
+    qRow.style.display = rows.some(r => r.user_id === me) ? "none" : "";
+    qList.replaceChildren();
+    if (!rows.length) qList.appendChild(mk("span", "ux-sub", "Be the first to answer ♡"));
+    rows.forEach(r => {
+      const p = profileCache.get(r.user_id);
+      const bub = mk("div", "ux-ans");
+      const who = profileLink(r.user_id, nameOfProfile(p));
+      bub.append(avatarImg(p), who, mk("span", "", r.answer));
+      if (r.user_id === me) {
+        const del = mk("button", "ux-del", "✕");
+        del.type = "button";
+        del.title = "Delete my answer";
+        del.onclick = async () => {
+          const { error: e } = await db.from("qotd_answers").delete().eq("id", r.id);
+          if (e) ping(e.message); else loadQotd();
+        };
+        bub.appendChild(del);
+      }
+      qList.appendChild(bub);
+    });
+  }
+  async function shareQotd() {
+    const text = qInput.value.trim();
+    if (!text || !currentProfile) return;
+    qBtn.disabled = true;
+    const { error } = await db.from("qotd_answers").insert({ user_id: currentProfile.id, answer: text.slice(0, 140) });
+    qBtn.disabled = false;
+    if (error) { ping(error.code === "23505" ? "You already answered today ♡" : error.message); return; }
+    qInput.value = "";
+    earn("qotd");
+    loadQotd();
+  }
+  qBtn.onclick = shareQotd;
+  qInput.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); shareQotd(); } });
+
+  /* ================= SEASONAL MAGIC ================= */
+  const SEASON = (() => { const m = new Date().getMonth(); return m === 11 || m <= 1 ? "snow" : m <= 4 ? "petals" : m <= 7 ? "sparkle" : "leaves"; })();
+  const sky = mk("canvas");
+  sky.id = "uxSky";
+  sky.style.display = "none";
+  document.body.appendChild(sky);
+  const saved = lsGet("uxSky");
+  let skyOn = saved ? saved === "on" : !reduce, flakes = [], skyRaf = 0, skyLast = 0;
+  const sizeSky = () => { sky.width = innerWidth; sky.height = innerHeight; };
+  const newFlake = top => ({ x: Math.random() * sky.width, y: top ? -10 : Math.random() * sky.height, r: 2 + Math.random() * 3.5, vy: 18 + Math.random() * 30, vx: -8 + Math.random() * 16, a: Math.random() * 6.28, s: .5 + Math.random() });
+  function skyFrame(now) {
+    skyRaf = requestAnimationFrame(skyFrame);
+    if (document.hidden) return;
+    const dt = Math.min(.05, (now - (skyLast || now)) / 1000);
+    skyLast = now;
+    const x = sky.getContext("2d");
+    x.clearRect(0, 0, sky.width, sky.height);
+    flakes.forEach(f => {
+      f.a += dt * f.s;
+      if (SEASON === "sparkle") { f.y -= f.vy * dt * .3; f.x += Math.sin(f.a) * 6 * dt; }
+      else { f.y += f.vy * dt; f.x += (f.vx + Math.sin(f.a) * 14) * dt; }
+      if (f.y > sky.height + 12 || f.y < -12 || f.x < -12 || f.x > sky.width + 12) {
+        Object.assign(f, newFlake(true));
+        if (SEASON === "sparkle") f.y = sky.height + 8;
+      }
+      x.save();
+      x.translate(f.x, f.y);
+      x.rotate(f.a);
+      if (SEASON === "snow") {
+        x.globalAlpha = .85; x.fillStyle = "#fff"; x.strokeStyle = "rgba(143,184,230,.55)"; x.lineWidth = 1;
+        x.beginPath(); x.arc(0, 0, f.r, 0, 7); x.fill(); x.stroke();
+      } else if (SEASON === "petals" || SEASON === "leaves") {
+        x.globalAlpha = .8;
+        x.fillStyle = SEASON === "petals" ? (f.r > 4 ? "#ffb3d1" : "#ffd6e8") : (f.r > 4 ? "#f0a35a" : "#e9c28c");
+        x.beginPath(); x.ellipse(0, 0, f.r * 1.7, f.r * .85, 0, 0, 7); x.fill();
+      } else {
+        x.globalAlpha = .4 + .5 * Math.abs(Math.sin(f.a * 2)); x.fillStyle = "#ffd95a";
+        const s = f.r * 1.6;
+        x.beginPath(); x.moveTo(0, -s); x.lineTo(s * .25, -s * .25); x.lineTo(s, 0); x.lineTo(s * .25, s * .25);
+        x.lineTo(0, s); x.lineTo(-s * .25, s * .25); x.lineTo(-s, 0); x.lineTo(-s * .25, -s * .25); x.closePath(); x.fill();
+      }
+      x.restore();
+    });
+  }
+  function startSky() {
+    sizeSky();
+    flakes = Array.from({ length: innerWidth < 600 ? 18 : 30 }, () => newFlake(false));
+    cancelAnimationFrame(skyRaf);
+    skyLast = 0;
+    skyRaf = requestAnimationFrame(skyFrame);
+    sky.style.display = "block";
+  }
+  function stopSky() { cancelAnimationFrame(skyRaf); sky.style.display = "none"; }
+  addEventListener("resize", () => { if (skyOn) sizeSky(); });
+  const skyBtn = mk("button", "", { snow: "❄️", petals: "🌸", sparkle: "✨", leaves: "🍂" }[SEASON]);
+  skyBtn.type = "button";
+  skyBtn.id = "uxSkyBtn";
+  skyBtn.title = "Seasonal magic on / off";
+  skyBtn.style.opacity = skyOn ? "" : ".4";
+  skyBtn.onclick = () => {
+    skyOn = !skyOn;
+    lsSet("uxSky", skyOn ? "on" : "off");
+    if (skyOn) startSky(); else stopSky();
+    skyBtn.style.opacity = skyOn ? "" : ".4";
+  };
+  const dockWatch = setInterval(() => { const d = byId("toolsDock"); if (d) { d.appendChild(skyBtn); clearInterval(dockWatch); } }, 800);
+  if (skyOn) startSky();
+
+  /* ================= PHONE TAB BAR ================= */
+  const bar = mk("nav");
+  bar.id = "uxTabs";
+  const tabBtns = {};
+  [["home", "🏠", "Home"], ["vlogs", "🎬", "Vlogs"], ["inbox", "💌", "Chats"], ["alerts", "🔔", "Alerts"], ["me", "👤", "Me"], ["more", "☰", "More"]]
+    .forEach(([k, i, l]) => {
+      const b = mk("button");
+      b.type = "button";
+      b.append(mk("span", "i", i), mk("span", "l", l));
+      b.onclick = () => {
+        if (!currentProfile) return;
+        if (k === "me") openProfile(currentProfile.id);
+        else if (k === "more") openMore();
+        else if (SECTIONS[k]) showSection(k);
+      };
+      bar.appendChild(b);
+      tabBtns[k] = b;
+    });
+  document.body.appendChild(bar);
+
+  function openMore() {
+    const { card, close } = sheet("Everything ♡");
+    const grid = mk("div", "ux-more");
+    document.querySelectorAll("#community .community-nav button").forEach(src => {
+      if (src.classList.contains("hidden")) return;
+      const b = mk("button", "", src.textContent.trim());
+      b.type = "button";
+      b.onclick = () => { close(); src.click(); };
+      grid.appendChild(b);
+    });
+    if (coinsOn) {
+      const s = mk("button", "", "🪙 Coin shop");
+      s.type = "button";
+      s.onclick = openShop;
+      grid.appendChild(s);
+    }
+    card.appendChild(grid);
+  }
+
+  function paintTabs(s) {
+    const mine = s === "view" && !!currentProfile && viewingId === currentProfile.id;
+    Object.keys(tabBtns).forEach(k => tabBtns[k].classList.toggle("on", k === s || (k === "me" && mine)));
+  }
+
+  setInterval(() => {
+    const inside = byId("community").style.display === "block" && !!currentProfile;
+    document.body.classList.toggle("ux-in", inside);
+    coinPill.classList.toggle("hidden", !(inside && coinsOn));
+    const copy = (k, sel) => {
+      const src = document.querySelector(sel);
+      const t = src ? src.textContent : "";
+      let b = tabBtns[k].querySelector(".b");
+      if (!t) { if (b) b.remove(); return 0; }
+      if (!b) { b = mk("span", "b"); tabBtns[k].appendChild(b); }
+      b.textContent = t;
+      return t === "9+" ? 10 : parseInt(t, 10) || 0;
+    };
+    const n = copy("inbox", "#inboxNav .inbox-badge") + copy("alerts", "#alertsNav .al-badge");
+    document.title = (n ? "(" + n + ") " : "") + "UNKNOWN ♡";
+  }, 1000);
+
+  /* ================= LOADING SHIMMERS + CUTE EMPTY STATES ================= */
+  const WATCH = { homeFeed: "🌱", membersGrid: "🐰", inboxList: "💬", inboxFriends: "🐰", alertsList: "🔔", wallList: "💌", viewPosts: "📝", friendRequests: "🧸", friendsList: "🧸", myPostsList: "📝", adminList: "🛡️", sfRes: "🔍" };
+  function tidy(el) {
+    const icon = WATCH[el.id] || (el.matches && el.matches("#vlogFeedSection [data-list]") ? "🎬" : null);
+    if (!icon) return;
+    const plain = el.children.length === 0;
+    const t = plain ? el.textContent.trim() : "";
+    el.classList.toggle("ux-loading", plain && /^(Loading|Searching)/.test(t));
+    const empty = plain && /^(No |Nothing found|Your friends will|You haven.t posted|Add friends|Not following)/.test(t);
+    el.classList.toggle("ux-empty", empty);
+    if (empty) el.dataset.uxIcon = icon;
+  }
+  new MutationObserver(list => {
+    const done = new Set();
+    list.forEach(m => {
+      const t = m.target;
+      if (t.nodeType !== 1 || done.has(t)) return;
+      done.add(t);
+      tidy(t);
+      if (t.id === "wallList") t.querySelectorAll(".wall-item .post-body").forEach(b => { if (/^🎁/.test(b.textContent)) b.classList.add("ux-giftmsg"); });
+    });
+  }).observe(byId("community"), { childList: true, subtree: true });
+
+  /* ================= DOUBLE-TAP A PHOTO TO LIKE ================= */
+  let lastTap = { t: 0, el: null };
+  document.addEventListener("pointerup", e => {
+    const img = e.target.closest && e.target.closest("article.post-card > img");
+    if (!img) return;
+    const card = img.closest("article.post-card");
+    const now = Date.now();
+    if (lastTap.el === card && now - lastTap.t < 320) {
+      lastTap = { t: 0, el: null };
+      const like = card.querySelector(".post-actions button");
+      if (like && !/♥/.test(like.textContent)) like.click();
+      burst(e.clientX, e.clientY, ["💖", "💕", "✨"], 10);
+      try { navigator.vibrate && navigator.vibrate(15); } catch (_) {}
+    } else lastTap = { t: now, el: card };
+  });
+
+  /* ================= WELCOME TOUR ================= */
+  function tour() {
+    if (!currentProfile) return;
+    const key = "uxTour:" + currentProfile.id;
+    if (lsGet(key)) return;
+    lsSet(key, "1");
+    const steps = [
+      ["🎀", "Welcome to UNKNOWN!", "This is your little corner of the internet. Here's a quick tour ♡"],
+      ["✏️", "Make it yours", "Open your profile and tap ✏️ to pick a theme, layout, music and stickers."],
+      ["📸", "Share your world", "Post blogs, stories and vlogs, and answer the question of the day on Home."],
+      ["🪙", "Earn coins", "Log in daily, post and play games to earn coins. Spend them in the shop by tapping 🪙 at the top."]
+    ];
+    let i = 0;
+    const wrap = mk("div", "ux-sheet ux-tour");
+    const card = mk("div", "ux-card");
+    wrap.appendChild(card);
+    document.body.appendChild(wrap);
+    const paint = () => {
+      const [e, t, d] = steps[i];
+      card.replaceChildren(mk("div", "ux-te", e), mk("h3", "", t), mk("p", "ux-sub", d));
+      const dots = mk("div", "ux-dots");
+      steps.forEach((_, j) => dots.appendChild(mk("i", j === i ? "on" : "")));
+      const next = mk("button", "primary full", i < steps.length - 1 ? "Next ♡" : "Let's go ✨");
+      next.type = "button";
+      next.onclick = () => { if (i < steps.length - 1) { i++; paint(); } else wrap.remove(); };
+      const skip = mk("button", "link-btn", "Skip");
+      skip.type = "button";
+      skip.style.marginTop = "10px";
+      skip.onclick = () => wrap.remove();
+      card.append(dots, next, skip);
+    };
+    paint();
+  }
+
+  /* ================= HOOK EVERYTHING IN ================= */
+  const baseRender = renderProfileView;
+  renderProfileView = async function (profile) {
+    const r = await baseRender(profile);
+    try {
+      applyFrame(profile);
+      const tr = ITEMS[profile.cursor_trail];
+      trailEmoji = tr && tr.k === "trail" ? tr.e : null;
+      const mine = !!currentProfile && profile.id === currentProfile.id;
+      giftBtn.classList.toggle("hidden", mine || blocked(profile.id) || !coinsOn);
+      showTop8(profile).catch(() => {});
+      showPet(profile).catch(() => {});
+      showVisits(profile).catch(() => {});
+      trackVisit(profile).catch(() => {});
+    } catch (err) { console.warn("Glow-up profile:", err); }
+    return r;
+  };
+
+  let lastSec = "";
+  const baseShow = showSection;
+  showSection = function (s) {
+    baseShow(s);
+    if (s !== "view") trailEmoji = null;
+    paintTabs(s);
+    if (s === "home") loadQotd();
+    if (s === "profile") loadTop8Editor();
+    if (s !== lastSec) { lastSec = s; if (s !== "view") window.scrollTo({ top: 0 }); }
+  };
+
+  const baseComm = showCommunity;
+  showCommunity = async function (user) {
+    await baseComm(user);
+    if (!currentProfile) return;
+    coinsOn = "coins" in currentProfile;
+    if (coinsOn) {
+      if (!Array.isArray(currentProfile.owned)) currentProfile.owned = [];
+      paintCoins();
+      coinPill.classList.remove("hidden");
+      earn("daily").then(d => { if (d > 0) ping("Daily gift: +" + d + " 🪙 ♡"); });
+    }
+    setTimeout(tour, 900);
+  };
+
+  byId("logoutButton").addEventListener("click", () => {
+    coinsOn = false;
+    trailEmoji = null;
+    qList.replaceChildren();
+    document.title = "UNKNOWN ♡";
+    document.querySelectorAll(".ux-sheet").forEach(s => s.remove());
+  });
+} catch (err) {
+  console.error("Glow-up add-on failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
