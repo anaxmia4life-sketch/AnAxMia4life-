@@ -19416,7 +19416,6 @@ try {
 } catch (err) {
   console.error("Weight graph + BMI scale failed:", err);
 }
-
 async function deleteAccount() {:
 try {
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -21719,4 +21718,4 @@ try {
       const { error: e } = await db.from("intake_log").insert({ user_id: currentProfile.id, day, meal, item: it.value.trim().slice(0, 80), cals: n >= 0 && n < 10000 ? n : null });
       if (e) return ping(e.message); intake();
     });
-    main.append(di, ch, r
+    main.append(di, ch, 
