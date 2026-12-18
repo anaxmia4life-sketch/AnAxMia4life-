@@ -13087,382 +13087,6 @@ body::after { bottom: auto !important; top: calc(100vh - 46px) !important; trans
 } catch (err) {
   console.error("Quotes / fonts / likes add-on failed:", err);
 }
-// =====================================================================
-// VLOGS: record or upload (15s / 30s / 1-5 min) + the Vloggies feed
-// 1) Run weight-and-vlogs.sql in Supabase first (the vlogs part)
-// 2) Paste this whole block right ABOVE the line that says:
-//    // ===== VLOGGIES: cute like + comment buttons, creator replies, ...
-//    (it has to come BEFORE that block so likes/comments attach to the vlogs)
-// =====================================================================
-try {
-  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
-  const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
-  const fmt = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
-
-  const BUCKET = "profile-images";
-  const MAX_MB = 50; /* Supabase free plan allows 50 MB per file. Raise this if your plan allows more. */
-  const LENGTHS = [[15, "15 sec"], [30, "30 sec"], [60, "1 min"], [120, "2 min"], [180, "3 min"], [240, "4 min"], [300, "5 min"]];
-
-  const css = document.createElement("style");
-  css.textContent = `
-#vlogRecSection{text-align:center}
-.vl-lens{display:flex;gap:6px;overflow-x:auto;justify-content:center;flex-wrap:wrap;margin:10px 0}
-.vl-lens button{border:1px solid #d7e1f0;background:#f0f6ff;color:#607493;border-radius:999px;padding:8px 14px;font-size:13px}
-.vl-lens button.on{background:#fceaf2;border-color:#e9b9ce;font-weight:700}
-.vl-lens button:disabled{opacity:.5}
-.vl-stage{position:relative;width:min(100%,380px);aspect-ratio:9/16;max-height:62vh;margin:10px auto;background:#000;border-radius:22px;overflow:hidden;box-shadow:0 10px 26px rgba(52,68,93,.3)}
-.vl-cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.vl-cam.mir{transform:scaleX(-1)}
-.vl-time{position:absolute;top:12px;left:12px;z-index:4;padding:3px 12px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;font-size:13px;font-weight:700}
-.vl-prog{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(255,255,255,.3);z-index:4}
-.vl-prog i{display:block;height:100%;width:0;background:#ff8fb1}
-.vl-main{display:flex;align-items:center;justify-content:space-between;gap:10px;width:min(100%,380px);margin:0 auto;padding:12px 14px;border-radius:22px;background:#14101f}
-.vl-main button{border:0;border-radius:999px;padding:11px 14px;background:rgba(255,255,255,.16);color:#fff;font-size:13px}
-.vl-main span{display:block;min-width:80px}
-.vl-main .vl-rbtn{width:66px;height:66px;padding:0;border-radius:50%;background:#fff;border:5px solid #e9879f}
-.vl-main .vl-rbtn.on{background:#e9879f;border-color:#fff;border-radius:18px}
-.vl-or{margin:12px 0 4px}
-.vl-or button{border:2px dashed #bfc7e8;background:#f3f8ff;color:#687b9c;border-radius:16px;padding:12px 18px}
-.vl-pv{display:block;width:min(100%,380px);max-height:62vh;margin:10px auto;border-radius:20px;background:#000}
-#vlogRecSection [data-post-ui] input{max-width:380px;margin:8px auto}
-#vlogRecSection [data-post-ui] button{max-width:380px;margin:8px auto 0;display:block}
-.vl-card .vl-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.vl-card .vl-head img{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid var(--pink);background:var(--blue);flex:none}
-.vl-card .vl-head .meta{font-size:12px;color:var(--muted)}
-.vl-card video{display:block;width:100%;max-height:70vh;border-radius:14px;background:#000;margin:8px 0}
-.vl-newbtn{display:block;width:100%;border:0;border-radius:18px;padding:14px;margin:6px 0 12px;background:linear-gradient(135deg,#ff9ec7,#bfc7e8);color:#34445D;font-weight:800;font-size:15px}
-`;
-  document.head.appendChild(css);
-
-  /* ---------- the two pages ---------- */
-  const sec = mk("section", "panel hidden");
-  sec.id = "vlogRecSection";
-  sec.innerHTML = `
-    <h2>NEW VLOG 🎬</h2>
-    <p class="subtitle">Record right here or upload a video. Pick how long it can be ♡</p>
-    <div class="vl-lens" data-len></div>
-    <div data-rec-ui>
-      <div class="vl-stage" data-stage>
-        <video class="vl-cam" muted playsinline autoplay></video>
-        <div class="vl-time" data-time></div>
-        <div class="vl-prog"><i data-prog></i></div>
-      </div>
-      <div class="vl-main">
-        <button type="button" data-flip>🔄 Flip</button>
-        <button type="button" class="vl-rbtn" data-rec aria-label="Record"></button>
-        <span></span>
-      </div>
-      <div class="vl-or"><button type="button" data-up>📁 Upload from gallery</button></div>
-      <input type="file" accept="video/*" class="hidden" data-file>
-    </div>
-    <div class="hidden" data-post-ui>
-      <video class="vl-pv" controls playsinline></video>
-      <input data-cap maxlength="200" placeholder="Write a caption... ♡" autocomplete="off">
-      <button type="button" class="primary full" data-post>POST VLOG ♡</button>
-      <button type="button" class="secondary full" data-retake>↺ Retake / pick another</button>
-    </div>
-    <p class="status" data-msg></p>`;
-  byId("membersSection").before(sec);
-
-  const feed = mk("section", "panel hidden");
-  feed.id = "vlogFeedSection";
-  feed.innerHTML = `
-    <h2>VLOGGIES 🎀</h2>
-    <p class="subtitle">Every vlog members have posted ♡</p>
-    <button type="button" class="vl-newbtn" data-add>🎥 Post a vlog</button>
-    <div data-list>Loading...</div>`;
-  byId("membersSection").before(feed);
-
-  SECTIONS.vlogs = "vlogFeedSection";
-  SECTIONS.vlogrec = "vlogRecSection";
-
-  const nav = mk("button", "", "Vlog 🎥");
-  nav.type = "button";
-  nav.id = "vlogNav";
-  (byId("blogNav") || byId("chatNav")).after(nav);
-  nav.addEventListener("click", () => showSection("vlogrec"));
-  feed.querySelector("[data-add]").addEventListener("click", () => showSection("vlogrec"));
-
-  /* ---------- recorder ---------- */
-  const $ = s => sec.querySelector(s);
-  const cam = $(".vl-cam"), recBtn = $("[data-rec]"), timeEl = $("[data-time]"), prog = $("[data-prog]");
-  const say = (t, bad) => { const m = $("[data-msg]"); m.textContent = t || ""; m.style.color = bad ? "#b34c64" : "#557c66"; };
-  const S = { facing: "user", stream: null, rec: null, chunks: [], max: 30, recording: false, t0: 0, timer: 0, cancel: false, blob: null, url: "", ext: "mp4", busy: false, active: false };
-  let camTok = 0;
-
-  const lenBox = $("[data-len]");
-  const lenBtns = LENGTHS.map(([s, l]) => {
-    const b = mk("button", s === S.max ? "on" : "", l);
-    b.type = "button";
-    b.addEventListener("click", () => { if (S.recording) return; S.max = s; paintLen(); });
-    lenBox.appendChild(b);
-    return [s, b];
-  });
-  function paintLen() {
-    lenBtns.forEach(([s, b]) => b.classList.toggle("on", s === S.max));
-    timeEl.textContent = "0:00 / " + fmt(S.max);
-    prog.style.width = "0%";
-  }
-
-  function stopCam() {
-    camTok++;
-    if (S.stream) S.stream.getTracks().forEach(t => t.stop());
-    S.stream = null;
-    cam.srcObject = null;
-  }
-  async function startCam() {
-    stopCam();
-    const my = camTok;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
-      say("Recording isn't supported in this browser. Use Upload instead ♡");
-      recBtn.disabled = true;
-      return;
-    }
-    recBtn.disabled = false;
-    let st;
-    try {
-      st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: S.facing, width: { ideal: 720 } }, audio: true });
-    } catch (_) {
-      try {
-        st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: S.facing } });
-        say("Mic is off, so this will be video only.");
-      } catch (e2) {
-        say("Couldn't open the camera: " + (e2.message || e2), true);
-        return;
-      }
-    }
-    if (my !== camTok || !S.active) { st.getTracks().forEach(t => t.stop()); return; }
-    S.stream = st;
-    cam.srcObject = st;
-    cam.classList.toggle("mir", S.facing === "user");
-    cam.play().catch(() => {});
-  }
-
-  function lockLen(on) { lenBtns.forEach(([, b]) => { b.disabled = on; }); }
-
-  function startRec() {
-    if (!S.stream || S.recording) return;
-    S.cancel = false;
-    S.chunks = [];
-    const types = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp8,opus", "video/webm"];
-    const mime = types.find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (_) { return false; } }) || "";
-    const opts = { videoBitsPerSecond: 1100000, audioBitsPerSecond: 64000 };
-    if (mime) opts.mimeType = mime;
-    try { S.rec = new MediaRecorder(S.stream, opts); }
-    catch (err) { say("Couldn't start recording: " + (err.message || err), true); return; }
-    S.rec.ondataavailable = e => { if (e.data && e.data.size) S.chunks.push(e.data); };
-    S.rec.onstop = finish;
-    S.rec.start(1000);
-    S.recording = true;
-    S.t0 = Date.now();
-    recBtn.classList.add("on");
-    lockLen(true);
-    say("");
-    S.timer = setInterval(() => {
-      const s = (Date.now() - S.t0) / 1000;
-      timeEl.textContent = "● " + fmt(s) + " / " + fmt(S.max);
-      prog.style.width = Math.min(100, s / S.max * 100) + "%";
-      if (s >= S.max) stopRec();
-    }, 200);
-  }
-  function stopRec() {
-    if (!S.recording) return;
-    S.recording = false;
-    clearInterval(S.timer);
-    recBtn.classList.remove("on");
-    lockLen(false);
-    try { S.rec.stop(); } catch (_) {}
-  }
-  function finish() {
-    if (S.cancel) return;
-    const type = (S.rec && S.rec.mimeType) || "video/mp4";
-    const blob = new Blob(S.chunks, { type });
-    if (blob.size < 2000) { say("That was too short. Try again ♡", true); paintLen(); return; }
-    showPreview(blob, type.indexOf("mp4") > -1 ? "mp4" : "webm");
-  }
-
-  function showPreview(blob, ext) {
-    if (S.url) URL.revokeObjectURL(S.url);
-    S.blob = blob;
-    S.ext = ext;
-    S.url = URL.createObjectURL(blob);
-    const pv = $(".vl-pv");
-    pv.src = S.url;
-    $("[data-rec-ui]").classList.add("hidden");
-    $("[data-post-ui]").classList.remove("hidden");
-    lenBox.classList.add("hidden");
-    stopCam();
-    say(Math.round(blob.size / 1048576 * 10) / 10 + " MB ♡");
-  }
-
-  function backToRecorder() {
-    if (S.url) { URL.revokeObjectURL(S.url); S.url = ""; }
-    S.blob = null;
-    $(".vl-pv").removeAttribute("src");
-    $("[data-cap]").value = "";
-    $("[data-rec-ui]").classList.remove("hidden");
-    $("[data-post-ui]").classList.add("hidden");
-    lenBox.classList.remove("hidden");
-    paintLen();
-    say("");
-    if (S.active) startCam();
-  }
-
-  recBtn.addEventListener("click", () => { S.recording ? stopRec() : startRec(); });
-  $("[data-flip]").addEventListener("click", () => {
-    if (S.recording) return;
-    S.facing = S.facing === "user" ? "environment" : "user";
-    startCam();
-  });
-  $("[data-retake]").addEventListener("click", backToRecorder);
-
-  /* upload from gallery */
-  const fileIn = $("[data-file]");
-  $("[data-up]").addEventListener("click", () => { if (!S.recording) fileIn.click(); });
-  fileIn.addEventListener("change", e => {
-    const f = e.target.files[0];
-    e.target.value = "";
-    if (!f) return;
-    if (!f.type.startsWith("video/")) { say("Please choose a video ♡", true); return; }
-    if (f.size > MAX_MB * 1048576) { say("That video is " + Math.round(f.size / 1048576) + " MB. The limit is " + MAX_MB + " MB. Try a shorter one ♡", true); return; }
-    const url = URL.createObjectURL(f), probe = document.createElement("video");
-    probe.preload = "metadata";
-    probe.onloadedmetadata = () => {
-      const d = probe.duration;
-      URL.revokeObjectURL(url);
-      if (isFinite(d) && d > S.max + 1) {
-        say("That video is " + fmt(d) + ". Pick a longer length above (up to 5 min) or a shorter video ♡", true);
-        return;
-      }
-      const t = f.type;
-      showPreview(f, t.indexOf("quicktime") > -1 ? "mov" : t.indexOf("webm") > -1 ? "webm" : "mp4");
-    };
-    probe.onerror = () => { URL.revokeObjectURL(url); showPreview(f, "mp4"); };
-    probe.src = url;
-  });
-
-  /* post it */
-  $("[data-post]").addEventListener("click", async () => {
-    if (S.busy || !S.blob || !currentProfile) return;
-    if (S.blob.size > MAX_MB * 1048576) { say("This video is over " + MAX_MB + " MB. Record a shorter one ♡", true); return; }
-    S.busy = true;
-    const btn = $("[data-post]");
-    btn.disabled = true;
-    say("Uploading your vlog... this can take a minute ⏳");
-    let path = "";
-    try {
-      path = currentProfile.id + "/vlog-" + Date.now() + "-" + Math.floor(Math.random() * 100000) + "." + S.ext;
-      const ctype = (S.blob.type || "video/mp4").split(";")[0];
-      const up = await db.storage.from(BUCKET).upload(path, S.blob, { contentType: ctype, upsert: false });
-      if (up.error) throw up.error;
-      const url = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-      const { error } = await db.from("vlogs").insert({
-        user_id: currentProfile.id, video_url: url, caption: $("[data-cap]").value.trim().slice(0, 200) || null
-      });
-      if (error) { try { await db.storage.from(BUCKET).remove([path]); } catch (_) {} throw error; }
-      ping("Vlog posted ♡");
-      backToRecorder();
-      showSection("vlogs");
-    } catch (err) {
-      const m = String(err.message || err);
-      say(/relation|schema cache|does not exist/i.test(m) ? "Run the vlogs SQL in Supabase first ♡" : m, true);
-    }
-    S.busy = false;
-    btn.disabled = false;
-  });
-
-  function enterRec() {
-    S.active = true;
-    paintLen();
-    backToRecorder();
-  }
-  function leaveRec() {
-    if (!S.active) return;
-    S.active = false;
-    S.cancel = true;
-    if (S.recording) { S.recording = false; clearInterval(S.timer); try { S.rec.stop(); } catch (_) {} }
-    recBtn.classList.remove("on");
-    lockLen(false);
-    stopCam();
-    if (S.url) { URL.revokeObjectURL(S.url); S.url = ""; }
-    S.blob = null;
-  }
-
-  /* ---------- the Vloggies feed ---------- */
-  let feedTok = 0;
-  function card(r) {
-    const p = profileCache.get(r.user_id);
-    const el = mk("article", "post-card vl-card");
-    const head = mk("div", "vl-head");
-    const av = document.createElement("img");
-    av.src = safeUrl(p && p.avatar_url) || PLACEHOLDER_AVATAR;
-    av.alt = "";
-    const who = mk("div");
-    who.appendChild(profileLink(r.user_id, nameOfProfile(p)));
-    who.appendChild(mk("div", "meta", r.created_at ? new Date(r.created_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""));
-    head.append(av, who);
-    el.appendChild(head);
-
-    const v = document.createElement("video");
-    v.src = r.video_url;
-    v.controls = true;
-    v.playsInline = true;
-    v.preload = "metadata";
-    el.appendChild(v);
-
-    if (r.caption) el.appendChild(mk("p", "post-body", r.caption));
-
-    if (currentProfile && r.user_id === currentProfile.id) {
-      const del = mk("button", "danger", "🗑 Delete");
-      del.type = "button";
-      del.addEventListener("click", async () => {
-        if (!confirm("Delete this vlog? This can't be undone.")) return;
-        del.disabled = true;
-        const { error } = await db.from("vlogs").delete().eq("id", r.id).eq("user_id", currentProfile.id);
-        if (error) { alert(error.message); del.disabled = false; return; }
-        const part = String(r.video_url).split("/" + BUCKET + "/")[1];
-        if (part) { try { await db.storage.from(BUCKET).remove([decodeURIComponent(part.split("?")[0])]); } catch (_) {} }
-        el.remove();
-      });
-      el.appendChild(del);
-    }
-    return el;
-  }
-
-  async function loadFeed() {
-    if (!currentProfile) return;
-    const my = ++feedTok, list = feed.querySelector("[data-list]");
-    list.textContent = "Loading...";
-    const { data, error } = await db.from("vlogs").select("*").order("created_at", { ascending: false }).limit(30);
-    if (my !== feedTok) return;
-    if (error) {
-      list.textContent = /relation|schema cache|does not exist/i.test(error.message) ? "Vlogs aren't set up yet. Run the vlogs SQL in Supabase ♡" : error.message;
-      return;
-    }
-    const rows = (data || []).filter(r => safeUrl(r.video_url));
-    await ensureProfiles(rows.map(r => r.user_id));
-    if (my !== feedTok) return;
-    list.replaceChildren();
-    if (!rows.length) { list.textContent = "No vlogs yet. Be the first to post one ♡"; return; }
-    rows.forEach(r => list.appendChild(card(r)));
-  }
-
-  const baseShow = showSection;
-  showSection = function (s) {
-    if (s !== "vlogrec") leaveRec();
-    baseShow(s);
-    if (s === "vlogrec") enterRec();
-    if (s === "vlogs") loadFeed();
-  };
-
-  byId("logoutButton").addEventListener("click", () => {
-    leaveRec();
-    feedTok++;
-    feed.querySelector("[data-list]").replaceChildren();
-  });
-} catch (err) {
-  console.error("Vlogs add-on failed:", err);
-}
 // ===== VLOGGIES: cute like + comment buttons, creator replies, vlog alerts, "Vloggies" top button =====
 // PASTE THIS right ABOVE the line:  async function deleteAccount() {
 try {
@@ -21698,6 +21322,276 @@ try {
   const fmtShort = d => SH[d.getDay()] + " · " + MS[d.getMonth()] + " " + d.getDate() + (we(d) ? " 🌸" : "");
 
   setInterval(() => {
-        }, 1000);
-} catch (err) { console.error(err); }
-// ===== JOURNAL: Goals tab (BMI, motivation, customizable, any goal weight) =====
+    document.querySelectorAll(".jr-ed .tp:not([data-dt])").forEach(decorate);
+
+    /* page list + journal cards: iso dates become weekdays */
+    document.querySelectorAll("#jrMain .jr-card small").forEach(s => {
+      const d = parse(s.textContent.trim());
+      if (d) { s.textContent = fmtShort(d); s.classList.add("dt-small"); if (we(d)) s.classList.add("we"); }
+    });
+
+    /* intake: weekday under the date picker + weekday names in the 7-day list */
+    const di = document.querySelector('#jrMain > input[type="date"]');
+    if (di) {
+      let note = di.nextElementSibling;
+      if (!note || !note.classList.contains("dt-note")) { note = mk("div", "dt-note"); di.after(note); }
+      const d = parse(di.value);
+      if (d) {
+        const t = WD[d.getDay()] + ", " + MS[d.getMonth()] + " " + d.getDate() + " · " + (we(d) ? "🌸 Weekend" : "☀️ Weekday");
+        if (note.textContent !== t) note.textContent = t;
+        note.classList.toggle("we", we(d));
+      }
+    }
+    document.querySelectorAll("#jrMain small").forEach(s => {
+      const m = /^(\d{2})-(\d{2}) · (\d+)$/.exec(s.textContent.trim());
+      if (!m) return;
+      const now = new Date();
+      let d = new Date(now.getFullYear(), +m[1] - 1, +m[2]);
+      if (d > now) d = new Date(now.getFullYear() - 1, +m[1] - 1, +m[2]);
+      s.textContent = SH[d.getDay()] + " " + d.getDate() + " · " + m[3] + " cal" + (we(d) ? " 🌸" : "");
+      if (we(d)) s.classList.add("dt-small", "we");
+    });
+  }, 500);
+} catch (err) {
+  console.error("Journal dates + cuter pages failed:", err);
+}
+// ===== INTAKE: month calendar + cuter diary =====
+try {
+  const sec = byId("journalSection"), main = byId("jrMain"), tabs = sec && sec.querySelector(".jr-tabs");
+  if (!tabs) throw new Error("Journal tab not found.");
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const parse = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); return new Date(+m[1], +m[2] - 1, +m[3]); };
+  const add = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const we = d => d.getDay() === 0 || d.getDay() === 6;
+  const WD = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const SH = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  const MO = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const MEALS = [["Breakfast","🥞"],["Lunch","🥗"],["Dinner","🍝"],["Snack","🍪"]];
+  const todayStr = () => iso(new Date());
+  let day = todayStr(), view = new Date(), tok = 0;
+  view = new Date(view.getFullYear(), view.getMonth(), 1);
+  let hide = false; try { hide = localStorage.getItem("nkHide") === "1"; } catch (_) {}
+
+  const css = document.createElement("style");
+  css.textContent = `
+.nk-hero{display:flex;align-items:center;gap:10px;margin:6px 0 10px;padding:12px;border-radius:24px;background:linear-gradient(135deg,#fff0f6,#eaf4ff);border:2px solid #f5c6d8}
+.nk-hero.we{background:linear-gradient(135deg,#ffe0ee,#fff3e0)}
+.nk-arrow{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:#fff;color:#34445D;font-size:20px;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.nk-arrow:disabled{opacity:.3}
+.nk-mid{flex:1;display:flex;align-items:center;gap:12px;min-width:0}
+.nk-num{flex:none;width:64px;height:64px;border-radius:20px;background:#bfc7e8;color:#fff;font-size:36px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 #34445D}
+.nk-hero.we .nk-num{background:linear-gradient(135deg,#ff9ec7,#e9879f)}
+.nk-wd{font-size:21px;font-weight:800;line-height:1.1;color:#34445D}
+.nk-mo{font-size:13px;color:#8996AA}
+.nk-badge{display:inline-block;margin:4px 4px 0 0;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;background:#34445D;color:#fff}
+.nk-badge.we{background:#e9879f}.nk-badge.td{background:#6bb4e6}
+
+.nk-calbox{margin:0 0 12px;padding:12px;border-radius:24px;background:#fffdfb;border:2px solid #dce7f5;box-shadow:0 4px 0 #dce7f5}
+.nk-calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.nk-calhead b{flex:1;text-align:center;font-size:17px;color:#34445D;font-family:"DM Serif Display",serif}
+.nk-calhead button{flex:none;border:0;border-radius:50%;width:34px;height:34px;background:#f0f6ff;color:#34445D;font-size:18px}
+.nk-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.nk-cal .h{text-align:center;font-size:11px;font-weight:800;padding:4px 0;color:#8996AA}
+.nk-cal .h.we{color:#e9879f}
+.nk-cal button{position:relative;aspect-ratio:1;border:2px solid transparent;border-radius:14px;background:#f7faff;color:#34445D;font-size:15px;font-weight:700;padding:0}
+.nk-cal button.we{background:#fff3f8;color:#e9879f}
+.nk-cal button.out{opacity:.35}
+.nk-cal button.td{border:2px dashed #6bb4e6}
+.nk-cal button.on{background:#34445D;color:#fff;border-color:#34445D}
+.nk-cal button.on.we{background:linear-gradient(135deg,#ff9ec7,#e9879f);border-color:#e9879f}
+.nk-cal button.has::after{content:"";position:absolute;bottom:4px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#ff8fb1}
+.nk-cal button.on.has::after{background:#fff}
+.nk-cal button:disabled{opacity:.25}
+
+.nk-tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.nk-tools button{border:1px solid #d7e1f0;background:#f0f6ff;color:#607493;border-radius:999px;padding:7px 14px;font-size:13px}
+.nk-tools button.on{background:#fceaf2;border-color:#e9b9ce;font-weight:700}
+.nk-meal{margin:12px 0;padding:12px 14px;border-radius:22px;background:#fffdfb;border:2px solid var(--mc);box-shadow:0 4px 0 var(--mc)}
+.nk-meal:nth-of-type(1){--mc:#ffd9a8}.nk-meal:nth-of-type(2){--mc:#bfe3cf}.nk-meal:nth-of-type(3){--mc:#f5c6d8}.nk-meal:nth-of-type(4){--mc:#d6c9f3}
+.nk-mh{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:16px;color:#34445D}
+.nk-mh small{font-weight:700;color:#8996AA;font-size:12px}
+.nk-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1.5px dashed #e8e0e8;font-size:15px;color:#34445D}
+.nk-item span{overflow-wrap:anywhere}
+.nk-item i{font-style:normal;color:#8996AA;font-size:12px;margin-left:6px}
+.nk-item button{border:0;background:none;color:#b8a5b0;font-size:15px}
+.nk-empty{padding:8px 0;font-size:13px;color:#a8b0c0}
+.nk-add{display:flex;gap:6px;margin-top:8px}
+.nk-add input{margin:0;min-width:0;padding:10px 12px;border-radius:14px}
+.nk-add input.f{flex:1}.nk-add input.c{width:72px;flex:none}
+.nk-add button{flex:none;width:42px;border:0;border-radius:14px;background:#bfc7e8;color:#34445D;font-size:20px;font-weight:800}
+.nk-total{display:inline-block;margin:4px 0 6px;padding:4px 14px;border-radius:999px;background:var(--pink);font-weight:700;font-size:13px}
+.nk-lab{margin:18px 0 8px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.6}
+.nk-row{margin:6px 0}
+.nk-row span{font-size:13px;font-weight:700;color:#34445D}
+.nk-row.we span{color:#e9879f}.nk-row.td span{text-decoration:underline dotted}
+.nk-bar{height:12px;border-radius:99px;background:#f5e5ef;margin-top:3px;overflow:hidden}
+.nk-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb3d1,#bfc7e8)}
+.nk-row.we .nk-bar i{background:linear-gradient(90deg,#ff9ec7,#e9879f)}
+html[data-theme="dark"] .nk-calbox,html[data-theme="dark"] .nk-meal{background:#1b2036}
+html[data-theme="dark"] .nk-cal button{background:#27324f;color:#e8ebf7}
+html[data-theme="dark"] .nk-cal button.we{background:#3b2b48;color:#ff9ec7}
+`;
+  document.head.appendChild(css);
+
+  const pickDay = k => { day = k; const d = parse(k); view = new Date(d.getFullYear(), d.getMonth(), 1); render(); };
+
+  async function render() {
+    if (!currentProfile) return;
+    const my = ++tok, sel = parse(day), now = new Date(), today = todayStr();
+
+    /* the month grid: Monday-first, whole weeks */
+    const first = new Date(view.getFullYear(), view.getMonth(), 1);
+    const dim = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+    const lead = (first.getDay() + 6) % 7;
+    const cells = Math.ceil((lead + dim) / 7) * 7;
+    const gStart = add(first, -lead), gEnd = add(gStart, cells - 1);
+    const from = iso(add(now, -6) < gStart ? add(now, -6) : gStart);
+    const to = iso(gEnd > now ? gEnd : now);
+
+    const { data, error } = await db.from("intake_log").select("*").eq("user_id", currentProfile.id)
+      .gte("day", from).lte("day", to).order("created_at", { ascending: true }).limit(2000);
+    if (my !== tok || !btn.classList.contains("on")) return;
+    main.replaceChildren();
+    if (error) { main.textContent = /relation|schema cache|permission/i.test(error.message) ? "Run the grants SQL in Supabase first ♡" : error.message; return; }
+    const rows = data || [];
+    const by = {}; rows.forEach(r => { (by[r.day] = by[r.day] || []).push(r); });
+    const mine = by[day] || [];
+
+    /* hero for the chosen day */
+    const hero = mk("div", "nk-hero" + (we(sel) ? " we" : ""));
+    const prev = mk("button", "nk-arrow", "‹"), next = mk("button", "nk-arrow", "›");
+    prev.type = next.type = "button";
+    next.disabled = day >= today;
+    prev.addEventListener("click", () => pickDay(iso(add(sel, -1))));
+    next.addEventListener("click", () => pickDay(iso(add(sel, 1))));
+    const mid = mk("div", "nk-mid"), txt = mk("div");
+    txt.append(mk("div", "nk-wd", WD[sel.getDay()]), mk("div", "nk-mo", MO[sel.getMonth()] + " " + sel.getFullYear()));
+    txt.appendChild(mk("span", "nk-badge" + (we(sel) ? " we" : ""), we(sel) ? "🌸 Weekend" : "☀️ Weekday"));
+    if (day === today) txt.appendChild(mk("span", "nk-badge td", "Today ♡"));
+    mid.append(mk("div", "nk-num", String(sel.getDate())), txt);
+    hero.append(prev, mid, next);
+    main.appendChild(hero);
+
+    /* month calendar */
+    const box = mk("div", "nk-calbox"), head = mk("div", "nk-calhead");
+    const mPrev = mk("button", "", "‹"), mNext = mk("button", "", "›");
+    mPrev.type = mNext.type = "button";
+    const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    mNext.disabled = view >= thisMonth;
+    mPrev.addEventListener("click", () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); render(); });
+    mNext.addEventListener("click", () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); render(); });
+    head.append(mPrev, mk("b", "", MO[view.getMonth()] + " " + view.getFullYear()), mNext);
+    box.appendChild(head);
+
+    const grid = mk("div", "nk-cal");
+    ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].forEach((n, i) => grid.appendChild(mk("div", "h" + (i > 4 ? " we" : ""), n)));
+    for (let i = 0; i < cells; i++) {
+      const d = add(gStart, i), k = iso(d), b = mk("button", "", String(d.getDate())); b.type = "button";
+      b.className = [we(d) ? "we" : "", d.getMonth() !== view.getMonth() ? "out" : "", k === today ? "td" : "", k === day ? "on" : "", by[k] ? "has" : ""].filter(Boolean).join(" ");
+      b.disabled = k > today;
+      b.title = WD[d.getDay()] + ", " + MO[d.getMonth()] + " " + d.getDate();
+      b.addEventListener("click", () => pickDay(k));
+      grid.appendChild(b);
+    }
+    box.appendChild(grid);
+    main.appendChild(box);
+
+    /* tools */
+    const tools = mk("div", "nk-tools");
+    if (day !== today) { const t = mk("button", "", "↩ Back to today"); t.type = "button"; t.addEventListener("click", () => pickDay(today)); tools.appendChild(t); }
+    const hb = mk("button", hide ? "on" : "", hide ? "🙈 Numbers hidden" : "🙈 Hide numbers"); hb.type = "button";
+    hb.addEventListener("click", () => { hide = !hide; try { localStorage.setItem("nkHide", hide ? "1" : "0"); } catch (_) {} render(); });
+    tools.appendChild(hb);
+    main.appendChild(tools);
+
+    /* meal cards */
+    MEALS.forEach(([name, emoji]) => {
+      const items = mine.filter(r => r.meal === name);
+      const card = mk("div", "nk-meal");
+      const hd = mk("div", "nk-mh"); hd.appendChild(mk("span", "", emoji + " " + name));
+      const sum = items.reduce((a, r) => a + (r.cals || 0), 0);
+      if (!hide && sum > 0) hd.appendChild(mk("small", "", sum + " cal"));
+      card.appendChild(hd);
+      if (!items.length) card.appendChild(mk("div", "nk-empty", "Nothing logged yet ♡"));
+      items.forEach(r => {
+        const row = mk("div", "nk-item"), s = mk("span", "", r.item);
+        if (!hide && r.cals != null) s.appendChild(mk("i", "", r.cals + " cal"));
+        const x = mk("button", "", "✕"); x.type = "button";
+        x.addEventListener("click", async () => { await db.from("intake_log").delete().eq("id", r.id).eq("user_id", currentProfile.id); render(); });
+        row.append(s, x); card.appendChild(row);
+      });
+      const form = mk("div", "nk-add");
+      const f = document.createElement("input"); f.className = "f"; f.maxLength = 80; f.placeholder = "What did you have?"; f.autocomplete = "off";
+      const c = document.createElement("input"); c.className = "c"; c.type = "number"; c.inputMode = "numeric"; c.placeholder = "cal"; if (hide) c.style.display = "none";
+      const go = mk("button", "", "+"); go.type = "button";
+      const save = async () => {
+        if (!f.value.trim()) { f.focus(); return; }
+        go.disabled = true;
+        const n = parseInt(c.value, 10);
+        const { error: e } = await db.from("intake_log").insert({ user_id: currentProfile.id, day, meal: name, item: f.value.trim().slice(0, 80), cals: n >= 0 && n < 10000 ? n : null });
+        if (e) { ping(e.message); go.disabled = false; return; }
+        render();
+      };
+      go.addEventListener("click", save);
+      [f, c].forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); save(); } }));
+      form.append(f, c, go); card.appendChild(form);
+      main.appendChild(card);
+    });
+
+    if (!hide) {
+      const tot = mine.reduce((a, r) => a + (r.cals || 0), 0);
+      if (tot > 0) main.appendChild(mk("div", "nk-total", "Logged this day: " + tot + " cal"));
+    }
+
+    /* last 7 days */
+    main.appendChild(mk("div", "nk-lab", hide ? "Last 7 days · items logged" : "Last 7 days"));
+    const vals = [];
+    for (let i = 6; i >= 0; i--) { const d = add(now, -i), list = by[iso(d)] || []; vals.push([d, hide ? list.length : list.reduce((a, r) => a + (r.cals || 0), 0)]); }
+    const mx = Math.max(1, ...vals.map(v => v[1]));
+    vals.forEach(([d, v]) => {
+      const r = mk("div", "nk-row" + (we(d) ? " we" : "") + (iso(d) === today ? " td" : ""));
+      r.appendChild(mk("span", "", SH[d.getDay()] + " " + d.getDate() + " · " + v + (hide ? " item" + (v === 1 ? "" : "s") : " cal") + (we(d) ? " 🌸" : "")));
+      const bar = mk("div", "nk-bar"), fill = mk("i"); fill.style.width = Math.round(v / mx * 100) + "%";
+      bar.appendChild(fill); r.appendChild(bar); main.appendChild(r);
+    });
+    main.appendChild(mk("p", "subtitle", "Tracking should feel supportive, never stressful. If it ever starts to weigh on you, it's okay to take a break or talk to someone you trust ♡"));
+  }
+
+  /* swap the old Intake button for this one */
+  const old = Array.from(tabs.children).find(b => /Intake/.test(b.textContent));
+  if (!old) throw new Error("Intake button not found.");
+  const btn = old.cloneNode(true);
+  old.replaceWith(btn);
+  btn.addEventListener("click", () => {
+    tabs.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === btn));
+    pickDay(todayStr());
+  });
+} catch (err) {
+  console.error("Intake month calendar failed:", err);
+}
+/* ---------------------------------------------------------------
+   PART 1: VLOGS (members can upload + watch, like, comment)
+---------------------------------------------------------------- */
+try {
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
+  const blocked = id => { try { return SF.BLOCKED.has(id); } catch (_) { return false; } };
+  const MAX_VIDEO = 45 * 1024 * 1024;
+
+  let sec = byId("vlogFeedSection");
+  let created = false;
+  if (!sec) {
+    sec = mk("section", "panel hidden");
+    sec.id = "vlogFeedSection";
+    byId("membersSection").before(sec);
+    created = true;
+  }
+  SECTIONS.vlogs = "vlogFeedSection";
+
+  if (created) {
+    sec.innerHTML = '<h2>VLOGGIES 🎀</h2><p class="subtitle">Share little video moments ♡</p>' +
+      '<button type="button" class="primary full" id="vgPost">🎬 Post a vlog</button>' +
+      '<div id="vgFeed" style="margin-top:14px">Loading...</div>';
+  }
