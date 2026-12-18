@@ -21634,6 +21634,43 @@ try {
 .vx-cf input{margin:0;flex:1;min-width:0}
 .vx-cf button{border:0;border-radius:12px;padding:0 14px;background:var(--blue);color:var(--ink)}
 .vx-lab{margin:16px 0 8px;font-weight:700;color:#687b9c}
+.vx-cam{display:none;position:fixed;inset:0;z-index:100035;overflow-y:auto;border-radius:0;margin:0;padding:calc(10px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom));border:0;box-shadow:none}
+.vx-cam.open{display:block}
+.vx-x{display:block;margin:0 0 6px auto;border:0;border-radius:999px;padding:8px 16px;background:#fff;color:#34445D;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.vx-top{position:relative;overflow:hidden;margin:0 0 16px;padding:22px 14px 18px;border-radius:28px;text-align:center;background:linear-gradient(135deg,#fff0f6,#eaf4ff);border:3px solid #fff;box-shadow:0 0 0 3px #f5c6d8,0 10px 24px rgba(233,135,159,.22)}
+.vx-top::before{content:"";position:absolute;top:-8px;left:50%;width:90px;height:22px;transform:translateX(-50%) rotate(-3deg);background:repeating-linear-gradient(45deg,#f4a7b9 0 7px,rgba(255,255,255,.7) 7px 14px);border-radius:4px;opacity:.9}
+.vx-fx{position:absolute;font-size:22px;opacity:.75;pointer-events:none}
+.vx-title{font-family:"Pacifico","DM Serif Display",cursive;font-size:36px;line-height:1.2;color:#e9879f;text-shadow:2px 2px 0 #fff}
+.vx-sub{margin:2px 0 14px;font-size:14px;color:#8a6b7c}
+.vx-open{border:0;border-radius:999px;padding:14px 26px;font-weight:800;font-size:16px;color:#34445D;background:linear-gradient(135deg,#ff9ec7,#bfc7e8);box-shadow:0 5px 0 #e9b9ce}
+.vx-open:active{transform:translateY(3px);box-shadow:0 2px 0 #e9b9ce}
+.vx-ring{display:none;position:absolute;inset:0;border:24px solid #fff8e6;box-shadow:inset 0 0 40px #fff;pointer-events:none;z-index:2;border-radius:inherit}
+.vx-ring.on{display:block}
+.vx-ctl .s.on{background:#fff3b0;box-shadow:0 0 0 3px #ffd95a,0 3px 8px rgba(0,0,0,.15)}
+.vx-pv{max-width:360px;margin:14px auto 8px;position:relative;padding:12px}
+.vx-lab2{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:#704C60;opacity:.7;margin:12px 0 6px}
+.vx-dchips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.vx-dchips button{border:1px solid #d7e1f0;background:#fff;color:#607493;border-radius:999px;padding:7px 13px;font-size:13px}
+.vx-dchips button.on{background:#fceaf2;border-color:#e9879f;font-weight:700}
+.vx-dchips.em button{font-size:20px;padding:4px 9px}
+.vx-dec{position:relative}
+.vx-st{position:absolute;font-size:28px;line-height:1;z-index:3;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
+.vx-fl{position:absolute;inset:0;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:2}
+.vx-fl span{position:absolute;left:var(--l);bottom:-10%;font-size:18px;opacity:.85;animation:vxRise var(--d) linear var(--dl) infinite}
+@keyframes vxRise{from{bottom:-10%;transform:translateX(0)}50%{transform:translateX(12px)}to{bottom:105%;transform:translateX(-6px)}}
+@media (prefers-reduced-motion:reduce){.vx-fl{display:none}}
+@media (prefers-reduced-motion:no-preference){.vx-fx{animation:vxBob 3.4s ease-in-out infinite}.vx-st{animation:vxBob 3s ease-in-out infinite}}
+@keyframes vxBob{50%{transform:translateY(-6px) rotate(8deg)}}
+.vx-card.vxf-hearts{background:#fff7fa!important;color:#34445D!important;border:3px solid #f5c6d8!important;border-radius:26px!important}
+.vx-card.vxf-sparkle{color:#34445D!important;border:4px solid transparent!important;border-radius:24px!important;background:linear-gradient(#fffdfb,#fffdfb) padding-box,linear-gradient(135deg,#f5c6d8,#bfc7e8,#a9c9e9) border-box!important}
+.vx-card.vxf-bow{background:#fffafc!important;color:#34445D!important;border:3px solid #ffc9de!important;border-radius:22px!important;margin-top:20px}
+.vx-card.vxf-bow::before{content:"🎀";position:absolute;top:-24px;left:50%;transform:translateX(-50%);font-size:32px;z-index:3}
+.vx-card.vxf-polaroid{background:#fff!important;color:#34445D!important;border:10px solid #fff!important;border-bottom-width:36px!important;border-radius:3px!important;box-shadow:0 8px 22px rgba(0,0,0,.2)!important;transform:rotate(-.8deg)}
+.vx-card.vxf-cloud{background:linear-gradient(#eaf4ff,#fff)!important;color:#34445D!important;border:3px dotted #8fb8e6!important;border-radius:32px!important}
+.vx-card.vxf-winter{background:linear-gradient(#f4f9ff,#fff)!important;color:#34445D!important;border:3px solid #cfe3f7!important;border-radius:26px!important}
+.vx-card.vxf-pixel{background:#fffdf5!important;color:#34445D!important;border:4px solid #34445D!important;border-radius:0!important;box-shadow:5px 5px 0 #bfc7e8!important}
+html[data-theme="dark"] .vx-top{background:linear-gradient(135deg,#2a2140,#1d2a44);box-shadow:0 0 0 3px #3d4776}
+html[data-theme="dark"] .vx-sub{color:#cdb6c6}
 html[data-theme="dark"] .vx-card{background:#1b2036}
 html[data-theme="dark"] .vx-cam{background:linear-gradient(135deg,#2a2140,#1d2a44);border-color:#3d4776;box-shadow:0 5px 0 #3d4776}
 html[data-theme="dark"] .vx-cam h3{color:#f1d7e6}
@@ -21652,13 +21689,21 @@ html[data-theme="dark"] .vx-cam h3{color:#f1d7e6}
   SECTIONS.vlogs = "vlogFeedSection";
 
   sec.innerHTML = `
+    <div class="vx-top">
+      <span class="vx-fx" style="left:7%;top:20%">🎀</span><span class="vx-fx" style="right:8%;top:14%">✨</span><span class="vx-fx" style="left:12%;bottom:12%">🌸</span><span class="vx-fx" style="right:11%;bottom:16%">🦋</span>
+      <div class="vx-title">Vloggies</div>
+      <p class="vx-sub">Little videos from everyone ♡</p>
+      <button type="button" class="vx-open">🎥 Make a vlog</button>
+    </div>
     <div class="vx-cam">
+      <button type="button" class="vx-x" data-close>✕ Close</button>
       <h3>🎥 Make a vlog</h3>
       <div data-live>
         <div class="vx-stage">
           <video data-pre muted playsinline></video>
           <div class="vx-msg" data-msg>Opening your camera...</div>
           <div class="vx-time" data-time>0:00</div>
+          <div class="vx-ring"></div>
           <div class="vx-prog"><i data-bar></i></div>
         </div>
         <div class="vx-chips" data-lens></div>
@@ -21666,12 +21711,14 @@ html[data-theme="dark"] .vx-cam h3{color:#f1d7e6}
           <button type="button" class="s" data-gal title="Pick from gallery">🖼</button>
           <button type="button" class="vx-rec" data-rec aria-label="Record"></button>
           <button type="button" class="s" data-flip title="Flip camera">🔄</button>
+          <button type="button" class="s" data-flash title="Flash">⚡</button>
         </div>
         <input type="file" accept="video/*" class="hidden" data-file>
         <p class="vx-note" data-note></p>
       </div>
       <div class="vx-rev" data-rev>
-        <video data-play controls playsinline></video>
+        <div class="vx-pv vx-card" data-pv><video data-play controls playsinline></video></div>
+        <div class="vx-deco" data-deco></div>
         <input data-cap maxlength="200" placeholder="Add a caption... ♡ #hashtags work" autocomplete="off">
         <div class="vx-btnrow"><button type="button" data-retake>↩ Retake</button><button type="button" class="go" data-post>POST VLOG ♡</button></div>
         <p class="status" data-pmsg></p>
@@ -21681,6 +21728,88 @@ html[data-theme="dark"] .vx-cam h3{color:#f1d7e6}
     <div class="vx-feed" data-feed>Loading...</div>`;
   const $ = s => sec.querySelector(s);
   const pre = $("[data-pre]"), msg = $("[data-msg]"), timeEl = $("[data-time]"), bar = $("[data-bar]"), recBtn = $("[data-rec]");
+  const cam = $(".vx-cam"), ring = $(".vx-ring"), flashBtn = $("[data-flash]");
+
+  /* ---------- open / close the camera page ---------- */
+  function openCam() {
+    cam.classList.add("open");
+    if (result) { $("[data-live]").style.display = "none"; $("[data-rev]").style.display = "block"; drawDeco(); }
+    else startCam();
+  }
+  function closeCam() { stopCam(); cam.classList.remove("open"); }
+  $(".vx-open").addEventListener("click", openCam);
+  $("[data-close]").addEventListener("click", closeCam);
+
+  /* ---------- flash ---------- */
+  let flashOn = false, flashNoted = false;
+  async function applyFlash() {
+    const tr = stream && stream.getVideoTracks()[0];
+    let torch = false;
+    try {
+      const caps = tr && tr.getCapabilities ? tr.getCapabilities() : {};
+      torch = !!caps.torch;
+      if (torch) await tr.applyConstraints({ advanced: [{ torch: flashOn }] });
+    } catch (_) { torch = false; }
+    ring.classList.toggle("on", flashOn && !torch);
+    flashBtn.classList.toggle("on", flashOn);
+    if (flashOn && !torch && !flashNoted) { flashNoted = true; ping("No real flash on this camera, so I added a soft glow ✨"); }
+  }
+  flashBtn.addEventListener("click", () => {
+    if (!stream) { ping("Open the camera first ♡"); return; }
+    flashOn = !flashOn; applyFlash();
+  });
+
+  /* ---------- decorations (frame + stickers + sparkles) ---------- */
+  const FRAMES = [["", "None"], ["hearts", "Hearts ♡"], ["sparkle", "Sparkle ✦"], ["bow", "Bow 🎀"], ["polaroid", "Polaroid 📷"], ["cloud", "Cloud ☁️"], ["winter", "Winter ❄️"], ["pixel", "Pixel 👾"]];
+  const FOK = new Set(FRAMES.map(f => f[0]).filter(Boolean));
+  const STK = ["🎀", "🌸", "⭐", "🦋", "🐰", "🍓", "☁️", "💖", "🧸", "🌙", "✨", "🍪"];
+  const POS = ["top:-14px;left:-10px", "top:-14px;right:-10px", "bottom:-14px;left:-10px", "bottom:-14px;right:-10px", "top:-16px;left:44%", "bottom:-16px;left:44%"];
+  const D = { f: "", s: [], fl: false };
+  const parseDeco = raw => {
+    let d = raw;
+    if (typeof d === "string") { try { d = JSON.parse(d); } catch (_) { return null; } }
+    if (!d || typeof d !== "object") return null;
+    return { f: FOK.has(d.f) ? d.f : "", s: Array.isArray(d.s) ? d.s.filter(x => typeof x === "string" && x.length <= 8).slice(0, 6) : [], fl: d.fl === true };
+  };
+  function applyDeco(box, d) {
+    box.className = box.className.replace(/\bvxf-\w+/g, "").replace(/\bvx-dec\b/g, "").trim();
+    box.querySelectorAll(":scope > .vx-st, :scope > .vx-fl").forEach(n => n.remove());
+    if (!d || !(d.f || d.s.length || d.fl)) return;
+    box.classList.add("vx-dec");
+    if (d.f) box.classList.add("vxf-" + d.f);
+    d.s.forEach((e, i) => { const t = mk("span", "vx-st", e); t.style.cssText = POS[i % POS.length]; box.appendChild(t); });
+    if (d.fl) {
+      const layer = mk("div", "vx-fl"), pool = d.s.length ? d.s : ["✨", "💖", "🌸"];
+      for (let i = 0; i < 8; i++) {
+        const t = mk("span", "", pool[i % pool.length]);
+        t.style.setProperty("--l", (5 + Math.random() * 88).toFixed(0) + "%");
+        t.style.setProperty("--d", (5 + Math.random() * 5).toFixed(1) + "s");
+        t.style.setProperty("--dl", (-Math.random() * 8).toFixed(1) + "s");
+        layer.appendChild(t);
+      }
+      box.appendChild(layer);
+    }
+  }
+  function drawDeco() {
+    const holder = $("[data-deco]");
+    holder.replaceChildren();
+    const row = (label, items, on, tap, cls) => {
+      holder.appendChild(mk("div", "vx-lab2", label));
+      const box = mk("div", "vx-dchips " + (cls || "")); holder.appendChild(box);
+      items.forEach(([v, l]) => {
+        const b = mk("button", on(v) ? "on" : "", l); b.type = "button";
+        b.addEventListener("click", () => { tap(v); drawDeco(); });
+        box.appendChild(b);
+      });
+    };
+    row("Frame", FRAMES, v => D.f === v, v => { D.f = v; });
+    row("Stickers (up to 6)", STK.map(x => [x, x]), v => D.s.includes(v), v => {
+      const i = D.s.indexOf(v);
+      if (i >= 0) D.s.splice(i, 1); else if (D.s.length < 6) D.s.push(v); else ping("Up to 6 stickers ♡");
+    }, "em");
+    row("Floating sparkles", [[true, "✨ On"], [false, "Off"]], v => D.fl === v, v => { D.fl = v; });
+    applyDeco($("[data-pv]"), D);
+  }
 
   /* ---------- length chips ---------- */
   let secs = 30, lenBtns = [];
@@ -21707,6 +21836,7 @@ html[data-theme="dark"] .vx-cam h3{color:#f1d7e6}
       pre.srcObject = stream; pre.style.transform = facing === "user" ? "scaleX(-1)" : "";
       await pre.play().catch(() => {});
       msg.style.display = "none";
+      if (flashOn) applyFlash();
     } catch (err) {
       stream = null;
       msg.textContent = "Camera is blocked. Allow camera + microphone for this site in your browser settings, or tap 🖼 to pick a video.";
@@ -21716,6 +21846,7 @@ html[data-theme="dark"] .vx-cam h3{color:#f1d7e6}
     if (recording) { cancelled = true; try { rec.stop(); } catch (_) {} stopTimer(); }
     if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
     pre.srcObject = null;
+    flashOn = false; flashBtn.classList.remove("on"); ring.classList.remove("on");
   }
   function stopTimer() { clearInterval(tick); recording = false; recBtn.classList.remove("on"); timeEl.classList.remove("on"); bar.style.width = "0"; lenBtns.forEach(([, b]) => { b.disabled = false; }); }
 
@@ -21776,6 +21907,7 @@ html[data-theme="dark"] .vx-cam h3{color:#f1d7e6}
     $("[data-live]").style.display = "none";
     $("[data-rev]").style.display = "block";
     $("[data-play]").src = result.url;
+    drawDeco();
     $("[data-cap]").value = "";
     showMessage("vxPmsg", "");
   }
@@ -21796,13 +21928,22 @@ html[data-theme="dark"] .vx-cam h3{color:#f1d7e6}
       const up = await db.storage.from("profile-images").upload(path, result.blob, { contentType: ct, upsert: false });
       if (up.error) throw up.error;
       const url = db.storage.from("profile-images").getPublicUrl(path).data.publicUrl;
-      const { error } = await db.from("vlogs").insert({ user_id: currentProfile.id, video_url: url, caption: $("[data-cap]").value.trim().slice(0, 200) || null });
-      if (error) throw error;
+      const hasDeco = !!(D.f || D.s.length || D.fl);
+      const row = { user_id: currentProfile.id, video_url: url, caption: $("[data-cap]").value.trim().slice(0, 200) || null };
+      if (hasDeco) row.deco = JSON.stringify(D);
+      let ins = await db.from("vlogs").insert(row), decoNote = "";
+      if (ins.error && hasDeco && /deco|column|schema cache/i.test(ins.error.message)) {
+        delete row.deco;
+        ins = await db.from("vlogs").insert(row);
+        decoNote = "Posted! Decorations need one SQL line first (see chat) ♡";
+      }
+      if (ins.error) throw ins.error;
       URL.revokeObjectURL(result.url); result = null;
       $("[data-play]").removeAttribute("src");
-      ping("Vlog posted! ♡");
+      ping(decoNote || "Vlog posted! ♡");
       showMessage("vxPmsg", "");
-      await startCam();
+      D.f = ""; D.s = []; D.fl = false;
+      closeCam();
       loadFeed();
     } catch (err) { showMessage("vxPmsg", err.message || String(err), true); }
     b.disabled = false;
@@ -21890,6 +22031,7 @@ html[data-theme="dark"] .vx-cam h3{color:#f1d7e6}
       };
       send.addEventListener("click", post);
       inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); post(); } });
+      applyDeco(card, parseDeco(r.deco));
       feed.appendChild(card);
     });
   }
@@ -21897,11 +22039,11 @@ html[data-theme="dark"] .vx-cam h3{color:#f1d7e6}
   const baseShowV = showSection;
   showSection = function (s) {
     baseShowV(s);
-    if (s === "vlogs") { if (!result) startCam(); loadFeed(); }
-    else { stopCam(); sec.querySelectorAll(".vx-card video").forEach(v => v.pause()); }
+    if (s === "vlogs") loadFeed();
+    else { closeCam(); sec.querySelectorAll(".vx-card video").forEach(v => v.pause()); }
   };
   byId("logoutButton").addEventListener("click", () => {
-    stopCam(); tok++;
+    closeCam(); tok++;
     if (result) { URL.revokeObjectURL(result.url); result = null; }
     $("[data-feed]").replaceChildren();
   });
@@ -21961,6 +22103,15 @@ try {
 .wl-gauge i{position:absolute;top:-9px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:#fff;border:3px solid #34445D;font-style:normal;font-size:15px;line-height:24px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .wl-scale{display:flex;justify-content:space-between;font-size:10px;color:#8996AA;margin:0 2px}
 .wl-bmi{font-size:38px;font-weight:800;line-height:1}
+.wl-dial{max-width:320px;margin:4px auto 0}
+.wl-dial svg{display:block;width:100%;overflow:visible}
+.wl-leg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 2px}
+.wl-leg span{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:12px;background:#f7faff;font-size:12px;font-weight:700;color:#34445D;line-height:1.2}
+.wl-leg span small{display:block;font-weight:600;color:#8996AA;font-size:10px}
+.wl-leg i{flex:none;width:12px;height:12px;border-radius:50%}
+.wl-leg span.on{background:#fff;box-shadow:0 0 0 2px #34445D}
+html[data-theme="dark"] .wl-leg span{background:#27324f;color:#e8ebf7}
+html[data-theme="dark"] .wl-leg span.on{background:#1b2036;box-shadow:0 0 0 2px #bfc7e8}
 .wl-pill{display:inline-block;margin:6px 6px 0 0;padding:3px 12px;border-radius:999px;background:#fceaf2;font-size:12px;font-weight:700;color:#704C60}
 .wl-tip{margin:8px 0 0;padding:9px 12px;border-radius:14px;background:#fff7d9;font-size:13px;line-height:1.5}
 .wl-prog{height:16px;border-radius:99px;background:#f5e5ef;overflow:hidden;margin:6px 0}
@@ -22058,9 +22209,33 @@ html[data-theme="dark"] .wl-tip{background:#3a3520}
       const top = mk("div", "wl-row"); top.style.justifyContent = "space-between";
       const big = mk("div"); const bn = N(String(r1(bmi))); bn.className += " wl-bmi"; big.appendChild(bn);
       top.append(big, mk("span", "wl-pill", cat[1] + " " + cat[0])); c2.appendChild(top);
-      const g = mk("div", "wl-gauge"), pin = mk("i", "", cat[1]);
-      pin.style.left = (clamp(bmi, 15, 40) - 15) / 25 * 100 + "%"; g.appendChild(pin); c2.appendChild(g);
-      const sc = mk("div", "wl-scale"); ["15", "18.5", "25", "30", "40"].forEach(t => sc.appendChild(mk("span", "", t))); c2.appendChild(sc);
+      /* dial gauge */
+      const ang = b => Math.PI * (1 - (clamp(b, 15, 40) - 15) / 25);
+      const pt = (b, r) => [150 + r * Math.cos(ang(b)), 150 - r * Math.sin(ang(b))];
+      const arc = (b1, b2, col) => {
+        const p1 = pt(b1, 110), p2 = pt(b2, 110);
+        return '<path d="M' + p1[0].toFixed(1) + " " + p1[1].toFixed(1) + " A110 110 0 0 1 " + p2[0].toFixed(1) + " " + p2[1].toFixed(1) + '" fill="none" stroke="' + col + '" stroke-width="26" stroke-linecap="round"/>';
+      };
+      const ZONES = [[15, 18.5, "#a9c9e9", "Under", "below 18.5"], [18.5, 25, "#8fdcb4", "Healthy", "18.5 – 24.9"], [25, 30, "#ffd97a", "Above", "25 – 29.9"], [30, 40, "#ff9ec0", "High", "30 and up"]];
+      const zi = bmi < 18.5 ? 0 : bmi < 25 ? 1 : bmi < 30 ? 2 : 3;
+      const dial = mk("div", "wl-dial");
+      dial.innerHTML = '<svg viewBox="0 0 300 178" role="img" aria-label="BMI dial">' +
+        '<path d="M40 150 A110 110 0 0 1 260 150" fill="none" stroke="#f3eaf3" stroke-width="34" stroke-linecap="round"/>' +
+        ZONES.map(z => arc(z[0] + 0.35, z[1] - 0.35, z[2])).join("") +
+        [15, 18.5, 25, 30, 40].map(b => { const a = pt(b, 128), c = pt(b, 138); return '<text x="' + c[0].toFixed(1) + '" y="' + (c[1] + 3).toFixed(1) + '" font-size="9" fill="#8996AA" text-anchor="middle">' + b + "</text>"; }).join("") +
+        '<g class="wl-needle" style="transform-origin:150px 150px;transform:rotate(0deg)"><line x1="150" y1="150" x2="48" y2="150" stroke="#34445D" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="150" r="9" fill="#fff" stroke="#34445D" stroke-width="3.5"/><circle cx="40" cy="150" r="3.5" fill="#ff7bad"/></g>' +
+        '<circle cx="150" cy="150" r="12" fill="#34445D"/><circle cx="150" cy="150" r="5" fill="#fff"/>' +
+        '<text x="150" y="124" font-size="26" text-anchor="middle">' + cat[1] + "</text></svg>";
+      c2.appendChild(dial);
+      const needle = dial.querySelector(".wl-needle"), deg = (clamp(bmi, 15, 40) - 15) / 25 * 180;
+      setTimeout(() => { needle.style.transition = "transform 1.2s cubic-bezier(.34,1.45,.5,1)"; needle.style.transform = "rotate(" + deg.toFixed(1) + "deg)"; }, 80);
+      const leg = mk("div", "wl-leg");
+      ZONES.forEach((z, i) => {
+        const s = mk("span", i === zi ? "on" : ""), d = mk("i"); d.style.background = z[2];
+        s.append(d, z[3] + " ", Object.assign(mk("small"), { textContent: z[4] }));
+        leg.appendChild(s);
+      });
+      c2.appendChild(leg);
       const lo = 18.5 * h * h, hi = 24.9 * h * h;
       const rg = mk("p", "wl-sub"); rg.append("Typical healthy range for your height: "); rg.appendChild(N(show(lo) + "–" + show(hi) + " " + U)); c2.appendChild(rg);
       c2.appendChild(mk("div", "wl-tip", "💡 BMI is only a rough guide. It can't see muscle, bone or body type, so please don't let one number define you ♡"));
@@ -22186,7 +22361,6 @@ html[data-theme="dark"] .wl-tip{background:#3a3520}
 } catch (err) {
   console.error("Cute weight log failed:", err);
 }
-
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
