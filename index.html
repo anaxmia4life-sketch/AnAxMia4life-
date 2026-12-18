@@ -9,191 +9,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&family=DM+Serif+Display&family=Quicksand:wght@400;500;600;700&family=Sacramento&display=swap" rel="stylesheet">
 
-</style> src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 
 <style>
-/* UNKNOWN ♡ WINTER WEIGHT JOURNAL */
-.uw-weight {
-  color: #34445d;
-  font-family: Quicksand, sans-serif;
-  padding: 12px;
-}
-.uw-heading {
-  text-align: center;
-  padding: 25px 12px;
-  border-radius: 24px;
-  background: linear-gradient(135deg,#dcebfa,#f5e5ef,#fafcff);
-  border: 1px solid #e4e9f4;
-  margin-bottom: 16px;
-}
-.uw-eyebrow {
-  font-size: 10px;
-  letter-spacing: 2px;
-  color: #8996aa;
-}
-.uw-heading h2 {
-  font-family: "DM Serif Display", Georgia, serif;
-  font-size: 27px;
-  margin: 10px 0 5px;
-}
-.uw-heading p,.uw-small {
-  font-size: 12px;
-  color: #8996aa;
-}
-.uw-decor {
-  font-size: 19px;
-  margin-top: 12px;
-}
-.uw-settings,.uw-bmi-card {
-  background: #fffaff;
-  border: 1px solid #e8e4f5;
-  border-radius: 19px;
-  padding: 16px;
-  margin: 13px 0;
-}
-.uw-settings label,.uw-bmi-card label {
-  display: block;
-  font-size: 12px;
-  font-weight: 700;
-  margin-bottom: 8px;
-}
-.uw-weight select,.uw-weight input {
-  box-sizing: border-box;
-  border: 1px solid #dce6f4;
-  background: white;
-  color: #34445d;
-  border-radius: 12px;
-  padding: 11px;
-  font: inherit;
-  max-width: 100%;
-}
-.uw-weight select {
-  width: 100%;
-}
-.uw-height-fields {
-  margin-top: 14px;
-}
-#uwHeightInputs {
-  display: flex;
-  gap: 9px;
-}
-#uwHeightInputs input {
-  width: 50%;
-  min-width: 0;
-}
-.uw-section-title {
-  font-family: "DM Serif Display", Georgia, serif;
-  font-size: 20px;
-  margin: 22px 3px 12px;
-}
-.uw-stats {
-  display: grid;
-  grid-template-columns: repeat(3,minmax(0,1fr));
-  gap: 8px;
-}
-.uw-stat {
-  text-align: center;
-  background: #f5f7fd;
-  border: 1px solid #e5e9f5;
-  border-radius: 16px;
-  padding: 14px 5px;
-  min-width: 0;
-}
-.uw-stat strong {
-  display: block;
-  font-size: 15px;
-  overflow-wrap: anywhere;
-}
-.uw-stat span {
-  display: block;
-  font-size: 10px;
-  color: #8996aa;
-  margin-top: 6px;
-}
-.uw-bmi-result {
-  text-align: center;
-  background: #f2f5fc;
-  border-radius: 16px;
-  padding: 18px 8px;
-  margin: 16px 0;
-  font-size: 12px;
-  color: #65738e;
-}
-.uw-bmi-number {
-  display: block;
-  font-family: "DM Serif Display",Georgia,serif;
-  font-size: 36px;
-  color: #7585b4;
-}
-.uw-bmi-caption {
-  display: block;
-  font-size: 11px;
-}
-.uw-gauge-bar {
-  height: 13px;
-  border-radius: 20px;
-  background: linear-gradient(90deg,#c9d8f4 0 25%,#c9e6dc 25% 50%,#f5e4b8 50% 75%,#e9c5d5 75%);
-}
-.uw-gauge-labels {
-  display: grid;
-  grid-template-columns: repeat(4,1fr);
-  gap: 3px;
-  font-size: 8px;
-  text-align: center;
-  color: #8996aa;
-  margin-top: 7px;
-}
-.uw-chart {
-  background: #fffaff;
-  border: 1px solid #e8e4f5;
-  border-radius: 18px;
-  padding: 12px;
-}
-.uw-chart svg {
-  display: block;
-  width: 100%;
-}
-.uw-chart-dates {
-  display: flex;
-  justify-content: space-between;
-  font-size: 9px;
-  color: #8996aa;
-}
-.uw-history-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  background: #f7f8fd;
-  border: 1px solid #e9edf6;
-  border-radius: 13px;
-  padding: 13px;
-  margin: 7px 0;
-  font-size: 12px;
-}
-.uw-history-item strong {
-  color: #7c89b5;
-}
-.uw-empty {
-  padding: 18px;
-  text-align: center;
-  color: #8996aa;
-  background: #f7f8fd;
-  border-radius: 15px;
-  font-size: 12px;
-}
-.uw-scrapbook .uw-stat {
-  background: #fff4f8;
-  border-style: dashed;
-}
-.uw-simple .uw-stat {
-  background: #fafcff;
-  border-radius: 8px;
-}
-@media(max-width:420px) {
-  .uw-stats { grid-template-columns: 1fr; }
-}
-
 :root {
   --blue: #DCEBFA; --pink: #F5E5EF; --cream: #FAFCFF; --yellow: #E8E4F5;
   --ink: #34445D; --muted: #8996AA; --silver: #C8CED8; --purple: #BFC7E8;
@@ -21438,265 +21256,23 @@ try {
     });
   }
 
-  
-function paintWeight() {
-  const w = rows
-    .filter(r => Number(r.weight) > 0)
-    .sort((a, b) => a.entry_date.localeCompare(b.entry_date));
-
-  const unit = (w[w.length - 1] || {}).unit || "lb";
-  const storageKey = "unknown_weight_journal_settings";
-
-  let settings = {};
-  try {
-    settings = JSON.parse(localStorage.getItem(storageKey) || "{}");
-  } catch (e) {}
-
-  const saveSettings = () => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(settings));
-    } catch (e) {}
-  };
-
-  const wrap = mk("div", "uw-weight");
-  const heading = mk("div", "uw-heading");
-  heading.innerHTML = `
-    <div class="uw-eyebrow">♡ YOUR PRIVATE WELLNESS SPACE ♡</div>
-    <h2>My little weight journal</h2>
-    <p>A gentle place to keep track of your entries ✨</p>
-    <div class="uw-decor">🐰　🎀　☁️　🪽</div>
-  `;
-  wrap.appendChild(heading);
-
-  const card = (className) => {
-    const el = mk("div", className);
-    wrap.appendChild(el);
-    return el;
-  };
-
-  const layoutCard = card("uw-settings");
-  layoutCard.innerHTML = `
-    <label>♡ Journal layout</label>
-    <select id="uwLayout">
-      <option value="soft">Soft & dreamy</option>
-      <option value="simple">Simple & minimal</option>
-      <option value="scrapbook">Cute scrapbook</option>
-    </select>
-  `;
-
-  const layoutSelect = layoutCard.querySelector("#uwLayout");
-  layoutSelect.value = settings.layout || "soft";
-  layoutSelect.addEventListener("change", () => {
-    settings.layout = layoutSelect.value;
-    saveSettings();
-    renderLayout();
-  });
-
-  const content = mk("div", "uw-content");
-  wrap.appendChild(content);
-
-  function renderLayout() {
-    content.className = "uw-content uw-" + (settings.layout || "soft");
-    content.replaceChildren();
-
-    const title = mk("div", "uw-section-title", "♡ Your overview");
-    content.appendChild(title);
-
-    if (w.length) {
-      const stats = mk("div", "uw-stats");
-      const first = Number(w[0].weight);
-      const last = Number(w[w.length - 1].weight);
-      const change = Math.round((last - first) * 10) / 10;
-
-      [
-        [last + " " + unit, "Latest entry"],
-        [first + " " + unit, "First entry"],
-        [(change > 0 ? "+" : "") + change + " " + unit, "Overall change"]
-      ].forEach(([value, label]) => {
-        const box = mk("div", "uw-stat");
-        box.append(mk("strong", "", value), mk("span", "", label));
-        stats.appendChild(box);
-      });
-
-      content.appendChild(stats);
-    } else {
-      content.appendChild(mk("p", "uw-empty",
-        "Your little journal is waiting ♡ Add a weight to a journal entry and it will appear here."));
-    }
-
-    // HEIGHT AND BMI SETTINGS
-    const bmiCard = mk("section", "uw-bmi-card");
-    bmiCard.innerHTML = `
-      <div class="uw-card-heading">🎀 My height & BMI</div>
-      <p class="uw-small">Your height is saved privately on this device.</p>
-      <label for="uwHeightUnit">Height unit</label>
-      <select id="uwHeightUnit">
-        <option value="ft">Feet & inches</option>
-        <option value="cm">Centimeters</option>
-      </select>
-      <div class="uw-height-fields">
-        <label id="uwHeightLabel">Height</label>
-        <div id="uwHeightInputs"></div>
-      </div>
-      <div class="uw-bmi-result" id="uwBmiResult">
-        Add your height and a weight entry to calculate BMI ♡
-      </div>
-      <div class="uw-gauge" aria-label="BMI reference scale">
-        <div class="uw-gauge-bar"></div>
-        <div class="uw-gauge-labels">
-          <span>Under 18.5</span>
-          <span>18.5–24.9</span>
-          <span>25–29.9</span>
-          <span>30+</span>
-        </div>
-      </div>
-      <p class="uw-small">BMI is a general screening measure, not a diagnosis. It does not measure health on its own.</p>
-    `;
-    content.appendChild(bmiCard);
-
-    const heightUnit = bmiCard.querySelector("#uwHeightUnit");
-    const heightInputs = bmiCard.querySelector("#uwHeightInputs");
-    const result = bmiCard.querySelector("#uwBmiResult");
-
-    heightUnit.value = settings.heightUnit || "ft";
-
-    function drawHeightInputs() {
-      heightInputs.replaceChildren();
-
-      if (heightUnit.value === "ft") {
-        const feet = mk("input");
-        feet.type = "number";
-        feet.min = "0";
-        feet.max = "8";
-        feet.placeholder = "Feet";
-        feet.value = settings.feet ?? "";
-
-        const inches = mk("input");
-        inches.type = "number";
-        inches.min = "0";
-        inches.max = "11";
-        inches.placeholder = "Inches";
-        inches.value = settings.inches ?? "";
-
-        heightInputs.append(feet, inches);
-
-        feet.addEventListener("input", () => {
-          settings.feet = feet.value;
-          saveSettings();
-          updateBMI();
-        });
-        inches.addEventListener("input", () => {
-          settings.inches = inches.value;
-          saveSettings();
-          updateBMI();
-        });
-      } else {
-        const cm = mk("input");
-        cm.type = "number";
-        cm.min = "1";
-        cm.max = "250";
-        cm.placeholder = "Height in cm";
-        cm.value = settings.cm ?? "";
-        heightInputs.appendChild(cm);
-
-        cm.addEventListener("input", () => {
-          settings.cm = cm.value;
-          saveSettings();
-          updateBMI();
-        });
-      }
-
-      updateBMI();
-    }
-
-    function updateBMI() {
-      let meters = 0;
-
-      if (heightUnit.value === "ft") {
-        const ft = Number(settings.feet || 0);
-        const inches = Number(settings.inches || 0);
-        meters = (ft * 12 + inches) * 0.0254;
-      } else {
-        meters = Number(settings.cm || 0) / 100;
-      }
-
-      const weight = w.length ? Number(w[w.length - 1].weight) : 0;
-      const kg = unit === "lb" ? weight * 0.45359237 : weight;
-
-      if (!(meters > 0) || !(kg > 0)) {
-        result.textContent = "Add your height and a weight entry to calculate BMI ♡";
-        return;
-      }
-
-      const bmi = kg / (meters * meters);
-      result.innerHTML = `
-        <span class="uw-bmi-number">${bmi.toFixed(1)}</span>
-        <span class="uw-bmi-caption">Your calculated BMI</span>
-      `;
-    }
-
-    heightUnit.addEventListener("change", () => {
-      settings.heightUnit = heightUnit.value;
-      saveSettings();
-      drawHeightInputs();
-    });
-
-    drawHeightInputs();
-
-    // WEIGHT HISTORY GRAPH
-    const chartTitle = mk("div", "uw-section-title", "♡ My weight history");
-    content.appendChild(chartTitle);
-
+  function paintWeight() {
+    const w = rows.filter(r => r.weight > 0).sort((a, b) => a.entry_date.localeCompare(b.entry_date));
+    const unit = (w[w.length - 1] || {}).unit || "lb";
+    if (!w.length) { main.appendChild(mk("p", "subtitle", "Add a weight on any journal page and it shows up here ⚖️ Only you can see it ♡")); return; }
+    const first = Number(w[0].weight), last = Number(w[w.length - 1].weight), ch = Math.round((last - first) * 10) / 10;
+    const st = mk("div", "jr-stats");
+    [[last + " " + unit, "current"], [first + " " + unit, "start"], [(ch > 0 ? "+" : "") + ch + " " + unit, "change"]].forEach(([a, b]) => { const d = mk("div"); d.append(mk("b", "", a), b); st.appendChild(d); });
+    main.appendChild(st);
     if (w.length > 1) {
-      const values = w.map(r => Number(r.weight));
-      const low = Math.min(...values);
-      const high = Math.max(...values);
-      const spread = high - low || 1;
-
-      const points = w.map((r, i) => [
-        (12 + i / (w.length - 1) * 276).toFixed(1),
-        (76 - (Number(r.weight) - low) / spread * 55).toFixed(1)
-      ]);
-
-      const chart = mk("div", "uw-chart");
-      chart.innerHTML = `
-        <svg viewBox="0 0 300 100" role="img" aria-label="Weight history line chart">
-          <path d="M10 85 H290" stroke="#dce6f4" stroke-width="1"/>
-          <polyline fill="none" stroke="#aebbe3" stroke-width="3"
-            stroke-linecap="round" stroke-linejoin="round"
-            points="${points.map(p => p.join(",")).join(" ")}"/>
-          ${points.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#e9a9c5"/>`).join("")}
-        </svg>
-        <div class="uw-chart-dates">
-          <span>${w[0].entry_date}</span>
-          <span>${w[w.length - 1].entry_date}</span>
-        </div>
-      `;
-      content.appendChild(chart);
-    } else if (w.length === 1) {
-      content.appendChild(mk("p", "uw-empty", "Your next entry will appear on your graph ♡"));
+      const vs = w.map(r => Number(r.weight)), lo = Math.min(...vs), hi = Math.max(...vs), sp = hi - lo || 1;
+      const pts = w.map((r, i) => [(10 + i / (w.length - 1) * 280).toFixed(1), (80 - (r.weight - lo) / sp * 62).toFixed(1)]);
+      const box = mk("div", "jr-chart");
+      box.innerHTML = '<svg viewBox="0 0 300 100" style="width:100%;display:block"><polyline fill="none" stroke="#bfc7e8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + pts.map(p => p.join(",")).join(" ") + '"/>' + pts.map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" fill="#ff8fb1"/>').join("") + '<text x="10" y="96" font-size="9" fill="#8996AA">' + w[0].entry_date + '</text><text x="290" y="96" font-size="9" fill="#8996AA" text-anchor="end">' + w[w.length - 1].entry_date + "</text></svg>";
+      main.appendChild(box);
     }
-
-    const historyTitle = mk("div", "uw-section-title", "🎀 Recent entries");
-    content.appendChild(historyTitle);
-
-    if (!w.length) {
-      content.appendChild(mk("p", "uw-empty", "No entries yet."));
-    }
-
-    w.slice().reverse().slice(0, 20).forEach(r => {
-      const item = mk("div", "uw-history-item");
-      item.append(
-        mk("span", "", "♡ " + pretty(r.entry_date)),
-        mk("strong", "", r.weight + " " + (r.unit || "lb"))
-      );
-      content.appendChild(item);
-    });
+    w.slice().reverse().slice(0, 20).forEach(r => main.appendChild(mk("div", "jr-chip", pretty(r.entry_date) + " · " + r.weight + " " + (r.unit || "lb"))));
   }
-
-  renderLayout();
-  main.appendChild(wrap);
-}
 
   /* ---------- the page editor ---------- */
   function paperStyle(p, font) {
@@ -21813,6 +21389,316 @@ function paintWeight() {
 } catch (err) {
   console.error("Journal tab failed:", err);
 }
-</script>
-</body>
-</html>
+// create table if not exists journal_pages (
+//   id uuid primary key default gen_random_uuid(),
+//   user_id uuid not null references auth.users(id) on delete cascade,
+//   layout text not null, page_date date default current_date,
+//   data jsonb default '{}', created_at timestamptz default now());
+// alter table journal_pages enable row level security;
+// create policy "own pages" on journal_pages for all using (auth.uid()=user_id) with check (auth.uid()=user_id);
+// create table if not exists intake_log (
+//   id uuid primary key default gen_random_uuid(),
+//   user_id uuid not null references auth.users(id) on delete cascade,
+//   day date not null default current_date, meal text, item text, cals integer,
+//   created_at timestamptz default now());
+// alter table intake_log enable row level security;
+// create policy "own intake" on intake_log for all using (auth.uid()=user_id) with check (auth.uid()=user_id);
+// =====================================================================
+try {
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
+  const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const MOODS = ["😞", "🙁", "😐", "🙂", "😄"], DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const SELF = ["Positive affirmations", "Make my bed", "Skincare & brush teeth", "Breakfast", "Take a shower", "Outfit / makeup", "Work / school / hobby", "Get ready for bed", "Sleep well"];
+  const T = {
+    daily: { n: "Daily Journal", e: "🎀", c: { bg: "#fdf8ee", ink: "#c0408a", ac: "#6bb4e6", bx: "#fff", f: "Lora", ck: "♡", cd: "♥" },
+      f: [["date"], ["photo", "OOTD :)"], ["checks", "Daily Checklist", 7], ["mood", "Today's mood"], ["area", "Morning"], ["area", "Afternoon"], ["area", "Night"]] },
+    planner: { n: "Daily Planner", e: "🧸", c: { bg: "#f8f6f2", ink: "#6b6260", ac: "#a9c9c4", bx: "#fffbe6", f: "Quicksand", ck: "☐", cd: "☑" },
+      f: [["date"], ["checks", "To do", 6], ["area", "Top priorities"], ["area", "Notes"], ["area", "Reminder"], ["mood", "Today's mood"]] },
+    todo: { n: "To-Do List", e: "🍰", c: { bg: "#fdf6e8", ink: "#b8826a", ac: "#f4a9c0", bx: "#f8c6d6", f: "Quicksand", ck: "☐", cd: "☑" },
+      f: [["date"], ["checks", "To do", 11], ["area", "Note :"]] },
+    selfcare: { n: "Selfcare Checklist", e: "🧼", c: { bg: "#fff", ink: "#8a7448", ac: "#f4c6d8", bx: "#fdeef4", f: "Quicksand" },
+      f: [["date"], ["weekgrid", "Selfcare checklist", SELF]] },
+    dump: { n: "Brain Dump", e: "💭", c: { bg: "#f8d8e6", ink: "#3a2a35", ac: "#f4a9c9", bx: "#fff", f: "Pacifico", ck: "○", cd: "●" },
+      f: [["date"], ["checks", "To-do lists", 4], ["text", "Feels ★"], ["photo", "Pic"], ["area", "Random thoughts"]] },
+    weight: { n: "Weight Tracker", e: "💙", c: { bg: "#fff", ink: "#7f8ca8", ac: "#8591aa", bx: "#ececec", f: "Quicksand" },
+      f: [["text", "Month"], ["wgrid", "daily · weekly"]] }
+  };
+
+  const css = document.createElement("style");
+  css.textContent = `
+.jr-tabs button{font-size:13px;padding:10px 4px}
+.tp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.tp-pick{border:2px solid;border-radius:18px;padding:18px 8px;font-weight:700;font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,.1)}
+.tp{background:var(--bg);color:var(--ink);font-family:var(--f),sans-serif;border:4px solid var(--ac);border-radius:24px;padding:16px;box-shadow:0 8px 22px rgba(0,0,0,.12)}
+.tp-t{margin:0 0 8px;text-align:center;font-size:26px;font-family:inherit}
+.tp-l{display:inline-block;margin:12px 0 6px;padding:3px 14px;border-radius:999px;background:var(--ink);color:#fff;font-size:13px;font-weight:700}
+.tp-box{background:var(--bx);border:2px dashed var(--ac);border-radius:16px;padding:8px 10px}
+.tp input,.tp textarea{width:100%;margin:0;border:0;background:transparent;color:inherit;font:inherit;padding:6px 0;outline:0}
+.tp textarea{min-height:110px;resize:vertical;line-height:28px;background:repeating-linear-gradient(transparent 0 27px,var(--ac) 27px 28px)}
+.tp-ck{display:flex;align-items:center;gap:8px;border-bottom:1.5px dashed var(--ac)}
+.tp-ck button,.tp-mood button{border:0;background:none;color:var(--ink);font-size:24px;padding:0;line-height:1}
+.tp-mood{display:flex;justify-content:space-around}.tp-mood button{font-size:30px;opacity:.4}.tp-mood button.on{opacity:1;transform:scale(1.25)}
+.tp-ph{display:flex;align-items:center;justify-content:center;min-height:170px;border-radius:16px;background:var(--bx);border:3px solid #fff;box-shadow:0 0 0 3px var(--ac);overflow:hidden;color:var(--ink);cursor:pointer}
+.tp-ph img{width:100%;max-height:300px;object-fit:cover}
+.tp-tb{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px;text-align:center}
+.tp-tb th{background:var(--ac);color:#fff;padding:5px 1px}
+.tp-tb td{border:1px solid var(--ac);height:36px;padding:0;background:var(--bx)}
+.tp-tb td.lb{font-size:10px;padding:2px;text-align:left}
+.tp-tb td button{width:100%;height:100%;border:0;background:none;font-size:18px}
+.tp-tb td input{text-align:center;padding:0;font-size:11px}
+.in-row{display:flex;gap:6px}.in-row input,.in-row select{margin:0;min-width:0}
+.in-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;margin:6px 0;border-radius:14px;background:var(--blue)}
+.in-item button{border:0;background:none;font-size:15px}
+.in-bar{height:10px;border-radius:99px;background:var(--pink);margin:4px 0}.in-bar i{display:block;height:100%;border-radius:99px;background:#bfc7e8}
+`;
+  document.head.appendChild(css);
+
+  const sec = byId("journalSection"), main = byId("jrMain"), tabs = sec && sec.querySelector(".jr-tabs");
+  if (!tabs) throw new Error("Paste journal-tab.js first.");
+  [["layouts", "🎀 Layouts"], ["intake", "🍓 Intake"]].forEach(([v, l]) => {
+    const b = mk("button", "", l); b.type = "button";
+    b.addEventListener("click", () => { tabs.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); v === "layouts" ? layouts() : intake(); });
+    tabs.appendChild(b);
+  });
+
+  /* ---------- layouts ---------- */
+  async function layouts() {
+    main.replaceChildren(mk("p", "subtitle", "Pick a cute page to fill in ♡ Only you can see them."));
+    const g = mk("div", "tp-grid");
+    Object.entries(T).forEach(([k, t]) => {
+      const b = mk("button", "tp-pick", t.e + " " + t.n); b.type = "button";
+      Object.assign(b.style, { background: t.c.bg, color: t.c.ink, borderColor: t.c.ac });
+      b.addEventListener("click", () => openPage(k, null)); g.appendChild(b);
+    });
+    const list = mk("div", "", "Loading...");
+    main.append(g, mk("div", "jr-lab", "My pages"), list);
+    const { data, error } = await db.from("journal_pages").select("*").eq("user_id", currentProfile.id).order("page_date", { ascending: false }).limit(100);
+    list.replaceChildren();
+    if (error) { list.textContent = /relation|schema cache/i.test(error.message) ? "Run the layouts SQL in Supabase first ♡" : error.message; return; }
+    if (!(data || []).length) list.textContent = "No pages yet ♡";
+    (data || []).forEach(r => {
+      const t = T[r.layout]; if (!t) return;
+      const b = mk("button", "jr-card"); b.type = "button";
+      const d = mk("div"); d.append(mk("small", "", r.page_date), mk("b", "", t.e + " " + t.n)); b.appendChild(d);
+      b.addEventListener("click", () => openPage(r.layout, r)); list.appendChild(b);
+    });
+  }
+
+  function openPage(k, row) {
+    if (document.querySelector(".jr-ed")) return;
+    const t = T[k], c = t.c;
+    let D = row ? row.data : {}; if (typeof D === "string") { try { D = JSON.parse(D); } catch (_) { D = {}; } } D = D || {};
+    let date = row ? row.page_date : today();
+    const wrap = mk("div", "jr-ed"), bar = mk("div", "jr-bar");
+    const x = mk("button", "", "✕ Close"), sv = mk("button", "save", "Save ♡"); x.type = sv.type = "button"; bar.append(x, sv);
+    const pg = mk("div", "tp");
+    pg.style.cssText = `--bg:${c.bg};--ink:${c.ink};--ac:${c.ac};--bx:${c.bx};--f:"${c.f}"`;
+    pg.appendChild(mk("h2", "tp-t", t.e + " " + t.n));
+    const lab = s => pg.appendChild(mk("div", "tp-l", s));
+    const files = {};
+    t.f.forEach((f, i) => {
+      const ty = f[0];
+      if (ty === "date") { const d = document.createElement("input"); d.type = "date"; d.value = date; d.addEventListener("change", () => { date = d.value || date; }); pg.appendChild(d); }
+      else if (ty === "text") { lab(f[1]); const b = mk("div", "tp-box"), e = document.createElement("input"); e.maxLength = 80; e.value = D[i] || ""; e.addEventListener("input", () => { D[i] = e.value; }); b.appendChild(e); pg.appendChild(b); }
+      else if (ty === "area") { lab(f[1]); const b = mk("div", "tp-box"), e = document.createElement("textarea"); e.maxLength = 2000; e.value = D[i] || ""; e.addEventListener("input", () => { D[i] = e.value; }); b.appendChild(e); pg.appendChild(b); }
+      else if (ty === "checks") {
+        lab(f[1]); const b = mk("div", "tp-box"); const L = D[i] = (Array.isArray(D[i]) ? D[i] : []).concat(Array(f[2]).fill(null).map(() => ({ t: "", d: 0 }))).slice(0, f[2]);
+        L.forEach(o => { o = o || {}; const r = mk("div", "tp-ck"), bt = mk("button"), e = document.createElement("input"); bt.type = "button"; e.maxLength = 80; e.value = o.t || "";
+          const p = () => { bt.textContent = o.d ? c.cd : c.ck; e.style.textDecoration = o.d ? "line-through" : ""; e.style.opacity = o.d ? .6 : 1; };
+          bt.addEventListener("click", () => { o.d = o.d ? 0 : 1; p(); }); e.addEventListener("input", () => { o.t = e.value; }); L[L.indexOf(o)] = o; p(); r.append(bt, e); b.appendChild(r); });
+        pg.appendChild(b);
+      }
+      else if (ty === "mood") { lab(f[1]); const r = mk("div", "tp-mood"); MOODS.forEach((m, j) => { const b = mk("button", D[i] === j ? "on" : "", m); b.type = "button"; b.addEventListener("click", () => { D[i] = j; r.querySelectorAll("button").forEach((z, q) => z.classList.toggle("on", q === j)); }); r.appendChild(b); }); pg.appendChild(r); }
+      else if (ty === "photo") {
+        lab(f[1]); const ph = mk("div", "tp-ph"), fi = document.createElement("input"); fi.type = "file"; fi.accept = "image/*"; fi.className = "hidden";
+        const show = u => { ph.replaceChildren(); if (u) { const im = document.createElement("img"); im.src = u; im.alt = ""; ph.appendChild(im); } else ph.textContent = "📷 tap to add a picture"; };
+        show(safeUrl(D[i] && D[i].u)); ph.addEventListener("click", () => fi.click());
+        fi.addEventListener("change", e => { const fl = e.target.files[0]; if (!fl || !fl.type.startsWith("image/")) return; files[i] = fl; show(URL.createObjectURL(fl)); });
+        pg.append(ph, fi);
+      }
+      else if (ty === "weekgrid") {
+        lab(f[1]); const S = D[i] = D[i] || {}, tb = mk("table", "tp-tb"), hr = tb.insertRow(); hr.appendChild(mk("th", "", ""));
+        DAYS.forEach(d => hr.appendChild(mk("th", "", d)));
+        f[2].forEach((name, r) => { const tr = tb.insertRow(); tr.insertCell().className = "lb"; tr.cells[0].textContent = name;
+          DAYS.forEach((_, q) => { const td = tr.insertCell(), b = mk("button", "", S[r + "-" + q] ? "🌸" : ""); b.type = "button"; b.addEventListener("click", () => { S[r + "-" + q] = S[r + "-" + q] ? 0 : 1; b.textContent = S[r + "-" + q] ? "🌸" : ""; }); td.appendChild(b); }); });
+        pg.appendChild(tb);
+      }
+      else if (ty === "wgrid") {
+        lab(f[1]); const S = D[i] = D[i] || {}, tb = mk("table", "tp-tb"), hr = tb.insertRow();
+        DAYS.forEach(d => hr.appendChild(mk("th", "", d))); hr.appendChild(mk("th", "", "week"));
+        const sums = [];
+        const calc = () => { let first = null, last = null;
+          for (let w = 0; w < 5; w++) { const v = DAYS.map((_, q) => parseFloat(S[w + "-" + q])).filter(n => n > 0);
+            sums[w].textContent = v.length > 1 ? (v[v.length - 1] - v[0] > 0 ? "+" : "") + Math.round((v[v.length - 1] - v[0]) * 10) / 10 : "–";
+            if (v.length) { if (first === null) first = v[0]; last = v[v.length - 1]; } }
+          tot.textContent = first !== null && last !== first ? "month: " + (last - first > 0 ? "+" : "") + Math.round((last - first) * 10) / 10 : "month: –"; };
+        for (let w = 0; w < 5; w++) { const tr = tb.insertRow();
+          DAYS.forEach((_, q) => { const e = document.createElement("input"); e.type = "number"; e.step = "0.1"; e.inputMode = "decimal"; e.value = S[w + "-" + q] || ""; e.addEventListener("input", () => { S[w + "-" + q] = e.value; calc(); }); tr.insertCell().appendChild(e); });
+          const s = tr.insertCell(); s.style.fontWeight = 700; sums.push(s); }
+        const tot = mk("div", "tp-l"); pg.append(tb, tot); calc();
+      }
+    });
+    wrap.append(bar, pg);
+    if (row) { const d = mk("button", "small-btn", "🗑 Delete this page"); d.type = "button"; d.style.cssText = "margin-top:16px;background:#fde4ea";
+      d.addEventListener("click", async () => { if (!confirm("Delete this page?")) return; const { error } = await db.from("journal_pages").delete().eq("id", row.id).eq("user_id", currentProfile.id); if (error) return ping(error.message); wrap.remove(); layouts(); }); wrap.appendChild(d); }
+    document.body.appendChild(wrap);
+    x.addEventListener("click", () => { if (confirm("Close without saving?")) wrap.remove(); });
+    sv.addEventListener("click", async () => {
+      sv.disabled = true; sv.textContent = "Saving...";
+      try {
+        for (const i of Object.keys(files)) D[i] = { u: await uploadImage(files[i], currentProfile.id, "journal") };
+        const rec = { user_id: currentProfile.id, layout: k, page_date: date, data: D };
+        const { error } = row ? await db.from("journal_pages").update(rec).eq("id", row.id).eq("user_id", currentProfile.id) : await db.from("journal_pages").insert(rec);
+        if (error) throw error;
+        wrap.remove(); ping("Page saved ♡"); layouts();
+      } catch (err) { ping(err.message || String(err)); sv.disabled = false; sv.textContent = "Save ♡"; }
+    });
+  }
+
+  /* ---------- intake log (no targets, just your own notes) ---------- */
+  let day = today(), meal = "Breakfast";
+  async function intake() {
+    main.replaceChildren(mk("p", "subtitle", "A private food diary. You decide what to log ♡"));
+    const since = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
+    const { data, error } = await db.from("intake_log").select("*").eq("user_id", currentProfile.id).gte("day", since).order("created_at", { ascending: true }).limit(500);
+    if (error) { main.appendChild(mk("p", "", /relation|schema cache/i.test(error.message) ? "Run the layouts SQL in Supabase first ♡" : error.message)); return; }
+    const rows = data || [], mine = rows.filter(r => r.day === day);
+    const di = document.createElement("input"); di.type = "date"; di.value = day; di.max = today();
+    di.addEventListener("change", () => { day = di.value || today(); intake(); });
+    const ch = mk("div", "jr-ch");
+    ["Breakfast", "Lunch", "Dinner", "Snack"].forEach(m => { const b = mk("button", m === meal ? "on" : "", m); b.type = "button"; b.addEventListener("click", () => { meal = m; ch.querySelectorAll("button").forEach(z => z.classList.toggle("on", z === b)); }); ch.appendChild(b); });
+    const row = mk("div", "in-row"), it = document.createElement("input"), ca = document.createElement("input"), add = mk("button", "small-btn", "Add");
+    it.placeholder = "What did you have?"; it.maxLength = 80; ca.type = "number"; ca.inputMode = "numeric"; ca.placeholder = "cal"; ca.style.maxWidth = "80px"; add.type = "button";
+    row.append(it, ca, add);
+    add.addEventListener("click", async () => {
+      if (!it.value.trim()) return ping("Add what you had first ♡");
+      const n = parseInt(ca.value, 10);
+      const { error: e } = await db.from("intake_log").insert({ user_id: currentProfile.id, day, meal, item: it.value.trim().slice(0, 80), cals: n >= 0 && n < 10000 ? n : null });
+      if (e) return ping(e.message); intake();
+    });
+    main.append(di, ch, row);
+    mine.forEach(r => { const d = mk("div", "in-item"), s = mk("span", "", r.meal + " · " + r.item + (r.cals != null ? " · " + r.cals + " cal" : "")), b = mk("button", "", "✕"); b.type = "button";
+      b.addEventListener("click", async () => { await db.from("intake_log").delete().eq("id", r.id).eq("user_id", currentProfile.id); intake(); }); d.append(s, b); main.appendChild(d); });
+    const tot = mine.reduce((a, r) => a + (r.cals || 0), 0);
+    main.appendChild(mk("div", "jr-chip", "Logged today: " + tot + " cal"));
+    main.appendChild(mk("div", "jr-lab", "Last 7 days"));
+    const by = {}; rows.forEach(r => { by[r.day] = (by[r.day] || 0) + (r.cals || 0); });
+    const mx = Math.max(1, ...Object.values(by));
+    for (let i = 6; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), v = by[d] || 0, w = mk("div");
+      w.append(mk("small", "", d.slice(5) + " · " + v), Object.assign(mk("div", "in-bar"), { innerHTML: '<i style="width:' + Math.round(v / mx * 100) + '%"></i>' })); main.appendChild(w); }
+    main.appendChild(mk("p", "subtitle", "Tracking should feel supportive, never stressful. If it ever starts to weigh on you, it's okay to take a break or talk to someone you trust ♡"));
+  }
+} catch (err) {
+  console.error("Journal layouts failed:", err);
+}
+// ===== JOURNAL: day numbers, weekdays/weekends + cuter pages =====
+try {
+  const css = document.createElement("style");
+  css.textContent = `
+.tpx{position:relative;border:0!important;border-radius:30px!important;margin:14px 8px 4px;padding:20px 16px 18px!important;
+ box-shadow:0 0 0 5px var(--bg),0 0 0 8px var(--ac),0 16px 32px rgba(0,0,0,.14)!important;
+ background-image:radial-gradient(color-mix(in srgb,var(--ac) 55%,transparent) 1px,transparent 1.7px)!important;background-size:18px 18px}
+.tpx::before{content:"";position:absolute;top:-13px;left:50%;width:96px;height:24px;transform:translateX(-50%) rotate(-3deg);
+ background:repeating-linear-gradient(45deg,var(--ac) 0 7px,rgba(255,255,255,.6) 7px 14px);opacity:.9;border-radius:4px;box-shadow:0 2px 4px rgba(0,0,0,.12)}
+.tpx::after{content:var(--em,"♡");position:absolute;right:14px;bottom:10px;font-size:26px;opacity:.55;pointer-events:none}
+.tpx-daily{--em:"🎀"}.tpx-planner{--em:"🧸"}.tpx-todo{--em:"🍰"}.tpx-selfcare{--em:"🧼"}.tpx-dump{--em:"💭"}.tpx-weight{--em:"💙"}
+.tpx .tp-t{display:table;margin:6px auto 14px!important;padding:6px 24px;border-radius:999px;background:var(--ink);color:#fff;font-size:22px;box-shadow:0 4px 0 var(--ac)}
+.tpx .tp-t::before{content:"✦ ";opacity:.7}.tpx .tp-t::after{content:" ✦";opacity:.7}
+.tpx .tp-l{border-radius:999px;box-shadow:0 3px 0 var(--ac);padding:4px 16px}
+.tpx .tp-l::before{content:"✿ ";opacity:.8}
+.tpx .tp-box{border-style:solid;border-width:2px;border-radius:20px;box-shadow:inset 0 0 0 3px var(--bx),inset 0 0 0 4px var(--ac)}
+.tpx .tp-ck button{transition:transform .15s}.tpx .tp-ck button:active{transform:scale(1.5) rotate(12deg)}
+.tpx .tp-ph{border-radius:22px;transform:rotate(-1.2deg)}
+.tpx .tp-tb{border-radius:14px;overflow:hidden}
+.tpx .tp-tb th{line-height:1.2}.tpx .tp-tb th small{display:block;font-size:10px;opacity:.85;font-weight:600}
+.tpx .tp-tb th.we{background:#e9879f}.tpx .tp-tb th.td{box-shadow:inset 0 -4px 0 #fff}
+.dt-hero{display:flex;align-items:center;gap:14px;margin:2px 0 10px;padding:10px 14px;border-radius:22px;background:var(--bx);border:2px solid var(--ac)}
+.dt-num{flex:none;width:68px;height:68px;border-radius:20px;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800;box-shadow:0 4px 0 var(--ink)}
+.dt-hero.we .dt-num{background:linear-gradient(135deg,#ff9ec7,#e9879f)}
+.dt-txt{min-width:0;text-align:left}.dt-wd{font-size:22px;font-weight:800;line-height:1.1}.dt-mo{font-size:14px;opacity:.8}
+.dt-badge{display:inline-block;margin:4px 4px 0 0;padding:2px 11px;border-radius:999px;font-size:11px;font-weight:700;background:var(--ink);color:#fff}
+.dt-badge.we{background:#e9879f}.dt-badge.td{background:#6bb4e6}
+.dt-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:0 0 8px}
+.dt-strip button{border:2px solid var(--ac)!important;border-radius:14px;background:var(--bx)!important;color:var(--ink)!important;padding:6px 0;font-size:11px;font-weight:700;line-height:1.25}
+.dt-strip button b{display:block;font-size:17px}
+.dt-strip button.we{color:#e9879f!important}
+.dt-strip button.td{border-style:dashed!important}
+.dt-strip button.on{background:var(--ink)!important;color:#fff!important}
+.tpx input.dt-in{width:auto;display:block;margin:0 auto 8px;padding:4px 12px;border-radius:999px;border:2px solid var(--ac);background:var(--bx);font-size:13px}
+.dt-small.we{color:#e9879f;font-weight:700}
+.dt-note{margin:2px 0 8px;font-size:13px;font-weight:700}.dt-note.we{color:#e9879f}
+`;
+  document.head.appendChild(css);
+
+  const WD = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const SH = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  const MO = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const MS = MO.map(m => m.slice(0, 3));
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const parse = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const we = d => d.getDay() === 0 || d.getDay() === 6;
+  const same = (a, b) => iso(a) === iso(b);
+  const weekOf = d => { const m = new Date(d); m.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return Array.from({ length: 7 }, (_, i) => { const x = new Date(m); x.setDate(m.getDate() + i); return x; }); };
+  const doy = d => Math.round((d - new Date(d.getFullYear(), 0, 1)) / 864e5) + 1;
+  const diy = d => (d.getFullYear() % 4 === 0 && d.getFullYear() % 100 !== 0) || d.getFullYear() % 400 === 0 ? 366 : 365;
+
+  function decorate(pg) {
+    pg.dataset.dt = "1";
+    pg.classList.add("tpx");
+    const name = (pg.querySelector(".tp-t") || {}).textContent || "";
+    [["Journal", "daily"], ["Planner", "planner"], ["To-Do", "todo"], ["Selfcare", "selfcare"], ["Brain", "dump"], ["Weight", "weight"]]
+      .forEach(([k, c]) => { if (name.includes(k)) pg.classList.add("tpx-" + c); });
+
+    const inp = pg.querySelector('input[type="date"]');
+    let hero = null, strip = null;
+    if (inp) {
+      inp.classList.add("dt-in");
+      hero = mk("div", "dt-hero"); strip = mk("div", "dt-strip");
+      inp.before(hero, strip);
+    }
+
+    const paint = () => {
+      const d = (inp && parse(inp.value)) || new Date();
+      const today = new Date();
+      if (hero) {
+        hero.className = "dt-hero" + (we(d) ? " we" : "");
+        hero.replaceChildren();
+        const txt = mk("div", "dt-txt");
+        txt.append(mk("div", "dt-wd", WD[d.getDay()]), mk("div", "dt-mo", MO[d.getMonth()] + " " + d.getFullYear()));
+        txt.appendChild(mk("span", "dt-badge" + (we(d) ? " we" : ""), we(d) ? "🌸 Weekend" : "☀️ Weekday"));
+        if (same(d, today)) txt.appendChild(mk("span", "dt-badge td", "Today ♡"));
+        txt.appendChild(mk("span", "dt-badge", "Day " + doy(d) + "/" + diy(d)));
+        hero.append(mk("div", "dt-num", String(d.getDate())), txt);
+        strip.replaceChildren();
+        weekOf(d).forEach(x => {
+          const b = mk("button"); b.type = "button";
+          b.className = (we(x) ? "we " : "") + (same(x, today) ? "td " : "") + (same(x, d) ? "on" : "");
+          b.append(SH[x.getDay()], mk("b", "", String(x.getDate())));
+          b.addEventListener("click", () => { inp.value = iso(x); inp.dispatchEvent(new Event("change", { bubbles: true })); });
+          strip.appendChild(b);
+        });
+      }
+      const wk = weekOf(d);
+      pg.querySelectorAll(".tp-tb th").forEach(th => {
+        const n = th.dataset.n || th.textContent.trim();
+        const i = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(n);
+        if (i < 0) return;
+        th.dataset.n = n;
+        th.classList.toggle("we", i > 4);
+        th.classList.toggle("td", same(wk[i], today));
+        th.replaceChildren(n, mk("small", "", String(wk[i].getDate())));
+      });
+    };
+    if (inp) inp.addEventListener("change", paint);
+    paint();
+  }
+
+  const fmtShort = d => SH[d.getDay()] + " · " + MS[d.getMonth()] + " " + d.getDate() + (we(d) ? " 🌸" : "");
+
+  setInterval(() => {
+        }, 1000);
+} catch (err) { console.error(err); }
+// ===== JOURNAL: Goals tab (BMI, motivation, customizable, any goal weight) =====
+// Paste right
