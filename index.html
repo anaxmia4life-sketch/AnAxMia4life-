@@ -20567,6 +20567,61 @@ html[data-theme="dark"] #profileSection .ps-grid .theme-choice.on{background:#3b
 } catch (err) {
   console.error("Merged picker failed:", err);
 }
+// ===== SKINS: floating + rotating blog tiles back =====
+try {
+  const sec = byId("viewProfileSection");
+  const SK = "#viewProfileSection:is(.layout-dollcore,.layout-glass,.layout-y2kwin,.layout-starblack)";
+
+  const css = document.createElement("style");
+  css.textContent = `
+/* tiles are visible again inside the skins */
+html body ${SK} #viewPosts{display:block!important}
+html body ${SK} #viewPosts .mini-post,html body ${SK} #viewPosts .mp2{display:none!important}
+html body ${SK} #skFeed{display:none!important}
+html body ${SK}.sk-list #viewPosts{display:none!important}
+html body ${SK}.sk-list #skFeed{display:block!important}
+
+/* float + gentle tilt */
+@keyframes ptFloatTilt{
+  0%,100%{translate:0 0;rotate:-2.5deg}
+  50%{translate:0 -7px;rotate:2.5deg}
+}
+@media (prefers-reduced-motion:no-preference){
+  html body ${SK} #postTiles .pt-tile{animation:ptFloatTilt 4.4s ease-in-out infinite}
+  html body ${SK} #postTiles .pt-tile:nth-child(2n){animation-delay:-1.5s;animation-direction:reverse}
+  html body ${SK} #postTiles .pt-tile:nth-child(3n){animation-delay:-3s}
+  html body ${SK} #postTiles .pt-tile:hover,html body ${SK} #postTiles .pt-tile:active{animation-play-state:paused;rotate:0deg}
+}
+html body ${SK} #postTiles{padding:10px 6px 14px}
+html body ${SK} #postTiles .pt-tile{border-radius:18px}
+html body ${SK}.layout-starblack #postTiles .pt-tile{border-radius:0}
+html body ${SK}.layout-y2kwin #postTiles .pt-tile{border-radius:8px}
+
+/* list / tiles toggle */
+#skViewToggle{display:none;margin:0 0 6px auto;border:1px solid var(--accent,#bfc7e8);background:var(--card,rgba(255,255,255,.8));color:inherit;border-radius:999px;padding:5px 13px;font-size:12px}
+html body ${SK} #skViewToggle{display:block}
+`;
+  document.head.appendChild(css);
+
+  const posts = byId("viewPosts");
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = "skViewToggle";
+  const paint = () => { btn.textContent = sec.classList.contains("sk-list") ? "▦ Tile view" : "☰ List view"; };
+  btn.addEventListener("click", () => { sec.classList.toggle("sk-list"); paint(); });
+  posts.before(btn);
+  paint();
+
+  /* every time a profile opens, start on the floating tiles */
+  const prev = renderProfileView;
+  renderProfileView = async function (profile) {
+    sec.classList.remove("sk-list");
+    paint();
+    return prev(profile);
+  };
+} catch (err) {
+  console.error("Skin blog tiles failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
@@ -21348,55 +21403,4 @@ $("[data-text]").onclick=()=>{const t=(prompt("Type a short caption for the vide
 
 const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
 cv.onpointerdown=e=>{const p=pt(e);sel=null;for(let i=stks.length-1;i>=0;i--){const s=stks[i],w=s.txt?s.e.length*s.s*.28:s.s*.6;if(Math.abs(p.x-s.x)<w&&Math.abs(p.y-s.y)<s.s*.6){sel=s;drag={dx:s.x-p.x,dy:s.y-p.y};cv.setPointerCapture(e.pointerId);break}}};
-cv.onpointermove=e=>{if(!drag||!sel)return;const p=pt(e);sel.x=clamp(p.x+drag.dx,0,W);sel.y=clamp(p.y+drag.dy,0,H)};
-cv.onpointerup=cv.onpointercancel=()=>{drag=null};
-
-async function startCam(){
- stopCam();
- try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:true})}
- catch(_){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing}});say("Mic is off, video only")}catch(e){say("Couldn't open the camera: "+(e.message||e),true);return}}
- vid.srcObject=stream;await vid.play().catch(()=>{});
- cancelAnimationFrame(raf);draw();
-}
-function stopCam(){cancelAnimationFrame(raf);if(recording)abort();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
-function draw(){
- raf=requestAnimationFrame(draw);const t=performance.now()/1000;
- x.fillStyle="#111";x.fillRect(0,0,W,H);
- const vw=vid.videoWidth,vh=vid.videoHeight;
- if(vw){const sc=Math.max(W/vw,H/vh),dw=vw*sc,dh=vh*sc;x.save();if(facing==="user"){x.translate(W,0);x.scale(-1,1)}x.drawImage(vid,(W-dw)/2,(H-dh)/2,dw,dh);x.restore()}
- const f=FILTERS[filt][1];
- if(f==="sparkle"){x.save();x.globalCompositeOperation="soft-light";x.fillStyle="rgba(255,190,230,.4)";x.fillRect(0,0,W,H);x.restore();x.fillStyle="#fff";for(let i=0;i<18;i++){const px=(i*97+t*20*(i%3+1))%W,py=(i*173+Math.sin(t+i)*30+H)%H,r=3+2*Math.abs(Math.sin(t*2+i));x.globalAlpha=.5+.5*Math.sin(t*3+i);x.beginPath();x.arc(px,py,r,0,7);x.fill()}x.globalAlpha=1}
- else if(f){x.save();x.globalCompositeOperation=f[0];x.fillStyle=f[1];x.fillRect(0,0,W,H);x.restore()}
- x.textAlign="center";x.textBaseline="middle";
- stks.forEach((s,i)=>{const yy=s.y+Math.sin(t*2+i)*6;
-  if(s.txt){x.font="800 "+s.s*.5+"px sans-serif";x.lineWidth=8;x.strokeStyle="rgba(0,0,0,.7)";x.lineJoin="round";x.strokeText(s.e,s.x,yy);x.fillStyle="#fff";x.fillText(s.e,s.x,yy)}
-  else{x.font=s.s+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif';x.fillStyle="#000";x.fillText(s.e,s.x,yy)}
-  if(s===sel&&!recording){x.save();x.strokeStyle="#fff";x.setLineDash([8,8]);x.lineWidth=3;x.strokeRect(s.x-s.s*.6,yy-s.s*.6,s.s*1.2,s.s*1.2);x.restore()}});
-}
-$("[data-flip]").onclick=async()=>{if(recording)return;facing=facing==="user"?"environment":"user";await startCam()};
-
-const goBtn=$("[data-go]");
-goBtn.onclick=()=>{if(recording)stop();else countdown()};
-function countdown(){
- if(!stream){say("Camera isn't ready yet",true);return}
- const c=rec.querySelector(".vl-count");let n=3;c.classList.remove("hidden");c.textContent=n;
- const i=setInterval(()=>{n--;if(n<=0){clearInterval(i);c.classList.add("hidden");start()}else c.textContent=n},1000);
-}
-function start(){
- try{
-  const out=new MediaStream([...cv.captureStream(30).getVideoTracks(),...stream.getAudioTracks()]);
-  mime=["video/mp4;codecs=avc1,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||"";
-  recorder=new MediaRecorder(out,mime?{mimeType:mime,videoBitsPerSecond:2000000}:undefined);
-  chunks=[];recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};recorder.onstop=finish;
-  recorder.start(1000);recording=true;t0=Date.now();goBtn.classList.add("on");
-  timer=setInterval(()=>{const s=(Date.now()-t0)/1000;rec.querySelector(".vl-time").textContent="● "+Math.floor(s)+"s / "+dur+"s";if(s>=dur)stop()},250);
- }catch(err){say("Couldn't start recording: "+(err.message||err),true)}
-}
-function stop(){if(!recording)return;recording=false;clearInterval(timer);goBtn.classList.remove("on");try{recorder.stop()}catch(_){}}
-function abort(){recording=false;clearInterval(timer);if(recorder){recorder.onstop=null;try{recorder.stop()}catch(_){}}goBtn.classList.remove("on");rec.querySelector(".vl-time").textContent=""}
-function finish(){
- rec.querySelector(".vl-time").textContent="";
- const ext=(recorder.mimeType||mime).includes("mp4")?"mp4":"webm";
- blob=new Blob(chunks,{type:ext==="mp4"?"video/mp4":"video/webm"});
- if(blob.size<2000){say("That was too short, try again ♡",true);return}
- if(blob.size>48*1024*1024){say(
+cv.onpointermove=e=>{if(!drag||!sel)return;co
