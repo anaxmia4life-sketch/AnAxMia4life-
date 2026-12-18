@@ -18445,7 +18445,455 @@ html[data-theme="dark"] #psPanel{background:#1b2036;border-color:#2a3150}
 } catch (err) {
   console.error("Edit posts + photo shapes failed:", err);
 }
+// =====================================================================
+// INSPO TAB: inspiration + food pics, cute frame themes, edit posts
+// 1) Run inspo.sql in Supabase first
+// 2) Paste this whole block right ABOVE the line:  async function deleteAccount() {
+// =====================================================================
+try {
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+  const ping = t => { try { SF.toast(t); } catch (_) {} };
+  const blocked = id => { try { return SF.BLOCKED.has(id); } catch (_) { return false; } };
+  const MAX_PICS = 6;
 
+  const CATS = [["inspo", "✨ Inspo"], ["food", "🍓 Food"], ["fashion", "👗 Style"], ["home", "🏡 Home"], ["art", "🎨 Art"]];
+  const CAT_OK = new Set(CATS.map(c => c[0]));
+  const FRAMES = [["none", "None"], ["retro", "Retro 📼"], ["cottage", "Cottagecore 🌼"], ["animals", "Animals 🐾"], ["polaroid", "Polaroid 📷"], ["kawaii", "Kawaii ☁️"]];
+  const FRAME_OK = new Set(FRAMES.map(f => f[0]));
+
+  const css = document.createElement("style");
+  css.textContent = `
+#inspoNav{white-space:nowrap}
+.ip-cats{display:flex;gap:6px;overflow-x:auto;margin:10px 0;scrollbar-width:none}
+.ip-cats::-webkit-scrollbar{display:none}
+.ip-cats button,.ip-chips button{flex:none;border:1px solid #d7e1f0;background:#f0f6ff;color:#607493;border-radius:999px;padding:8px 14px;font-size:13px}
+.ip-cats button.on,.ip-chips button.on{background:#fceaf2;border-color:#e9b9ce;font-weight:700}
+.ip-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.ip-lab{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.6;margin:12px 0 4px}
+#ipComposer{margin:8px 0 14px;background:#fafdff;border:2px solid #dce7f5;border-radius:18px;padding:0 14px 12px}
+#ipComposer>summary{cursor:pointer;padding:13px 0;font-weight:700;color:#687b9c}
+#ipThumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;margin:8px 0}
+#ipThumbs .t{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--blue)}
+#ipThumbs img{width:100%;height:100%;object-fit:cover;display:block}
+#ipThumbs button,.ip-ed .t button{position:absolute;top:4px;right:4px;width:24px;height:24px;padding:0;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:12px}
+.ip-msg{min-height:18px;font-size:13px;margin:6px 0 0}
+.ip-feed{display:grid;gap:22px;margin-top:10px}
+
+/* ---------- the cards + frame themes ---------- */
+.ip-card{position:relative;padding:16px 16px 14px;margin:4px 6px;text-align:left;background:#fffdfb;border:1px solid #eee5dc;border-radius:18px;color:#34445D}
+.ip-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.ip-head img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--pink);background:var(--blue);flex:none}
+.ip-head .meta{font-size:12px;color:#8996AA}
+.ip-tag{margin-left:auto;font-size:12px;padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.75);border:1px solid rgba(0,0,0,.1);white-space:nowrap}
+.ip-title{margin:4px 0;font-family:"DM Serif Display",serif;font-size:20px;overflow-wrap:anywhere}
+.ip-cap{white-space:pre-wrap;line-height:1.55;overflow-wrap:anywhere;margin:6px 0}
+.ip-imgs{display:grid;gap:6px;margin:8px 0;border-radius:12px;overflow:hidden}
+.ip-imgs.n2,.ip-imgs.n4{grid-template-columns:1fr 1fr}
+.ip-imgs.n3{grid-template-columns:1fr 1fr}
+.ip-imgs.n3 button:first-child{grid-column:1/-1}
+.ip-imgs.n5,.ip-imgs.n6{grid-template-columns:repeat(3,1fr)}
+.ip-imgs button{padding:0;border:0;background:var(--blue);cursor:zoom-in;display:block;overflow:hidden}
+.ip-imgs img{display:block;width:100%;height:100%;object-fit:cover;aspect-ratio:1;max-height:none;margin:0;border-radius:0}
+.ip-imgs.n1 img{aspect-ratio:auto;max-height:460px}
+.ip-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ip-acts button{border:0;border-radius:999px;padding:8px 15px;background:var(--blue);color:var(--ink)}
+.ip-acts button.on{background:var(--pink);font-weight:700}
+.ip-acts button.danger{background:#fde4ea}
+.ip-edited{font-size:11px;opacity:.6}
+
+.ipf-retro{background:#fff1cf;border:5px solid #e07a3f;border-radius:14px;box-shadow:7px 7px 0 #5f9e8f;padding-top:30px;font-family:"Courier New",monospace}
+.ipf-retro::before{content:"";position:absolute;left:0;right:0;top:0;height:14px;background:repeating-linear-gradient(90deg,#e07a3f 0 22px,#f2b84b 22px 44px,#8a5a3a 44px 66px)}
+.ipf-retro .ip-title{font-family:"Courier New",monospace;font-weight:700}
+.ipf-retro .ip-imgs{border:4px solid #8a5a3a;border-radius:6px;filter:sepia(.18) saturate(1.1)}
+.ipf-cottage{background:repeating-linear-gradient(0deg,rgba(240,150,170,.2) 0 14px,transparent 14px 28px),repeating-linear-gradient(90deg,rgba(240,150,170,.2) 0 14px,transparent 14px 28px),#fffaf3;border:3px solid #a8c8a0;border-radius:24px;box-shadow:0 0 0 5px #fff,0 0 0 8px #f5c6d8}
+.ipf-cottage::before{content:"🌼";position:absolute;top:-16px;left:14px;font-size:26px}
+.ipf-cottage::after{content:"🍄";position:absolute;bottom:-16px;right:16px;font-size:26px}
+.ipf-cottage .ip-imgs{border:5px solid #fff;border-radius:16px;box-shadow:0 3px 10px rgba(120,100,80,.25)}
+.ipf-cottage .ip-title{font-family:"Sacramento","DM Serif Display",cursive;font-size:30px}
+.ipf-animals{background:radial-gradient(#f0d9bd 2px,transparent 3px) 0 0/22px 22px,#fff8ef;border:5px solid #d9a066;border-radius:30px}
+.ipf-animals::before{content:"🐾";position:absolute;top:-14px;right:18px;font-size:26px;transform:rotate(20deg)}
+.ipf-animals::after{content:"🐻";position:absolute;bottom:-16px;left:16px;font-size:30px}
+.ipf-animals .ip-imgs{border:4px solid #fff;border-radius:22px;box-shadow:0 0 0 3px #d9a066}
+.ipf-polaroid{background:#fff;border:10px solid #fff;border-bottom-width:30px;border-radius:3px;box-shadow:0 8px 22px rgba(0,0,0,.2);transform:rotate(-.8deg)}
+.ipf-polaroid .ip-title{font-family:"Caveat","Sacramento",cursive;font-size:24px}
+.ipf-kawaii{background:linear-gradient(160deg,#eaf4ff,#fff0f6);border:3px dotted #8fb8e6;border-radius:28px}
+.ipf-kawaii::before{content:"☁️";position:absolute;top:-16px;left:16px;font-size:28px}
+.ipf-kawaii::after{content:"🎀";position:absolute;bottom:-14px;right:16px;font-size:26px}
+.ipf-kawaii .ip-imgs{border:4px solid #fff;border-radius:20px;box-shadow:0 0 0 3px #f5c6d8}
+
+/* live preview + edit window */
+.ip-prev{margin:12px 6px 14px}
+.ip-sheet{position:fixed;inset:0;z-index:100070;background:rgba(30,36,60,.5);display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:700px){.ip-sheet{align-items:center}}
+.ip-ed{background:#fff;color:#34445D;width:min(480px,100%);max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.ip-ed{border-radius:24px}}
+.ip-ed .h{display:flex;justify-content:space-between;align-items:center;font-size:18px;margin-bottom:6px}
+.ip-ed .x{border:0;background:#f0f6ff;color:#34445D;border-radius:50%;width:32px;height:32px}
+.ip-ed .row{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;margin:8px 0}
+.ip-ed .t{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--blue)}
+.ip-ed .t img{width:100%;height:100%;object-fit:cover}
+.ip-ed .save{width:100%;border:0;border-radius:16px;padding:14px;margin-top:14px;background:#BFC7E8;color:#34445D;font-weight:700;font-size:15px}
+.ip-box{position:fixed;inset:0;z-index:100080;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center}
+.ip-box img{max-width:100%;max-height:92vh;object-fit:contain}
+html[data-theme="dark"] .ip-ed{background:#1b2036;color:#e8ebf7}
+html[data-theme="dark"] #ipComposer{background:#1b2036;border-color:#2a3150}
+`;
+  document.head.appendChild(css);
+
+  /* ---------- tab + page ---------- */
+  const nav = mk("button", "", "Inspo ✨");
+  nav.type = "button";
+  nav.id = "inspoNav";
+  (byId("blogNav") || byId("chatNav")).after(nav);
+  nav.addEventListener("click", () => showSection("inspo"));
+
+  const sec = mk("section", "panel hidden");
+  sec.id = "inspoSection";
+  sec.innerHTML = `
+    <h2>INSPO BOARD ✨</h2>
+    <p class="subtitle">Share pictures that inspire you, food ideas, outfits, rooms and more ♡</p>
+    <details id="ipComposer">
+      <summary>➕ Share something</summary>
+      <div class="ip-lab">What is it?</div><div class="ip-chips" data-cat></div>
+      <input data-title maxlength="80" placeholder="Title (optional)" autocomplete="off">
+      <textarea data-cap maxlength="1000" placeholder="Tell us about it... recipe, where it's from, why you love it ♡"></textarea>
+      <div class="ip-lab">Pictures (up to ${MAX_PICS})</div>
+      <button type="button" class="small-btn" data-add>📷 Add pictures</button>
+      <input type="file" accept="image/*" multiple class="hidden" data-file>
+      <div id="ipThumbs"></div>
+      <div class="ip-lab">Frame theme</div><div class="ip-chips" data-frames></div>
+      <div class="ip-prev" data-prev></div>
+      <button type="button" class="primary full" data-post>POST ♡</button>
+      <p class="ip-msg" data-msg></p>
+    </details>
+    <div class="ip-cats" data-filter></div>
+    <div class="ip-feed" id="ipFeed">Loading...</div>`;
+  byId("membersSection").before(sec);
+  SECTIONS.inspo = "inspoSection";
+  const $ = s => sec.querySelector(s);
+  const msg = (t, bad) => { const m = $("[data-msg]"); m.textContent = t || ""; m.style.color = bad ? "#b34c64" : "#557c66"; };
+
+  /* ---------- chips helper ---------- */
+  const chips = (box, items, get, set) => {
+    box.replaceChildren();
+    const btns = items.map(([v, l]) => {
+      const b = mk("button", "", l);
+      b.type = "button";
+      b.addEventListener("click", () => { set(v); paint(); });
+      box.appendChild(b);
+      return [v, b];
+    });
+    const paint = () => btns.forEach(([v, b]) => b.classList.toggle("on", get() === v));
+    paint();
+  };
+
+  const parseImgs = raw => {
+    let l = raw;
+    if (typeof l === "string") { try { l = JSON.parse(l); } catch (_) { return []; } }
+    return Array.isArray(l) ? l.map(safeUrl).filter(Boolean).slice(0, MAX_PICS) : [];
+  };
+
+  function lightbox(url) {
+    const b = mk("div", "ip-box");
+    const im = document.createElement("img");
+    im.src = url; im.alt = "";
+    b.appendChild(im);
+    b.addEventListener("click", () => b.remove());
+    document.body.appendChild(b);
+  }
+
+  /* ---------- composer ---------- */
+  const NEW = { cat: "inspo", frame: "cottage" };
+  let picked = [];
+
+  chips($("[data-cat]"), CATS, () => NEW.cat, v => { NEW.cat = v; });
+  chips($("[data-frames]"), FRAMES, () => NEW.frame, v => { NEW.frame = v; paintPrev(); });
+
+  function paintPrev() {
+    const box = $("[data-prev]");
+    box.replaceChildren();
+    const urls = picked.map(p => p.url);
+    if (!urls.length) { box.appendChild(mk("div", "ip-edited", "Add a picture to see your frame ♡")); return; }
+    const row = {
+      title: $("[data-title]").value.trim() || "Your title", caption: $("[data-cap]").value.trim(),
+      category: NEW.cat, frame: NEW.frame, created_at: new Date().toISOString(), user_id: currentProfile.id
+    };
+    box.appendChild(card(row, urls, null, true));
+  }
+  function paintThumbs() {
+    const box = byId("ipThumbs");
+    box.replaceChildren();
+    picked.forEach((p, i) => {
+      const t = mk("div", "t");
+      const im = document.createElement("img");
+      im.src = p.url; im.alt = "";
+      const x = mk("button", "", "✕");
+      x.type = "button";
+      x.addEventListener("click", () => { URL.revokeObjectURL(p.url); picked.splice(i, 1); paintThumbs(); paintPrev(); });
+      t.append(im, x);
+      box.appendChild(t);
+    });
+    paintPrev();
+  }
+  $("[data-add]").addEventListener("click", () => $("[data-file]").click());
+  $("[data-file]").addEventListener("change", e => {
+    let skipped = 0;
+    Array.from(e.target.files || []).forEach(f => {
+      if (!f.type.startsWith("image/") || f.size > 30 * 1024 * 1024 || picked.length >= MAX_PICS) { skipped++; return; }
+      picked.push({ file: f, url: URL.createObjectURL(f) });
+    });
+    e.target.value = "";
+    msg(skipped ? skipped + " skipped (images only, up to " + MAX_PICS + ")." : "", !!skipped);
+    paintThumbs();
+  });
+  ["[data-title]", "[data-cap]"].forEach(s => $(s).addEventListener("input", paintPrev));
+
+  function resetComposer() {
+    picked.forEach(p => URL.revokeObjectURL(p.url));
+    picked = [];
+    $("[data-title]").value = "";
+    $("[data-cap]").value = "";
+    paintThumbs();
+  }
+
+  $("[data-post]").addEventListener("click", async () => {
+    const btn = $("[data-post]");
+    if (!currentProfile) return;
+    if (!picked.length) { msg("Add at least one picture ♡", true); return; }
+    btn.disabled = true;
+    try {
+      const urls = [];
+      for (let i = 0; i < picked.length; i += 3) {
+        msg("Uploading pictures " + Math.min(i + 3, picked.length) + "/" + picked.length + "...");
+        const got = await Promise.all(picked.slice(i, i + 3).map(p => uploadImage(p.file, currentProfile.id, "inspo")));
+        urls.push(...got);
+      }
+      msg("Posting...");
+      const { error } = await db.from("inspo_posts").insert({
+        user_id: currentProfile.id, category: NEW.cat,
+        title: $("[data-title]").value.trim().slice(0, 80) || null,
+        caption: $("[data-cap]").value.trim().slice(0, 1000) || null,
+        images: JSON.stringify(urls), frame: NEW.frame
+      });
+      if (error) throw error;
+      resetComposer();
+      msg("Posted! ♡");
+      $("#ipComposer").open = false;
+      loadInspo();
+    } catch (err) {
+      const m = String(err.message || err);
+      msg(/relation|schema cache|does not exist/i.test(m) ? "Run the inspo SQL in Supabase first ♡" : m, true);
+    }
+    btn.disabled = false;
+  });
+
+  /* ---------- a card ---------- */
+  function card(row, urls, likeInfo, preview) {
+    const frame = FRAME_OK.has(row.frame) ? row.frame : "none";
+    const cat = CATS.find(c => c[0] === row.category) || CATS[0];
+    const p = profileCache.get(row.user_id);
+    const el = mk("article", "ip-card" + (frame !== "none" ? " ipf-" + frame : ""));
+
+    const head = mk("div", "ip-head");
+    const av = document.createElement("img");
+    av.src = safeUrl(p && p.avatar_url) || PLACEHOLDER_AVATAR; av.alt = "";
+    const who = mk("div");
+    who.appendChild(preview ? mk("strong", "", nameOfProfile(p)) : profileLink(row.user_id, nameOfProfile(p)));
+    const when = new Date(row.created_at).toLocaleDateString([], { month: "short", day: "numeric" });
+    who.appendChild(mk("div", "meta", when + (row.edited_at ? " · edited" : "")));
+    head.append(av, who, mk("span", "ip-tag", cat[1]));
+    el.appendChild(head);
+
+    if (row.title) el.appendChild(mk("h3", "ip-title", row.title));
+    const shown = urls.slice(0, MAX_PICS);
+    const grid = mk("div", "ip-imgs n" + shown.length);
+    shown.forEach(u => {
+      const b = mk("button");
+      b.type = "button";
+      const im = document.createElement("img");
+      im.src = u; im.alt = "Inspo"; im.loading = "lazy";
+      b.appendChild(im);
+      b.addEventListener("click", () => lightbox(u));
+      grid.appendChild(b);
+    });
+    el.appendChild(grid);
+    if (row.caption) el.appendChild(mk("p", "ip-cap", row.caption));
+
+    if (!preview && likeInfo) {
+      const me = currentProfile.id;
+      let liked = likeInfo.has(me), n = likeInfo.size;
+      const acts = mk("div", "ip-acts");
+      const lb = mk("button");
+      lb.type = "button";
+      const paint = () => { lb.className = liked ? "on" : ""; lb.textContent = (liked ? "♥ " : "♡ ") + n; };
+      paint();
+      lb.addEventListener("click", async () => {
+        lb.disabled = true;
+        const { error } = liked
+          ? await db.from("inspo_likes").delete().eq("post_id", row.id).eq("user_id", me)
+          : await db.from("inspo_likes").insert({ post_id: row.id, user_id: me });
+        lb.disabled = false;
+        if (error) { ping(error.message); return; }
+        liked = !liked; n += liked ? 1 : -1;
+        liked ? likeInfo.add(me) : likeInfo.delete(me);
+        paint();
+      });
+      acts.appendChild(lb);
+      if (row.user_id === me) {
+        const ed = mk("button", "", "✏️ Edit");
+        ed.type = "button";
+        ed.addEventListener("click", () => openEditor(row));
+        const del = mk("button", "danger", "🗑 Delete");
+        del.type = "button";
+        del.addEventListener("click", async () => {
+          if (!confirm("Delete this post? This can't be undone.")) return;
+          const { error } = await db.from("inspo_posts").delete().eq("id", row.id).eq("user_id", me);
+          if (error) { ping(error.message); return; }
+          el.remove();
+        });
+        acts.append(ed, del);
+      }
+      el.appendChild(acts);
+    }
+    return el;
+  }
+
+  /* ---------- feed ---------- */
+  let filter = "all", token = 0;
+  chips($("[data-filter]"), [["all", "💗 All"], ...CATS], () => filter, v => { filter = v; loadInspo(); });
+  $("[data-filter]").className = "ip-cats";
+
+  async function loadInspo() {
+    if (!currentProfile) return;
+    const my = ++token, feed = byId("ipFeed");
+    feed.textContent = "Loading...";
+    let q = db.from("inspo_posts").select("*").order("created_at", { ascending: false }).limit(60);
+    if (filter !== "all") q = q.eq("category", filter);
+    const { data, error } = await q;
+    if (my !== token) return;
+    if (error) {
+      feed.textContent = /relation|schema cache|does not exist/i.test(error.message) ? "The Inspo board isn't set up yet. Run the inspo SQL in Supabase ♡" : error.message;
+      return;
+    }
+    const rows = (data || []).filter(r => !blocked(r.user_id));
+    if (!rows.length) { feed.textContent = "Nothing here yet. Share the first inspo ♡"; return; }
+    const lr = await db.from("inspo_likes").select("post_id, user_id").in("post_id", rows.map(r => r.id));
+    await ensureProfiles(rows.map(r => r.user_id));
+    if (my !== token) return;
+    const likes = new Map();
+    (lr.data || []).forEach(l => { if (!likes.has(l.post_id)) likes.set(l.post_id, new Set()); likes.get(l.post_id).add(l.user_id); });
+    feed.replaceChildren();
+    rows.forEach(r => {
+      const urls = parseImgs(r.images);
+      if (!urls.length) return;
+      feed.appendChild(card(r, urls, likes.get(r.id) || new Set(), false));
+    });
+  }
+
+  /* ---------- edit window ---------- */
+  function openEditor(row) {
+    if (document.querySelector(".ip-sheet")) return;
+    const E = { cat: CAT_OK.has(row.category) ? row.category : "inspo", frame: FRAME_OK.has(row.frame) ? row.frame : "none", urls: parseImgs(row.images) };
+    const wrap = mk("div", "ip-sheet");
+    const c = mk("div", "ip-ed");
+    wrap.appendChild(c);
+    const close = () => wrap.remove();
+    wrap.addEventListener("click", e => { if (e.target === wrap) close(); });
+
+    const h = mk("div", "h");
+    h.appendChild(mk("b", "", "Edit post ✏️"));
+    const x = mk("button", "x", "✕");
+    x.type = "button";
+    x.addEventListener("click", close);
+    h.appendChild(x);
+    c.appendChild(h);
+
+    c.appendChild(mk("div", "ip-lab", "What is it?"));
+    const catBox = mk("div", "ip-chips");
+    c.appendChild(catBox);
+    chips(catBox, CATS, () => E.cat, v => { E.cat = v; });
+
+    const tIn = document.createElement("input");
+    tIn.maxLength = 80; tIn.placeholder = "Title"; tIn.value = row.title || "";
+    const ta = document.createElement("textarea");
+    ta.maxLength = 1000; ta.rows = 5; ta.placeholder = "Caption"; ta.value = row.caption || "";
+    c.append(mk("div", "ip-lab", "Title"), tIn, mk("div", "ip-lab", "Caption"), ta);
+
+    c.appendChild(mk("div", "ip-lab", "Pictures (tap ✕ to remove)"));
+    const pics = mk("div", "row");
+    c.appendChild(pics);
+    const paintPics = () => {
+      pics.replaceChildren();
+      E.urls.forEach((u, i) => {
+        const t = mk("div", "t");
+        const im = document.createElement("img");
+        im.src = u; im.alt = "";
+        const rm = mk("button", "", "✕");
+        rm.type = "button";
+        rm.addEventListener("click", () => {
+          if (E.urls.length <= 1) { ping("A post needs at least one picture ♡"); return; }
+          E.urls.splice(i, 1); paintPics();
+        });
+        t.append(im, rm);
+        pics.appendChild(t);
+      });
+    };
+    paintPics();
+
+    c.appendChild(mk("div", "ip-lab", "Frame theme"));
+    const fBox = mk("div", "ip-chips");
+    c.appendChild(fBox);
+    chips(fBox, FRAMES, () => E.frame, v => { E.frame = v; });
+
+    const save = mk("button", "save", "Save changes ♡");
+    save.type = "button";
+    const m = mk("p", "ip-msg");
+    c.append(save, m);
+    document.body.appendChild(wrap);
+
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      m.textContent = "Saving...";
+      m.style.color = "#557c66";
+      const { data, error } = await db.from("inspo_posts").update({
+        category: E.cat, frame: E.frame, images: JSON.stringify(E.urls),
+        title: tIn.value.trim().slice(0, 80) || null,
+        caption: ta.value.trim().slice(0, 1000) || null,
+        edited_at: new Date().toISOString()
+      }).eq("id", row.id).eq("user_id", currentProfile.id).select().maybeSingle();
+      if (error || !data) {
+        m.textContent = error ? error.message : "Saving was blocked. Re-run the inspo SQL in Supabase ♡";
+        m.style.color = "#b34c64";
+        save.disabled = false;
+        return;
+      }
+      close();
+      ping("Post updated ♡");
+      loadInspo();
+    });
+  }
+
+  /* ---------- hooks ---------- */
+  const baseShow = showSection;
+  showSection = function (s) {
+    baseShow(s);
+    if (s === "inspo") { paintPrev(); loadInspo(); }
+  };
+  byId("logoutButton").addEventListener("click", () => {
+    token++;
+    resetComposer();
+    byId("ipFeed").replaceChildren();
+    const s = document.querySelector(".ip-sheet");
+    if (s) s.remove();
+  });
+} catch (err) {
+  console.error("Inspo tab failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
