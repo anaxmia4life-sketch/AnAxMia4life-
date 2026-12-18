@@ -19982,16 +19982,23 @@ html[data-theme="dark"] #bgxPanel{background:#1b2036;border-color:#2a3150}
 } catch (err) {
   console.error("Post backgrounds failed:", err);
 }
-// =====================================================================
-// PROFILE SKINS: Dollcore Lace, Silver Glass (SpaceHey), Classic Space
-// Paste this whole block right ABOVE the line:  async function deleteAccount() {
-// It must be the LAST add-on before that line. No SQL needed.
+// Skins: Dollcore Lace (pic 1), Silver Glass (pic 2), Pink Windows (pic 3), Black Star (pic 4)
 // =====================================================================
 try {
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  const ping = t => { try { SF.toast(t); } catch (_) {} };
+  const uri = s => 'url("data:image/svg+xml,' + encodeURIComponent(s) + '")';
 
-  /* ---------- register layouts + fonts ---------- */
-  ["dollcore", "glass", "classicspace"].forEach(n => { if (!LAYOUTS.includes(n)) LAYOUTS.push(n); });
+  const SKINS = ["dollcore", "glass", "y2kwin", "starblack"];
+  const TWO = new Set(["glass", "y2kwin", "starblack"]);
+  ["dollcore", "glass", "y2kwin", "starblack", "classicspace"].forEach(n => { if (!LAYOUTS.includes(n)) LAYOUTS.push(n); });
+
+  /* ---------- fonts + layout menu ---------- */
+  const fl = document.createElement("link");
+  fl.rel = "stylesheet";
+  fl.href = "https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap";
+  document.head.appendChild(fl);
+
   const fontSel = byId("fontFamily");
   [["Lora", "Lora (serif)"], ["Playfair Display", "Playfair"], ["Caveat", "Caveat"]].forEach(([f, l]) => {
     if (FONTS.includes(f)) return;
@@ -19999,146 +20006,498 @@ try {
     const o = document.createElement("option"); o.value = f; o.textContent = l; fontSel.appendChild(o);
   });
   const lay = byId("layoutStyle");
-  [["classicspace", "Classic Space 💽"], ["glass", "Silver Glass 🕊️"], ["dollcore", "Dollcore Lace 🎀"]].forEach(([v, l]) => {
+  Array.from(lay.options).forEach(o => { if (o.value === "classicspace") o.remove(); });
+  [["glass", "Silver Glass 🕊️"], ["y2kwin", "Pink Windows 💾"], ["starblack", "Black Star ⭐"], ["dollcore", "Dollcore Lace 🎀"]].forEach(([v, l]) => {
+    if (Array.from(lay.options).some(o => o.value === v)) return;
     const o = document.createElement("option"); o.value = v; o.textContent = l; lay.prepend(o);
   });
+  const baseLPS = loadProfileSettings;
+  loadProfileSettings = function (p) { baseLPS(p); if (p && p.layout_style === "classicspace") byId("layoutStyle").value = "starblack"; };
+
+  /* ---------- art ---------- */
+  const LACE = uri('<svg xmlns="http://www.w3.org/2000/svg" width="28" height="30"><path d="M0 0H28V10Q28 22 14 22Q0 22 0 10Z" fill="#fff"/><circle cx="14" cy="9" r="2.6" fill="#f4c2d7"/><circle cx="4" cy="8" r="1.4" fill="#f4c2d7"/><circle cx="24" cy="8" r="1.4" fill="#f4c2d7"/><circle cx="14" cy="16" r="1.4" fill="#f9dbe8"/></svg>');
+  const QUILT = '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><path d="M0 24L24 0L48 24L24 48Z" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="2"/><circle cx="24" cy="24" r="8" fill="#ffd0e5" opacity=".8"/><circle cx="0" cy="0" r="3" fill="#ffb3d4"/><circle cx="48" cy="0" r="3" fill="#ffb3d4"/><circle cx="0" cy="48" r="3" fill="#ffb3d4"/><circle cx="48" cy="48" r="3" fill="#ffb3d4"/></svg>';
+  const STARS = '<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140"><polygon points="35,6 42,26 63,26 46,38 52,58 35,46 18,58 24,38 7,26 28,26" fill="#ff2fa8" opacity=".6"/><polygon points="105,70 110,84 125,84 113,92 117,106 105,98 93,106 97,92 85,84 100,84" fill="#9a9aa5" opacity=".65"/><circle cx="95" cy="20" r="1.6" fill="#fff"/><circle cx="20" cy="100" r="1.6" fill="#fff"/><circle cx="70" cy="125" r="1.1" fill="#fff"/><circle cx="125" cy="40" r="1.1" fill="#fff"/></svg>';
+  const PAT = {
+    dollcore: ["radial-gradient(circle at 15% 8%,rgba(255,255,255,.85),transparent 42%),radial-gradient(circle at 85% 92%,rgba(255,214,232,.7),transparent 46%)", "100% 100%"],
+    glass: ["linear-gradient(135deg,rgba(255,255,255,.45),rgba(120,132,160,.3))", "100% 100%"],
+    y2kwin: [uri(QUILT), "48px 48px"],
+    starblack: [uri(STARS), "140px 140px"]
+  };
 
   /* ---------- styles ---------- */
-  const LX = "#viewProfileSection:is(.layout-dollcore,.layout-glass,.layout-classicspace)";
-  const DC = "#viewProfileSection.layout-dollcore", GL = "#viewProfileSection.layout-glass", CS = "#viewProfileSection.layout-classicspace";
+  const SK = "#viewProfileSection:is(.layout-dollcore,.layout-glass,.layout-y2kwin,.layout-starblack)";
+  const S2 = "#viewProfileSection:is(.layout-glass,.layout-y2kwin,.layout-starblack)";
+  const DC = "#viewProfileSection.layout-dollcore", GL = "#viewProfileSection.layout-glass", Y2 = "#viewProfileSection.layout-y2kwin", SB = "#viewProfileSection.layout-starblack";
   const css = document.createElement("style");
   css.textContent = `
-#dcNav, #dcFoot { display: none; }
+#skAbout,#skBlurbs,#skFriends,#skContact,#skNav,#skTabs,#skFeed,#skFoot{display:none}
 
-/* ===== shared three-column page ===== */
-${LX} { isolation: isolate; padding: 14px; border-width: 3px; border-style: solid; }
-${LX} .mock-cols { display: grid; grid-template-columns: 200px minmax(0, 1fr) 260px; gap: 14px; align-items: start; }
-${LX} :is(.mock-left, .mock-mid, .mock-right) { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-${LX} .mock-cal { display: block; }
-${LX} .glass { margin-bottom: 0; }
-${LX} .view-top { position: relative; overflow: hidden; padding: 0 0 12px; text-align: left; margin-bottom: 14px; }
-${LX} .view-top > *:not(#viewBanner):not(#viewAvatar):not(#viewName):not(.stats-row):not(#miniActions):not(#sfProfileRow) { margin-left: 18px; margin-right: 18px; }
-${LX} #viewBanner { display: block !important; width: 100%; min-height: 130px !important; margin: 0; border-radius: 0; background: linear-gradient(135deg, var(--accent), var(--card)); }
-${LX} #viewAvatar { position: absolute; left: 16px; top: 20px; z-index: 2; max-width: 110px; max-height: 110px; }
-${LX} #viewName { position: absolute; left: 140px; top: 54px; z-index: 2; margin: 0; padding: 6px 16px; max-width: calc(100% - 160px); background: var(--card); font-size: clamp(18px, 4.5vw, 28px); }
-${LX} .stats-row { margin-left: 18px !important; margin-right: 18px !important; }
-${LX} .mock-cal { text-align: center; font-size: 12px; }
-${LX} .cal-g i { border-radius: 8px; }
-@media (max-width: 820px) {
-  ${LX} .mock-cols { grid-template-columns: 1fr; }
-  ${LX} .mock-right { order: -1; }
-  ${LX} .mock-left { order: 2; }
+/* ===== shared ===== */
+${SK}{position:relative;isolation:isolate;padding:16px}
+${SK} :is(.follow-line,#viewBio,#viewPosts,.social-tabs){display:none!important}
+${SK} .mock-cols{display:grid;gap:14px;align-items:start}
+${SK} :is(.mock-left,.mock-mid,.mock-right){display:flex;flex-direction:column;gap:14px;min-width:0}
+${SK} .glass{margin:0}
+${SK} .view-top{position:relative;overflow:hidden;text-align:left}
+${SK} .view-top>:is(.mood-chip,.wg-pill,.ux-chip,.sf-badges,.online-line){justify-self:start}
+${SK} #miniMusic{width:auto!important;max-width:380px}
+${SK} #miniActions{z-index:20}
+${SK} .mock-cal{display:none}
+.sk-empty{opacity:.7;padding:10px 0;font-size:14px}
+.sk-post{padding:14px 0;border-bottom:2px solid color-mix(in srgb,var(--accent,#e3b8d0) 70%,#fff);text-align:left}
+.sk-ph{display:flex;gap:12px;align-items:center}
+.sk-ph img{width:46px;height:46px;border-radius:50%;object-fit:cover;border:3px solid var(--accent,#e3b8d0);background:var(--blue);flex:none}
+.sk-ph .m{font-size:14px;opacity:.85;line-height:1.35}
+.sk-pt{display:block;margin:10px 0 6px;font-size:18px;font-weight:700;color:color-mix(in srgb,var(--accent,#e3b8d0) 70%,#c0407f);text-align:left;background:none;border:0;padding:0;cursor:pointer}
+.sk-pb{white-space:pre-wrap;font-size:14px;line-height:1.5;overflow-wrap:anywhere;margin:4px 0}
+.sk-pi{display:block;margin:8px 0;max-width:min(100%,220px);border-radius:12px;border:2px solid var(--accent,#e3b8d0);cursor:pointer}
+.sk-pa{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:15px}
+.sk-pa button{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;opacity:.9}
+.sk-pa button.on{font-weight:700}
+.sk-cm{margin-top:10px;padding-top:8px;border-top:1px dashed var(--accent,#e3b8d0);font-size:14px}
+.sk-c{padding:4px 0;overflow-wrap:anywhere}
+.sk-cf{display:flex;gap:6px;margin-top:6px}
+.sk-cf input{margin:0;flex:1;min-width:0}
+.sk-cf button{border:0;border-radius:12px;padding:0 14px;background:var(--accent,#dcebfa);color:inherit}
+.sk-ct{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px}
+.sk-ct button{display:flex;gap:6px;align-items:center;background:none;border:0;color:inherit;font-size:13px;text-align:left;padding:5px 2px;cursor:pointer}
+.sk-url{width:100%;margin:8px 0 0!important;font-size:12px!important;padding:6px 8px!important;border-radius:6px!important}
+.sk-lbl{font-size:12px;opacity:.75;margin-top:8px}
+.sk-bh{font-weight:700;text-align:center;margin:10px 0 4px}
+.sk-bt{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;text-align:center;font-size:14px;margin:0}
+.sk-fn{text-align:center;font-size:13px;margin:0 0 10px}
+.sk-fg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center;font-size:12px}
+.sk-fg button{background:none;border:0;color:inherit;padding:0;cursor:pointer;min-width:0}
+.sk-fg img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border:2px solid var(--accent);background:var(--blue);margin-bottom:3px}
+.sk-fg span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sk-ab-pics{display:flex;gap:8px;margin-bottom:10px}
+.sk-ab-pics img{flex:1;min-width:0;height:110px;object-fit:cover;border-radius:12px;border:2px solid #fff;box-shadow:0 0 0 2px var(--accent)}
+.sk-ab-pics img.oval{border-radius:50%;flex:none;width:110px}
+.sk-h{font-family:"Lora",Georgia,serif;font-weight:700;color:color-mix(in srgb,var(--accent) 55%,#6a3f5a);margin:0 0 6px;font-size:16px}
+.sk-l{display:block;margin-top:10px;font-size:13px;color:color-mix(in srgb,var(--accent) 55%,#8a5a7a)}
+.sk-t{margin:2px 0 0;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* ===== DOLLCORE LACE (the framed 3-column page) ===== */
+${DC}{padding:18px 14px 26px}
+${DC} .view-top{--bh:clamp(190px,38vw,280px);display:block;padding:0 0 14px;border:3px solid var(--accent);border-bottom:0;border-radius:28px 28px 0 0;background:var(--card);box-shadow:none}
+${DC} .view-top::before,${DC} .view-top::after{content:"";position:absolute;left:0;right:0;height:30px;z-index:3;pointer-events:none;background:${LACE} 0 0/28px 30px repeat-x}
+${DC} .view-top::before{top:0}
+${DC} .view-top::after{top:calc(var(--bh) - 30px);transform:scaleY(-1)}
+${DC} #viewBanner{display:block;width:100%;height:var(--bh)!important;max-height:none!important;min-height:0!important;margin:0;border-radius:0;object-fit:cover;background:linear-gradient(135deg,var(--accent),#fff)}
+${DC} #viewAvatar{position:absolute;left:26px;top:36px;z-index:4;width:118px!important;height:118px!important;max-width:none;max-height:none;border-radius:50%;border:5px solid #fff;box-shadow:0 0 0 3px var(--accent),0 8px 18px rgba(90,60,90,.3);object-fit:cover;background:var(--blue)}
+${DC} #viewName{position:absolute;left:164px;top:calc(var(--bh)/2 - 24px);z-index:4;margin:0;max-width:calc(100% - 190px);padding:8px 22px;border-radius:12px;background:color-mix(in srgb,var(--accent) 75%,#fff);color:var(--ptext);opacity:.95;font-family:"Quicksand",sans-serif;font-weight:700;font-size:clamp(18px,4.6vw,32px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+${DC} .view-top>:not(#viewBanner):not(#viewAvatar):not(#viewName):not(.stats-row):not(#miniActions):not(#sfProfileRow){margin-left:26px;margin-right:26px}
+${DC} .view-top>.stats-row{margin:10px 26px 4px!important}
+${DC} .view-top>:is(#viewOnline,#viewHeadline,#viewMood){margin-top:10px}
+${DC} .mock-cols{grid-template-columns:210px minmax(0,1fr) 280px;gap:0;align-items:stretch;background:var(--card);border:3px solid var(--accent);border-top:2px solid var(--accent);border-bottom:0}
+${DC} :is(.mock-left,.mock-mid,.mock-right){padding:18px 16px}
+${DC} .mock-left,${DC} .mock-mid{border-right:2px solid var(--accent)}
+${DC} .mock-right{background:linear-gradient(color-mix(in srgb,var(--accent) 30%,var(--card)),color-mix(in srgb,var(--accent) 62%,var(--card)))}
+${DC} :is(.mock-left,.mock-mid,.mock-right)>.glass{background:transparent;border:0;box-shadow:none;border-radius:0;padding:0;backdrop-filter:none;transform:none}
+${DC} .mock-cal{display:block;order:1!important;background:var(--card)!important;border:3px solid var(--accent)!important;border-radius:22px!important;padding:10px!important}
+${DC} .mock-cal b{font-family:"Lora",serif;font-size:17px}
+${DC} .cal-g .today{background:var(--accent);color:#fff;border-radius:50%}
+${DC} #skNav{display:block;order:2!important}
+${DC} #viewCollageCard{order:3!important}
+${DC} #skNav button{display:block;width:100%;text-align:left;border:0;border-bottom:1.5px dotted var(--accent);background:none;color:var(--ptext);font-family:"Lora",Georgia,serif;font-weight:700;font-size:18px;padding:16px 4px;opacity:.85;cursor:pointer}
+${DC} #skNav button:last-child{border-bottom:0}
+${DC} #skNav button:hover{opacity:1;letter-spacing:.5px}
+${DC} #skTabs{display:flex;gap:10px;border-bottom:2px solid var(--accent);margin-bottom:14px;order:0!important}
+${DC} #skTabs button{border:0;background:color-mix(in srgb,var(--accent) 45%,var(--card));color:var(--ptext);border-radius:12px 12px 0 0;padding:10px 22px;font-size:17px;cursor:pointer;border:2px solid var(--accent);border-bottom:0}
+${DC} #skTabs button.on{background:var(--accent);font-weight:700}
+${DC} #skFeed{display:block}
+${DC} .mock-blog{order:1!important}
+${DC} .mock-wall{order:2!important}
+${DC} :is(.mock-blog,.mock-wall)>h3{display:none}
+${DC}[data-mt="wall"] .mock-blog{display:none!important}
+${DC}:not([data-mt="wall"]) .mock-wall{display:none!important}
+${DC} #viewAboutCard{display:none!important}
+${DC} #skAbout{display:block;order:0!important}
+${DC} #uxTop8{order:1!important}
+${DC} .mock-right>#skAbout{background:color-mix(in srgb,#fff 78%,var(--card));border:2px solid var(--accent);border-radius:20px;padding:12px}
+${DC} #skFoot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:16px 22px;border:3px solid var(--accent);border-top:2px solid var(--accent);border-radius:0 0 28px 28px;background:linear-gradient(color-mix(in srgb,var(--accent) 50%,var(--card)),color-mix(in srgb,var(--accent) 70%,var(--card)));color:var(--ptext)}
+#skFoot button{background:none;border:0;color:inherit;font-size:17px;padding:0 10px 0 0;cursor:pointer}
+@media(max-width:820px){
+  ${DC} .mock-cols{grid-template-columns:1fr}
+  ${DC} .mock-right{order:-1;border-bottom:2px solid var(--accent)}
+  ${DC} .mock-mid{border-right:0}
+  ${DC} .mock-left{order:3;border-right:0;border-top:2px solid var(--accent)}
+  ${DC} #viewAvatar{left:18px;top:30px;width:92px!important;height:92px!important}
+  ${DC} #viewName{left:122px;max-width:calc(100% - 140px);padding:6px 14px}
+  ${DC} .view-top>:not(#viewBanner):not(#viewAvatar):not(#viewName):not(.stats-row):not(#miniActions):not(#sfProfileRow){margin-left:18px;margin-right:18px}
 }
 
-/* ===== DOLLCORE LACE (soft pink + grey, lace edges, serif headings) ===== */
-${DC} { border-radius: 30px; box-shadow: 0 14px 40px rgba(150,120,150,.25); }
-${DC}::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, transparent 35%, color-mix(in srgb, var(--accent) 38%, transparent)); }
-${DC} .glass { background: rgba(255,255,255,.93); color: var(--ptext); border: 2px solid var(--accent); border-radius: 20px; box-shadow: none; }
-${DC} .glass h3 { font-family: "Lora", Georgia, serif; font-weight: 700; font-size: 16px; text-transform: none; letter-spacing: .3px; color: color-mix(in srgb, var(--accent) 55%, #5d4a63); padding-bottom: 7px; margin: 0 0 12px; border-bottom: 1.5px dotted var(--accent); }
-${DC} .view-top { border-radius: 22px; }
-${DC} .view-top::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 22px; z-index: 3; pointer-events: none; background: radial-gradient(circle at 11px 0, transparent 8px, #fff 9px 11px, transparent 12px) 0 0 / 22px 22px repeat-x; }
-${DC} #viewBanner { border-bottom: 10px solid #fff; outline: 1px dotted var(--accent); outline-offset: -6px; }
-${DC} #viewAvatar { border: 5px solid #fff; border-radius: 50%; box-shadow: 0 0 0 3px var(--accent), 0 6px 14px rgba(120,90,120,.3); }
-${DC} #viewName { border-radius: 12px; background: color-mix(in srgb, var(--accent) 65%, #fff); color: #5d4a63; font-family: "Lora", serif; font-weight: 700; }
-${DC} .view-top > .headline, ${DC} .view-top > .mood-chip { font-family: "Lora", serif; font-style: italic; }
-${DC} .mock-cal { border-radius: 18px; border-width: 3px; }
-${DC} .mock-cal b { font-family: "Lora", serif; }
-${DC} .cal-g .today { background: var(--accent); color: #fff; border-radius: 50%; }
-${DC} .collage-grid img { border-radius: 14px; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--accent); }
-${DC} #viewAboutCard { background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--accent) 22%, #fff)); }
-${DC} .about-text { font-size: 14px; }
-#dcNav { display: block; padding: 6px 4px; }
-#dcNav button { display: block; width: 100%; text-align: left; border: 0; background: none; color: inherit; font-family: "Lora", serif; font-weight: 700; font-size: 17px; padding: 14px 4px; border-bottom: 1.5px dotted var(--accent, #e4bfd5); opacity: .8; }
-#dcNav button:last-child { border-bottom: 0; }
-#dcNav button:hover { opacity: 1; letter-spacing: .5px; }
-${LX}:not(.layout-dollcore) #dcNav { display: none; }
-#dcNav { display: none; }
-${DC} #dcNav { display: block; }
-${DC} #dcFoot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding: 14px 18px; border-radius: 18px; color: var(--ptext); background: color-mix(in srgb, var(--accent) 50%, #fff); font-size: 14px; opacity: .9; }
+/* ===== two-column SpaceHey pages (Glass / Pink Windows / Black Star) ===== */
+${S2}{--px:14px;--pt:14px}
+${S2} .mock-cols{grid-template-columns:minmax(0,38%) minmax(0,1fr);grid-template-rows:auto 1fr}
+${S2} .mock-left{grid-column:1;grid-row:1}
+${S2} .mock-right{grid-column:1;grid-row:2}
+${S2} .mock-mid{grid-column:2;grid-row:1/3}
+${S2} .glass{padding:var(--pt) var(--px) var(--px)}
+${S2} .view-top{display:grid;grid-template-columns:128px minmax(0,1fr);column-gap:14px;align-items:start;order:0!important}
+${S2} .view-top>*{grid-column:2;margin:0 0 6px}
+${S2} #viewName{grid-column:1/-1;grid-row:1;position:static!important;margin:0 0 12px!important;max-width:none!important;padding:6px 12px;text-align:center;font-size:clamp(15px,3.6vw,20px);line-height:1.3;overflow-wrap:anywhere}
+${S2} #viewBanner{grid-column:1/-1;grid-row:2;display:block;width:calc(100% + var(--px)*2);height:120px!important;max-height:none!important;min-height:0!important;margin:0 calc(var(--px)*-1) 12px;border-radius:0;object-fit:cover}
+${S2} #viewBanner:not([src]){display:none!important}
+${S2} #viewAvatar{grid-column:1;grid-row:span 14;position:static!important;width:118px!important;height:118px!important;max-width:none;max-height:none;margin:0;object-fit:cover;background:var(--blue)}
+${S2} #viewHeadline::before{content:"“"}
+${S2} #viewHeadline::after{content:"”"}
+${S2} #skContact,${S2} #skBlurbs,${S2} #skFriends{display:block}
+${S2} #skFeed{display:block}
+${S2} .view-top{order:0!important}
+${S2} #skContact{order:1!important}
+${S2} #viewCollageCard{order:3!important}
+${S2} #viewAboutCard{order:0!important}
+${S2} #uxTop8{order:1!important}
+${S2} .mock-blog{order:1!important}
+${S2} #skBlurbs{order:2!important}
+${S2} #skFriends{order:3!important}
+${S2} .mock-wall{order:4!important}
+${S2} #viewFavoritesBlock{display:none!important}
+${S2}.sk-mine #skContact{display:none!important}
+${S2} .sk-post{padding:10px 0}
+@media(max-width:760px){
+  ${S2} .mock-cols{display:flex;flex-direction:column}
+  ${S2} .mock-left{order:1}${S2} .mock-right{order:2}${S2} .mock-mid{order:3}
+  ${S2} .view-top{grid-template-columns:100px minmax(0,1fr)}
+  ${S2} #viewAvatar{width:92px!important;height:92px!important}
+}
 
-/* ===== SILVER GLASS (SpaceHey: glossy panels, pill titles, lace) ===== */
-${GL} { border-radius: 26px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.7), 0 12px 36px rgba(50,70,110,.3); }
-${GL} .glass { background: linear-gradient(color-mix(in srgb, #fff 38%, var(--card)), var(--card)); color: var(--ptext); border: 2px solid rgba(255,255,255,.9); outline: 1px solid color-mix(in srgb, var(--accent) 80%, #556); outline-offset: 0; border-radius: 22px; box-shadow: inset 0 1px 0 #fff, 0 5px 14px rgba(50,70,110,.22); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-${GL} .glass h3 { text-align: center; text-transform: none; letter-spacing: 0; font-family: Arial, sans-serif; font-weight: 700; font-size: 14px; color: #1f2438; margin: 0 0 12px; padding: 5px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 80%, #556); background: linear-gradient(#fff, color-mix(in srgb, var(--accent) 55%, #fff)); box-shadow: inset 0 1px 0 #fff; }
-${GL} .glass h3::before, ${GL} .glass h3::after { content: "†"; opacity: .55; margin: 0 8px; }
-${GL} .view-top::after { content: ""; display: block; height: 14px; margin: 10px 18px 0; background: radial-gradient(circle at 7px 7px, transparent 3px, rgba(255,255,255,.95) 3.5px 5px, transparent 5.5px) 0 0 / 14px 14px repeat-x; }
-${GL} #viewBanner { border-bottom: 2px solid #fff; filter: saturate(.85); }
-${GL} #viewAvatar { border: 4px solid #fff; border-radius: 22px; box-shadow: 0 0 0 1px var(--accent), 0 6px 16px rgba(50,70,110,.35); }
-${GL} #viewName { border-radius: 999px; border: 1px solid var(--accent); font-family: Arial, sans-serif; font-weight: 700; background: linear-gradient(#fff, color-mix(in srgb, var(--accent) 45%, #fff)); color: #1f2438; }
-${GL} .mock-cal { border-radius: 22px; }
-${GL} .cal-g .today { background: linear-gradient(#fff, var(--accent)); border: 1px solid var(--accent); }
-${GL} .collage-grid img { border: 3px solid #fff; border-radius: 16px; outline: 1px solid var(--accent); }
-${GL} .mock-mid .glass:last-child::after, ${GL} .mock-mid .glass:first-child::after { content: ""; display: block; height: 14px; margin-top: 10px; background: radial-gradient(circle at 7px 7px, transparent 3px, rgba(255,255,255,.95) 3.5px 5px, transparent 5.5px) 0 0 / 14px 14px repeat-x; }
+/* ----- Silver Glass ----- */
+${GL}{--px:16px;--pt:14px;border-radius:26px;padding-bottom:40px;font-family:Arial,Helvetica,sans-serif}
+${GL}::after{content:"";position:absolute;left:0;right:0;bottom:0;height:26px;background:${LACE} 0 0/28px 30px repeat-x;transform:scaleY(-1);pointer-events:none;z-index:1;border-radius:0 0 26px 26px;opacity:.9}
+${GL} .glass{background:linear-gradient(rgba(255,255,255,.5),color-mix(in srgb,var(--card) 75%,transparent));border:2px solid rgba(255,255,255,.95);outline:1px solid color-mix(in srgb,var(--accent) 85%,#556);border-radius:26px;box-shadow:inset 0 1px 0 #fff,inset 0 0 0 5px rgba(255,255,255,.25),0 8px 20px rgba(50,70,110,.22);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:var(--ptext)}
+${GL} .glass h3,${GL} #viewName{text-align:center;text-transform:none;letter-spacing:0;font-family:Arial,sans-serif;font-weight:700;font-size:14px;color:#1f2438;margin:0 0 12px;padding:5px 12px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 85%,#556);background:linear-gradient(#fff,#e8f1fb);box-shadow:inset 0 1px 0 #fff}
+${GL} .glass h3::before,${GL} .glass h3::after,${GL} #viewName::before,${GL} #viewName::after{content:"†";opacity:.5;margin:0 8px}
+${GL} #viewAvatar{border:4px solid #fff;border-radius:20px;box-shadow:0 0 0 1px var(--accent),0 6px 14px rgba(50,70,110,.35)}
+${GL} .sk-fg img,${GL} .collage-grid img{border:3px solid #fff;border-radius:14px;outline:1px solid var(--accent)}
 
-/* ===== CLASSIC SPACE (old-school MySpace: bold title bars, boxy) ===== */
-${CS} { border-radius: 6px; font-family: Arial, Helvetica, sans-serif; }
-${CS} .glass { background: #fff; color: #14233d; border: 1px solid var(--accent); border-radius: 0; box-shadow: none; }
-${CS} .glass h3 { margin: 0 0 10px; padding: 4px 10px; background: var(--accent); color: #fff; font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; text-transform: none; letter-spacing: 0; }
-${CS} .view-top { background: #fff; border: 1px solid var(--accent); border-radius: 0; }
-${CS} #viewBanner { border-bottom: 3px solid var(--accent); }
-${CS} #viewAvatar { border: 2px solid var(--accent); border-radius: 3px; background: #fff; padding: 3px; }
-${CS} #viewName { border-radius: 0; background: var(--accent); color: #fff; font-family: Arial, sans-serif; font-weight: 700; }
-${CS} .view-top > .mood-chip, ${CS} .view-top > .headline { font-family: Arial, sans-serif; }
-${CS} .mock-cal { border-radius: 0; }
-${CS} .cal-g .today { background: #ff9933; color: #fff; border-radius: 0; }
-${CS} .collage-grid img { border-radius: 0; border: 2px solid var(--accent); box-shadow: none; padding: 2px; background: #fff; }
-${CS} .stats-row .stat-box { border-radius: 0 !important; }
-${CS} a, ${CS} .link-btn { color: #1a5fb4; }
+/* ----- Pink Windows ----- */
+${Y2}{--px:12px;--pt:0px;border-radius:10px;font-family:Arial,Helvetica,sans-serif}
+${Y2} .glass{background:color-mix(in srgb,var(--card) 82%,#fff);border:2px solid var(--accent);border-radius:6px;overflow:hidden;box-shadow:0 0 0 2px #fff,0 8px 16px rgba(255,110,170,.22);color:var(--ptext)}
+${Y2} .glass h3,${Y2} #viewName{margin:0 calc(var(--px)*-1) 10px;padding:5px 10px;text-align:left;font-family:Arial,sans-serif;font-weight:700;font-size:13px;text-transform:none;letter-spacing:0;color:#fff;background:linear-gradient(#ffcfe4,var(--accent));text-shadow:1px 1px 0 rgba(160,60,110,.55)}
+${Y2} #viewName{margin:0 calc(var(--px)*-1) 12px!important;text-align:left}
+${Y2} .glass h3::after,${Y2} #viewName::after{content:"▁ ▢ ✕";float:right;letter-spacing:3px;font-size:11px}
+${Y2} #viewAvatar{border:2px solid var(--accent);border-radius:4px;box-shadow:0 0 0 3px #fff}
+${Y2} .sk-fg img,${Y2} .collage-grid img{border:2px solid var(--accent);border-radius:4px}
+${Y2} .sk-bh{color:color-mix(in srgb,var(--accent) 70%,#a03070)}
+
+/* ----- Black Star ----- */
+${SB}{--px:14px;--pt:14px;border-radius:0;font-family:"Pixelify Sans","Press Start 2P",monospace!important}
+${SB} .glass{background:var(--card);color:var(--ptext);border:3px solid var(--accent);box-shadow:inset 0 0 0 3px #000,inset 0 0 0 5px var(--accent);border-radius:0}
+${SB} .glass h3,${SB} #viewName{font-family:inherit;text-align:center;text-transform:uppercase;letter-spacing:2px;color:#fff;font-size:15px;margin:0 0 10px;text-shadow:2px 2px 0 var(--accent);background:none;padding:0}
+${SB} #viewName{margin:0 0 12px!important;font-size:20px}
+${SB} #viewAvatar{border:3px solid var(--accent);border-radius:0;box-shadow:0 0 0 3px #000,0 0 0 5px var(--accent)}
+${SB} #viewOnline{color:#3dff6a!important;font-weight:700;letter-spacing:1px}
+${SB} .sk-fg img,${SB} .collage-grid img{border:3px solid var(--accent);border-radius:0;box-shadow:none}
+${SB} .view-top button.full,${SB} .sk-cf button{background:#000;color:var(--accent);border:2px solid var(--accent);border-radius:0}
+${SB} .sk-bh{color:#fff;text-shadow:1px 1px 0 var(--accent)}
 `;
   document.head.appendChild(css);
 
-  /* ---------- Dollcore left menu + footer ---------- */
+  /* ---------- the pieces ---------- */
   const sec = byId("viewProfileSection");
-  const left = sec.querySelector(".mock-left");
-  const go = fn => () => { const el = fn(); if (el && !el.classList.contains("hidden")) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
-  const nav = mk("div", "glass");
-  nav.id = "dcNav";
-  [["Profile", () => byId("viewAvatar")], ["Posts", () => sec.querySelector(".mock-blog")], ["Photos", () => byId("viewCollageCard")], ["Wall", () => sec.querySelector(".mock-wall")], ["About", () => byId("viewAboutCard")]]
-    .forEach(([l, fn]) => { const b = mk("button", "", l); b.type = "button"; b.addEventListener("click", go(fn)); nav.appendChild(b); });
-  if (left) left.appendChild(nav);
+  const viewTop = sec.querySelector(".view-top");
+  const left = sec.querySelector(".mock-left"), mid = sec.querySelector(".mock-mid"), right = sec.querySelector(".mock-right");
+  const blog = sec.querySelector(".mock-blog"), wall = sec.querySelector(".mock-wall");
+  if (!viewTop || !left || !mid || !right || !blog || !wall) throw new Error("Page columns not found.");
 
-  const foot = mk("div");
-  foot.id = "dcFoot";
+  const profileUrl = () => location.origin + location.pathname + "?friend=" + encodeURIComponent(viewingId || "");
+  const shareProfile = () => {
+    const url = profileUrl();
+    if (navigator.share) navigator.share({ title: "UNKNOWN ♡", url }).catch(() => {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => ping("Profile link copied ♡"));
+  };
+  const setTab = k => {
+    if (k === "new") { showSection("blog"); return; }
+    sec.dataset.mt = k;
+    tabs.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.k === k));
+  };
+
+  /* left menu (dollcore) */
+  const nav = mk("div"); nav.id = "skNav";
+  [["Profile", () => sec.scrollIntoView({ behavior: "smooth" })], ["Posts", () => setTab("posts")], ["Wall", () => setTab("wall")],
+   ["Photos", () => byId("viewCollageCard").scrollIntoView({ behavior: "smooth" })], ["More things", () => showSection("home")]]
+    .forEach(([l, fn]) => { const b = mk("button", "", l); b.type = "button"; b.addEventListener("click", fn); nav.appendChild(b); });
+  left.appendChild(nav);
+
+  /* contact box (SpaceHey) */
+  const contact = mk("div", "glass"); contact.id = "skContact";
+  contact.appendChild(mk("h3", "", "Contacting"));
+  const grid = mk("div", "sk-ct");
+  const row = i => { const b = sec.querySelectorAll("#sfProfileRow button")[i]; if (b) b.click(); };
+  [["➕", "Add to Friends", () => byId("viewFriendButton").click()], ["⭐", "Add to Favorites", () => byId("viewFollowButton").click()],
+   ["💬", "Send Message", () => byId("viewMessageButton").click()], ["➡️", "Forward to Friend", shareProfile],
+   ["✉️", "Instant Message", () => byId("viewMessageButton").click()], ["🚫", "Block User", () => row(1)],
+   ["🎁", "Send a gift", () => { const b = byId("uxGiftBtn"); if (b) b.click(); else ping("Gifts aren't on yet ♡"); }], ["⚑", "Report User", () => row(0)]]
+    .forEach(([i, l, fn]) => { const b = mk("button", "", i + " " + l); b.type = "button"; b.addEventListener("click", fn); grid.appendChild(b); });
+  const urlIn = document.createElement("input"); urlIn.className = "sk-url"; urlIn.readOnly = true;
+  urlIn.addEventListener("focus", () => urlIn.select());
+  contact.append(grid, mk("div", "sk-lbl", "Profile link:"), urlIn);
+  left.appendChild(contact);
+
+  /* about (dollcore), blurbs + friends (SpaceHey), tabs, feed, footer */
+  const about = mk("div", "glass"); about.id = "skAbout"; right.prepend(about);
+  const blurbs = mk("div", "glass"); blurbs.id = "skBlurbs";
+  const friendsBox = mk("div", "glass"); friendsBox.id = "skFriends";
+  mid.append(blurbs, friendsBox);
+  const tabs = mk("div"); tabs.id = "skTabs";
+  [["posts", "Posts"], ["wall", "Wall"], ["new", "＋ New"]].forEach(([k, l]) => {
+    const b = mk("button", k === "posts" ? "on" : "", l); b.type = "button"; b.dataset.k = k;
+    b.addEventListener("click", () => setTab(k)); tabs.appendChild(b);
+  });
+  mid.prepend(tabs);
+  const feed = mk("div"); feed.id = "skFeed";
+  blog.querySelector("#viewPosts").before(feed);
+  const foot = mk("div"); foot.id = "skFoot";
+  const footL = mk("div"), footR = mk("span");
+  [["Home", "home"], ["Members", "members"], ["Chats", "inbox"], ["Vlogs", "vlogs"]].forEach(([l, s]) => {
+    const b = mk("button", "", l); b.type = "button"; b.addEventListener("click", () => showSection(s)); footL.appendChild(b);
+  });
+  foot.append(footL, footR);
   sec.appendChild(foot);
+
+  /* ---------- data helpers ---------- */
+  async function getFriends(uid) {
+    const { data } = await db.from("friendships").select("requester_id, addressee_id")
+      .or("requester_id.eq." + uid + ",addressee_id.eq." + uid).eq("status", "accepted").limit(60);
+    let ids = [...new Set((data || []).map(r => r.requester_id === uid ? r.addressee_id : r.requester_id))];
+    try { ids = ids.filter(id => !SF.BLOCKED.has(id)); } catch (_) {}
+    await ensureProfiles(ids);
+    return ids.map(id => profileCache.get(id)).filter(Boolean);
+  }
+
+  let tok = 0;
+
+  function paintAbout(profile, friends) {
+    about.replaceChildren();
+    const pics = parseCollage(profile.collage).slice(0, 2);
+    const top = mk("div", "sk-ab-pics");
+    (pics.length ? pics : [safeUrl(profile.avatar_url) || PLACEHOLDER_AVATAR]).forEach((u, i) => {
+      const im = document.createElement("img"); im.src = u; im.alt = ""; if (i === 1) im.className = "oval"; top.appendChild(im);
+    });
+    about.append(top, mk("h4", "sk-h", "About me ♡"), mk("p", "sk-t", (profile.bio || "").trim() || "nothing here yet ♡"), mk("hr"));
+    [["interests", profile.interests], ["favorites", profile.favorites]].forEach(([l, t]) => {
+      t = (t || "").trim();
+      if (t) about.append(mk("b", "sk-l", l + ":"), mk("p", "sk-t", t));
+    });
+    if (friends.length) {
+      about.appendChild(mk("b", "sk-l", "friends:"));
+      const p = mk("p", "sk-t");
+      friends.slice(0, 8).forEach(f => {
+        const b = mk("button", "link-btn", "@" + (f.username || nameOfProfile(f))); b.type = "button";
+        b.addEventListener("click", () => openProfile(f.id)); p.append(b, " ");
+      });
+      about.appendChild(p);
+    }
+  }
+
+  function paintBlurbs(profile) {
+    const nm = nameOfProfile(profile);
+    blurbs.replaceChildren(mk("h3", "", nm + "'s Blurbs"));
+    blurbs.append(mk("div", "sk-bh", "About me:"), mk("p", "sk-bt", (profile.bio || "").trim() || "—"));
+    const fav = (profile.favorites || "").trim();
+    if (fav) blurbs.append(mk("div", "sk-bh", "Favorites:"), mk("p", "sk-bt", fav));
+  }
+
+  function paintFriends(profile, friends) {
+    const nm = nameOfProfile(profile);
+    friendsBox.replaceChildren(mk("h3", "", nm + "'s Friend Space"));
+    friendsBox.appendChild(mk("p", "sk-fn", nm + " has " + friends.length + " friend" + (friends.length === 1 ? "" : "s") + "."));
+    const g = mk("div", "sk-fg");
+    friends.slice(0, 8).forEach(f => {
+      const b = mk("button"); b.type = "button";
+      const im = document.createElement("img"); im.src = safeUrl(f.avatar_url) || PLACEHOLDER_AVATAR; im.alt = "";
+      b.append(im, mk("span", "", nameOfProfile(f)));
+      b.addEventListener("click", () => openProfile(f.id)); g.appendChild(b);
+    });
+    friendsBox.appendChild(g);
+  }
+
+  async function paintFeed(profile, my) {
+    feed.replaceChildren(mk("p", "sk-empty", "Loading..."));
+    const { data: posts, error } = await db.from("posts").select("*").eq("user_id", profile.id).order("created_at", { ascending: false }).limit(40);
+    if (my !== tok) return;
+    feed.replaceChildren();
+    if (error || !posts || !posts.length) { feed.appendChild(mk("p", "sk-empty", "No posts yet ♡")); return; }
+    const ids = posts.map(p => String(p.id));
+    const [lr, cr] = await Promise.all([
+      db.from("post_likes").select("post_id, user_id").in("post_id", ids),
+      db.from("post_comments").select("post_id").in("post_id", ids)
+    ]);
+    if (my !== tok || !currentProfile) return;
+    const me = currentProfile.id, nm = nameOfProfile(profile);
+
+    posts.forEach((p, i) => {
+      const key = String(p.id);
+      const likes = new Set((lr.data || []).filter(l => String(l.post_id) === key).map(l => l.user_id));
+      let cc = (cr.data || []).filter(c => String(c.post_id) === key).length;
+      let liked = likes.has(me);
+      const open = () => { const t = document.querySelectorAll("#postTiles .pt-tile")[i]; if (t) t.click(); };
+
+      const card = mk("article", "sk-post");
+      const head = mk("div", "sk-ph");
+      const av = document.createElement("img"); av.src = safeUrl(profile.avatar_url) || PLACEHOLDER_AVATAR; av.alt = "";
+      const d = new Date(p.created_at);
+      head.append(av, mk("div", "m", "@" + (profile.username || nm) + " • " + d.toLocaleDateString([], { day: "numeric", month: "long" }) + " • " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })));
+      const title = mk("button", "sk-pt", p.title || "Untitled post"); title.type = "button"; title.addEventListener("click", open);
+      card.append(head, title);
+
+      const text = String(p.content || "").replace(/\u200b/g, "").trim();
+      if (p.layout && p.layout_data) card.appendChild(mk("p", "sk-pb", "📄 Page post. Tap the title to open it."));
+      else {
+        if (text) card.appendChild(mk("p", "sk-pb", text.length > 260 ? text.slice(0, 260) + "…" : text));
+        let imgs = p.images; if (typeof imgs === "string") { try { imgs = JSON.parse(imgs); } catch (_) { imgs = []; } }
+        const list = (Array.isArray(imgs) && imgs.length ? imgs : [p.image_url]).map(safeUrl).filter(u => u && !/\.(mp4|webm|mov|m4v|ogv)(\?|$)/i.test(u));
+        if (list[0]) { const im = document.createElement("img"); im.className = "sk-pi"; im.src = list[0]; im.alt = "Post picture"; im.loading = "lazy"; im.addEventListener("click", open); card.appendChild(im); }
+      }
+
+      const acts = mk("div", "sk-pa");
+      const lb = mk("button"), cb = mk("button"), sb = mk("button", "", "Share");
+      [lb, cb, sb].forEach(b => { b.type = "button"; });
+      const paintL = () => { lb.className = liked ? "on" : ""; lb.textContent = (liked ? "♥ " : "♡ ") + "Like " + (likes.size || ""); };
+      const paintC = () => { cb.textContent = "Comment " + (cc || ""); };
+      paintL(); paintC();
+      acts.append(lb, "•", cb, "•", sb);
+      card.appendChild(acts);
+
+      lb.addEventListener("click", async () => {
+        lb.disabled = true;
+        const { error: e } = liked
+          ? await db.from("post_likes").delete().eq("post_id", key).eq("user_id", me)
+          : await db.from("post_likes").insert({ post_id: key, user_id: me });
+        lb.disabled = false;
+        if (e) { ping(e.message); return; }
+        liked = !liked; liked ? likes.add(me) : likes.delete(me); paintL();
+      });
+      sb.addEventListener("click", () => {
+        const t = (p.title || "A post") + " — " + nm + " on UNKNOWN ♡";
+        if (navigator.share) navigator.share({ title: t, text: t, url: location.origin + location.pathname }).catch(() => {});
+        else if (navigator.clipboard) navigator.clipboard.writeText(t + " " + location.origin + location.pathname).then(() => ping("Copied ♡"));
+      });
+
+      const pane = mk("div", "sk-cm hidden"), list = mk("div"), form = mk("div", "sk-cf");
+      const inp = document.createElement("input"); inp.maxLength = 400; inp.placeholder = "Write a comment..."; inp.autocomplete = "off";
+      const send = mk("button", "", "Send ♡"); send.type = "button";
+      form.append(inp, send); pane.append(list, form); card.appendChild(pane);
+      const line = c => {
+        const l = mk("div", "sk-c"), s = mk("strong");
+        s.appendChild(profileLink(c.user_id, nameOfProfile(profileCache.get(c.user_id))));
+        l.append(s, ": " + c.content); list.appendChild(l);
+      };
+      let loaded = false;
+      cb.addEventListener("click", async () => {
+        pane.classList.toggle("hidden");
+        if (loaded || pane.classList.contains("hidden")) return;
+        loaded = true;
+        const { data } = await db.from("post_comments").select("*").eq("post_id", key).order("created_at", { ascending: true });
+        await ensureProfiles((data || []).map(c => c.user_id));
+        (data || []).forEach(line);
+      });
+      const post = async () => {
+        const t = inp.value.trim(); if (!t) return;
+        send.disabled = true;
+        const { data, error: e } = await db.from("post_comments").insert({ post_id: key, user_id: me, content: t }).select().single();
+        send.disabled = false;
+        if (e) { ping(e.message); return; }
+        await ensureProfiles([me]); line(data); cc++; paintC(); inp.value = "";
+      };
+      send.addEventListener("click", post);
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); post(); } });
+      feed.appendChild(card);
+    });
+  }
+
+  async function fill(profile, skin) {
+    const my = ++tok, nm = nameOfProfile(profile), two = TWO.has(skin);
+    blog.firstElementChild.textContent = two ? nm + "'s Latest Blog Entries" : "BLOG ♡";
+    wall.firstElementChild.textContent = two ? nm + "'s Friends Comments" : "THE WALL 💬";
+    urlIn.value = profileUrl();
+    footR.textContent = "made by " + nm + " ♡";
+    tabs.querySelector('[data-k="new"]').style.display = sec.classList.contains("sk-mine") ? "" : "none";
+    paintBlurbs(profile);
+    paintFeed(profile, my).catch(() => {});
+    const friends = await getFriends(profile.id);
+    if (my !== tok) return;
+    paintAbout(profile, friends);
+    paintFriends(profile, friends);
+  }
+
+  /* ---------- hook into the profile page ---------- */
+  function restore() {
+    if (viewTop.parentNode !== sec) sec.prepend(viewTop);
+    blog.firstElementChild.textContent = "BLOG ♡";
+    wall.firstElementChild.textContent = "THE WALL 💬";
+  }
 
   const prevRender = renderProfileView;
   renderProfileView = async function (profile) {
-    const r = await prevRender(profile);
-    foot.replaceChildren(mk("span", "", "✧ " + nameOfProfile(profile)), mk("span", "", "made with ♡ on UNKNOWN"));
+    let p = profile;
+    if (p && p.layout_style === "classicspace") p = { ...p, layout_style: "starblack" };
+    const r = await prevRender(p);
+    try {
+      const skin = SKINS.find(n => sec.classList.contains("layout-" + n));
+      sec.style.removeProperty("background-repeat");
+      sec.style.removeProperty("background-color-fix");
+      sec.classList.toggle("sk-mine", !!currentProfile && profile.id === currentProfile.id);
+      if (!skin) { restore(); return r; }
+      if (TWO.has(skin)) { if (viewTop.parentNode !== left) left.prepend(viewTop); }
+      else if (viewTop.parentNode !== sec) sec.prepend(viewTop);
+      if (!safeUrl(profile.background_image_url)) {
+        const [img, size] = PAT[skin];
+        sec.style.setProperty("background-image", img, "important");
+        sec.style.setProperty("background-size", size, "important");
+        sec.style.setProperty("background-repeat", "repeat", "important");
+        sec.style.setProperty("background-position", "0 0", "important");
+      }
+      sec.dataset.mt = "posts";
+      tabs.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.k === "posts"));
+      fill(profile, skin).catch(err => console.warn("Skin fill:", err));
+    } catch (err) { console.warn("Skin pass:", err); }
+    return r;
+  };
+
+  /* refresh my feed when posts change (delete in the viewer, etc.) */
+  const prevStats = loadViewStats;
+  loadViewStats = async function (userId) {
+    const r = await prevStats(userId);
+    try {
+      const skin = SKINS.find(n => sec.classList.contains("layout-" + n));
+      const p = profileCache.get(userId);
+      if (skin && p && viewingId === userId) paintFeed(p, ++tok).catch(() => {});
+    } catch (_) {}
     return r;
   };
 
   /* ---------- one-tap skins in Look & Style ---------- */
-  const SKINS = [
-    ["🎀 Dollcore Lace", "dollcore", "#fbeef5", "#e4bfd5", "#5a4a5e", "Quicksand"],
+  const SK_LIST = [
+    ["🎀 Dollcore Lace", "dollcore", "#fbeef5", "#e3b8d0", "#5a4a5e", "Quicksand"],
     ["🕊️ Silver Glass", "glass", "#dfe5ee", "#aebbd1", "#1f2736", "Arial"],
-    ["🌑 Midnight Glass", "glass", "#252a40", "#8a7fc4", "#eceaf7", "Georgia"],
-    ["💽 Classic Space", "classicspace", "#cfe1f7", "#4f86c6", "#14233d", "Arial"],
-    ["🌼 Butter Diary", "classicspace", "#fff4cf", "#e0a93b", "#4a3a18", "Georgia"],
+    ["💾 Pink Windows", "y2kwin", "#ffe9f3", "#ff8fc0", "#7a3a5e", "Arial"],
+    ["⭐ Black Star", "starblack", "#0a0610", "#ff2fa8", "#ffe3f4", "Courier New"],
+    ["🌑 Midnight Glass", "glass", "#252a40", "#8a7fc4", "#eceaf7", "Arial"],
     ["🦋 Coquette Dream", "dreamy", "#fff0f5", "#f2b8cf", "#704c60", "Georgia"],
     ["🍀 Mint Cottage", "cozy", "#eaf6ee", "#9fd1b0", "#3d5e48", "Quicksand"]
   ];
   const label = mk("label", "", "Profile skins ✦ (one tap sets layout, colors and font)");
-  const row = mk("div", "theme-options");
-  SKINS.forEach(([name, layout, bg, accent, text, font]) => {
-    const b = mk("button", "theme-choice", name);
-    b.type = "button";
+  const rowBox = mk("div", "theme-options");
+  SK_LIST.forEach(([name, layout, bg, accent, text, font]) => {
+    const b = mk("button", "theme-choice", name); b.type = "button";
     b.addEventListener("click", () => {
       byId("layoutStyle").value = layout;
-      byId("bgColor").value = bg;
-      byId("accentColor").value = accent;
-      byId("textColor").value = text;
-      byId("fontFamily").value = font;
+      byId("bgColor").value = bg; byId("accentColor").value = accent; byId("textColor").value = text; byId("fontFamily").value = font;
       byId("layoutStyle").dispatchEvent(new Event("change"));
       updatePreview();
-      showMessage("profileMessage", name + " picked! Press SAVE PROFILE ♡");
+      showMessage("profileMessage", name + " picked! Add a banner + profile picture above, then press SAVE PROFILE ♡");
     });
-    row.appendChild(b);
+    rowBox.appendChild(b);
   });
   const first = document.querySelector("#profileSection .theme-options");
-  if (first) first.before(label, row);
+  if (first) first.before(label, rowBox);
 } catch (err) {
-  console.error("Profile skins add-on failed:", err);
+  console.error("Profile skins v2 failed:", err);
+}
 }
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
