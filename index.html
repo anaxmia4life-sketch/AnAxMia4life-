@@ -1553,6 +1553,276 @@ async function loadViewStats(userId) {
   }
 }
 
+/* ===== PRIVATE WEIGHT TRACKER ♡ ===== */
+
+const weightCard = document.createElement("div");
+weightCard.id = "wgCard";
+weightCard.className = "glass hidden";
+
+byId("viewCollageCard").after(weightCard);
+
+const weightStyle = document.createElement("style");
+weightStyle.textContent = `
+#wgCard {
+  margin-top: 16px;
+  padding: 18px;
+  border-radius: 18px;
+}
+#wgCard input, #wgCard select {
+  max-width: 100%;
+  min-width: 0;
+  padding: 9px;
+  margin: 5px 3px;
+}
+#wgCard .wg-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+#wgCard .wg-history {
+  margin-top: 12px;
+  font-size: 13px;
+}
+#wgCard .wg-chart {
+  width: 100%;
+  display: block;
+  margin-top: 12px;
+}
+#wgCard .wg-note {
+  font-size: 12px;
+  opacity: .7;
+}
+`;
+document.head.appendChild(weightStyle);
+
+let weightData = null;
+
+async function loadWeightTracker(profile) {
+  weightCard.replaceChildren();
+
+  const heading = document.createElement("h3");
+  heading.textContent = "MY WEIGHT JOURNEY ♡ 🔒";
+  weightCard.appendChild(heading);
+
+  const note = document.createElement("p");
+  note.textContent = "Private to your account only.";
+  weightCard.appendChild(note);
+
+  const { data, error } = await db
+    .from("private_weight_tracker")
+    .select("*")
+    .eq("user_id", profile.id)
+    .maybeSingle();
+
+  if (error) {
+    weightCard.append("Could not load tracker: " + error.message);
+    return;
+  }
+
+  weightData = data || {
+    user_id: profile.id,
+    weight_hist: [],
+    weight_goal: null,
+    weight_current: null,
+    weight_unit: "lb"
+  };
+
+  const unit = document.createElement("select");
+  ["lb", "kg"].forEach(value => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = value;
+    unit.appendChild(option);
+  });
+  unit.value = weightData.weight_unit || "lb";
+
+  const weightInput = document.createElement("input");
+  weightInput.type = "number";
+  weightInput.step = "0.1";
+  weightInput.placeholder = "Weight";
+
+  const goalInput = document.createElement("input");
+  goalInput.type = "number";
+  goalInput.step = "0.1";
+  goalInput.placeholder = "Optional goal";
+
+  goalInput.value = weightData.weight_goal || "";
+
+  const saveButton = document.createElement("button");
+  saveButton.type = "button";
+  saveButton.className = "small-btn";
+  saveButton.textContent = "Save weight ♡";
+
+  const historyBox = document.createElement("div");
+  historyBox.className = "wg-history";
+
+  const chartBox = document.createElement("div");
+
+  weightCard.append(
+    document.createElement("hr"),
+    unit
+  );
+
+  const label = document.createElement("p");
+  label.textContent = "Add a weight entry";
+  weightCard.append(label, weightInput, saveButton);
+
+  const goalLabel = document.createElement("p");
+  goalLabel.textContent = "Optional personal goal";
+  weightCard.append(goalLabel, goalInput);
+
+  weightCard.append(chartBox, historyBox);
+
+  function drawHistory() {
+    historyBox.replaceChildren();
+    chartBox.replaceChildren();
+
+    const history = Array.isArray(weightData.weight_hist)
+      ? weightData.weight_hist
+      : [];
+
+    if (!history.length) {
+      historyBox.textContent = "No entries yet ♡";
+      return;
+    }
+
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("viewBox", "0 0 320 150");
+    svg.setAttribute("class", "wg-chart");
+
+    const values = history.map(item => Number(item[1]));
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const range = Math.max(1, max - min);
+
+    const points = values.map((value, index) => {
+      const x = history.length === 1
+        ? 160
+        : 15 + index / (history.length - 1) * 290;
+      const y = 125 - ((value - min) / range) * 100;
+      return [x, y];
+    });
+
+    if (points.length > 1) {
+      const line = document.createElementNS(svgNS, "polyline");
+      line.setAttribute(
+        "points",
+        points.map(point => point.join(",")).join(" ")
+      );
+      line.setAttribute("fill", "none");
+      line.setAttribute("stroke", "#b9a4ff");
+      line.setAttribute("stroke-width", "3");
+      svg.appendChild(line);
+    }
+
+    points.forEach((point, index) => {
+      const circle = document.createElementNS(svgNS, "circle");
+      circle.setAttribute("cx", point[0]);
+      circle.setAttribute("cy", point[1]);
+      circle.setAttribute("r", "5");
+      circle.setAttribute("fill", "#ff8fb1");
+      svg.appendChild(circle);
+
+      const text = document.createElementNS(svgNS, "text");
+      text.setAttribute("x", point[0]);
+      text.setAttribute("y", point[1] - 9);
+      text.setAttribute("text-anchor", "middle");
+      text.setAttribute("font-size", "10");
+      text.textContent = values[index];
+      svg.appendChild(text);
+    });
+
+    chartBox.appendChild(svg);
+
+    history.slice().reverse().forEach(item => {
+      const entry = document.createElement("p");
+      entry.textContent =
+        item[0] + " — " + item[1] + " " + unit.value;
+      historyBox.appendChild(entry);
+    });
+  }
+
+  drawHistory();
+
+  saveButton.addEventListener("click", async () => {
+    const weight = Number(weightInput.value);
+    const goal = Number(goalInput.value) || null;
+
+    if (!Number.isFinite(weight) || weight <= 0) {
+      alert("Please enter a valid weight.");
+      return;
+    }
+
+    saveButton.disabled = true;
+    saveButton.textContent = "Saving...";
+
+    try {
+      const history = Array.isArray(weightData.weight_hist)
+        ? [...weightData.weight_hist]
+        : [];
+
+      history.push([
+        new Date().toISOString().slice(0, 10),
+        weight
+      ]);
+
+      weightData = {
+        user_id: profile.id,
+        weight_hist: history.slice(-60),
+        weight_current: weight,
+        weight_goal: goal,
+        weight_unit: unit.value,
+        height_cm: weightData.height_cm || null,
+        height_ft: weightData.height_ft || null,
+        height_in: weightData.height_in || null,
+        updated_at: new Date().toISOString()
+      };
+
+      const { error: saveError } = await db
+        .from("private_weight_tracker")
+        .upsert(weightData, { onConflict: "user_id" });
+
+      if (saveError) throw saveError;
+
+      weightInput.value = "";
+      drawHistory();
+      alert("Your private entry was saved! ♡");
+
+    } catch (error) {
+      alert("Save failed: " + error.message);
+    } finally {
+      saveButton.disabled = false;
+      saveButton.textContent = "Save weight ♡";
+    }
+  });
+}
+
+const previousRenderProfileView = renderProfileView;
+
+renderProfileView = async function(profile) {
+  const result = await previousRenderProfileView(profile);
+
+  const mine = !!currentProfile &&
+    profile.id === currentProfile.id;
+
+  weightCard.classList.toggle("hidden", !mine);
+
+  if (mine) {
+    await loadWeightTracker(currentProfile);
+  } else {
+    weightCard.replaceChildren();
+  }
+
+  return result;
+};
+
+byId("logoutButton").addEventListener("click", () => {
+  weightCard.replaceChildren();
+  weightCard.classList.add("hidden");
+});
+
 /* friend button on a profile */
 async function refreshFriendButton(userId) {
   const addButton = byId("viewFriendButton");
@@ -21701,180 +21971,4 @@ try {
         }, 1000);
 } catch (err) { console.error(err); }
 // ===== JOURNAL: Goals tab (BMI, motivation, customizable, any goal weight) =====
-// Paste right ABOVE the line:  async function deleteAccount() {
-// No SQL needed. Settings are saved on this device. Weigh-ins go into your journal.
-try {
-  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
-  const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
-  const sec = byId("journalSection"), main = byId("jrMain");
-  const tabs = sec && sec.querySelector(".jr-tabs");
-  if (!tabs) throw new Error("Paste after the journal tab blocks.");
-
-  const css = document.createElement("style");
-  css.textContent = `
-.gl-hero{border-radius:24px;padding:16px;text-align:center;color:#34445D;margin:8px 0;box-shadow:0 8px 20px rgba(120,140,190,.2)}
-.gl-msg{font-family:"Caveat","Quicksand",cursive;font-size:25px;line-height:1.25;margin:6px 0}
-.gl-ring{width:130px;height:130px;margin:6px auto;position:relative}
-.gl-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.gl-ring circle{fill:none;stroke-width:11;stroke-linecap:round}
-.gl-ring b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px}
-.gl-ring small{font-size:11px;font-weight:600;opacity:.7}
-.gl-card{border:1px solid #eee5dc;border-radius:20px;padding:14px;margin:10px 0;background:#fffdfb;color:#34445D}
-.gl-card h3{margin:0 0 8px;font-size:17px}
-.gl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.gl-grid label{margin:0;font-size:12px;font-weight:700}
-.gl-grid input,.gl-grid select{margin:3px 0 6px}
-.gl-bmi{height:14px;border-radius:99px;position:relative;margin:14px 4px 6px;background:linear-gradient(90deg,#bfe3ff 0 18%,#c8f0d8 18% 45%,#fff0b0 45% 65%,#ffd0b0 65% 100%)}
-.gl-bmi i{position:absolute;top:-5px;width:6px;height:24px;border-radius:4px;background:#34445D;transform:translateX(-50%)}
-.gl-chips{display:flex;flex-wrap:wrap;gap:6px}
-.gl-chips button{border:1px solid #d7e1f0;background:#f0f6ff;color:#607493;border-radius:999px;padding:7px 13px;font-size:13px}
-.gl-chips button.on{background:#fceaf2;border-color:#e9b9ce;font-weight:700}
-.gl-sw{width:30px;height:30px;padding:0!important;border:3px solid #fff!important;box-shadow:0 0 0 1px #c6d5ea}
-.gl-sw.on{box-shadow:0 0 0 3px #34445D}
-.gl-badges{display:flex;flex-wrap:wrap;gap:6px}
-.gl-badges span{padding:4px 12px;border-radius:999px;background:#fff7d9;font-size:12px;font-weight:700}
-.gl-btn{width:100%;border:0;border-radius:16px;padding:13px;margin-top:8px;background:linear-gradient(135deg,#ff9ec7,#bfc7e8);color:#34445D;font-weight:800}
-.gl-note{font-size:12px;opacity:.7;line-height:1.5;margin:6px 0 0}
-`;
-  document.head.appendChild(css);
-
-  const key = () => "wgoal:" + currentProfile.id;
-  const DEF = { unit: "lb", hcm: "", goal: "", start: "", date: "", style: "cute", color: "#ff9ec7", custom: "" };
-  const load = () => { try { return { ...DEF, ...JSON.parse(localStorage.getItem(key()) || "{}") }; } catch (_) { return { ...DEF }; } };
-  const save = s => { try { localStorage.setItem(key(), JSON.stringify(s)); } catch (_) {} };
-  const r1 = n => Math.round(n * 10) / 10;
-  const toKg = (v, u) => u === "kg" ? v : v * 0.453592;
-  const fromKg = (v, u) => u === "kg" ? v : v / 0.453592;
-
-  const MSG = {
-    cute: ["Little steps still count ♡", "You showed up today, that's the win ✨", "Soft heart, strong habits 🌸", "Be proud of every check-in 🎀", "Cute and consistent ☁️", "Today's you is doing great 💖"],
-    hype: ["You've got this! 🔥", "Main character energy only 💅", "Stack another good day! ⭐", "Unstoppable, honestly 🚀", "Do it for future you 💪", "Keep that streak glowing ✨"],
-    gentle: ["Rest is part of the plan 🌙", "Be kind to yourself today 🫶", "Progress isn't always a straight line 🌿", "Breathe. You're allowed to go slow 🕊️", "Your worth isn't a number 💗", "One good choice is enough today 🍵"],
-    habits: ["Drink some water 💧", "Go for a little walk 🚶‍♀️", "Add something colorful to your plate 🍓", "Stretch for 2 minutes 🧘‍♀️", "Get a good night's sleep 😴", "Move in a way that feels fun 🎧"]
-  };
-  const STYLES = [["cute", "🎀 Cute"], ["hype", "🔥 Hype"], ["gentle", "🌙 Gentle"], ["habits", "💧 Habits"]];
-  const COLORS = ["#ff9ec7", "#bfc7e8", "#a8e6cf", "#ffd95a", "#8fc3f0", "#c5b2f0"];
-
-  async function render() {
-    if (!currentProfile) return;
-    const S = load();
-    main.replaceChildren(mk("p", "subtitle", "Set any goal you want. This page is just for you ♡"));
-    const { data } = await db.from("journal_entries").select("entry_date,weight,unit").eq("user_id", currentProfile.id).gt("weight", 0).order("entry_date", { ascending: true }).limit(400);
-    const pts = (data || []).map(r => ({ d: r.entry_date, w: r1(fromKg(toKg(Number(r.weight), r.unit || "lb"), S.unit)) }));
-    const cur = pts.length ? pts[pts.length - 1].w : null;
-    const start = parseFloat(S.start) > 0 ? parseFloat(S.start) : (pts.length ? pts[0].w : null);
-    const goal = parseFloat(S.goal) > 0 ? parseFloat(S.goal) : null;
-    const hm = parseFloat(S.hcm) > 0 ? parseFloat(S.hcm) / 100 : null;
-
-    /* hero: ring + message */
-    let pct = null;
-    if (cur && start && goal && start !== goal) pct = Math.max(0, Math.min(100, Math.round((start - cur) / (start - goal) * 100)));
-    const hero = mk("div", "gl-hero");
-    hero.style.background = "linear-gradient(135deg," + S.color + "55,#fff)";
-    if (pct !== null) {
-      const ring = mk("div", "gl-ring");
-      ring.innerHTML = '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" stroke="#fff"/><circle cx="50" cy="50" r="42" stroke="' + S.color + '" stroke-dasharray="263.9" stroke-dashoffset="' + (263.9 * (1 - pct / 100)) + '"/></svg><b>' + pct + '%<small>to goal</small></b>';
-      hero.appendChild(ring);
-    }
-    const pool = [...(MSG[S.style] || MSG.cute), ...S.custom.split("\n").map(s => s.trim()).filter(Boolean)];
-    let idx = Math.floor(Date.now() / 864e5) % pool.length;
-    const msg = mk("div", "gl-msg", pool[idx]);
-    const shuf = mk("button", "small-btn", "🎲 Another one"); shuf.type = "button";
-    shuf.addEventListener("click", () => { idx = (idx + 1) % pool.length; msg.textContent = pool[idx]; });
-    hero.append(msg, shuf);
-    if (cur && goal) {
-      const left = r1(Math.abs(cur - goal));
-      hero.appendChild(mk("p", "gl-note", left === 0 ? "You're at your goal 🎉" : left + " " + S.unit + " to go. Every check-in counts ♡"));
-    }
-    main.appendChild(hero);
-
-    /* quick weigh-in */
-    const q = mk("div", "gl-card"); q.appendChild(mk("h3", "", "⚖️ Today's weigh-in"));
-    const row = mk("div", "gl-grid"), wi = document.createElement("input");
-    wi.type = "number"; wi.step = "0.1"; wi.inputMode = "decimal"; wi.placeholder = "Weight (" + S.unit + ")";
-    const lb = mk("button", "gl-btn", "Log it ♡"); lb.type = "button"; lb.style.margin = "0";
-    row.append(wi, lb); q.appendChild(row);
-    lb.addEventListener("click", async () => {
-      const v = parseFloat(wi.value);
-      if (!(v > 0 && v < 1000)) return ping("Enter a weight first ♡");
-      lb.disabled = true;
-      const { error } = await db.from("journal_entries").insert({ user_id: currentProfile.id, entry_date: new Date().toISOString().slice(0, 10), title: "Weigh-in", weight: r1(v), unit: S.unit, paper: "cream", font: "Quicksand" });
-      if (error) { ping(error.message); lb.disabled = false; return; }
-      ping("Logged ♡"); render();
-    });
-    main.appendChild(q);
-
-    /* BMI */
-    const b = mk("div", "gl-card"); b.appendChild(mk("h3", "", "🧮 BMI calculator"));
-    if (cur && hm) {
-      const bmi = r1(toKg(cur, S.unit) / (hm * hm));
-      const label = bmi < 18.5 ? "Lower range" : bmi < 25 ? "Typical range" : bmi < 30 ? "Higher range" : "Highest range";
-      b.appendChild(mk("div", "gl-msg", "Your BMI: " + bmi + " · " + label));
-      const bar = mk("div", "gl-bmi"), m = mk("i"); m.style.left = Math.max(2, Math.min(98, (bmi - 14) / 26 * 100)) + "%"; bar.appendChild(m); b.appendChild(bar);
-      if (goal) b.appendChild(mk("p", "gl-note", "At your goal weight your BMI would be " + r1(toKg(goal, S.unit) / (hm * hm)) + "."));
-    } else b.appendChild(mk("p", "gl-note", "Add your height and log a weight to see your BMI."));
-    b.appendChild(mk("p", "gl-note", "BMI is only a rough guide. It can't see muscle, bone or your body type, so it's never the whole story."));
-    main.appendChild(b);
-
-    /* chart */
-    if (pts.length > 1) {
-      const vs = pts.map(p => p.w).concat(goal ? [goal] : []), lo = Math.min(...vs), hi = Math.max(...vs), sp = hi - lo || 1;
-      const X = i => 10 + i / (pts.length - 1) * 280, Y = v => 84 - (v - lo) / sp * 66;
-      const c = mk("div", "gl-card"); c.appendChild(mk("h3", "", "📈 My progress"));
-      c.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 300 100" style="width:100%">' + (goal ? '<line x1="10" x2="290" y1="' + Y(goal) + '" y2="' + Y(goal) + '" stroke="' + S.color + '" stroke-dasharray="5 4" stroke-width="2"/>' : "") +
-        '<polyline fill="none" stroke="' + S.color + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + pts.map((p, i) => X(i).toFixed(1) + "," + Y(p.w).toFixed(1)).join(" ") + '"/>' +
-        pts.map((p, i) => '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(p.w).toFixed(1) + '" r="3.5" fill="#fff" stroke="' + S.color + '" stroke-width="2"/>').join("") + "</svg>");
-      main.appendChild(c);
-    }
-
-    /* badges */
-    const bd = [];
-    if (pts.length >= 1) bd.push("🌱 First weigh-in");
-    if (pts.length >= 7) bd.push("🔥 7 check-ins");
-    if (pts.length >= 30) bd.push("👑 30 check-ins");
-    if (pct !== null) [25, 50, 75, 100].forEach(n => { if (pct >= n) bd.push("🎀 " + n + "% there"); });
-    if (bd.length) { const c = mk("div", "gl-card"); c.appendChild(mk("h3", "", "🏅 My badges")); const w = mk("div", "gl-badges"); bd.forEach(t => w.appendChild(mk("span", "", t))); c.appendChild(w); main.appendChild(c); }
-
-    /* settings */
-    const st = mk("div", "gl-card"); st.appendChild(mk("h3", "", "🎨 My settings"));
-    const g = mk("div", "gl-grid");
-    const field = (label, el) => { const w = mk("div"); w.append(mk("label", "", label), el); g.appendChild(w); return el; };
-    const inp = (v, ph) => { const e = document.createElement("input"); e.type = "number"; e.step = "0.1"; e.inputMode = "decimal"; e.value = v || ""; e.placeholder = ph || ""; return e; };
-    const uSel = document.createElement("select"); ["lb", "kg"].forEach(u => { const o = document.createElement("option"); o.value = u; o.textContent = u; uSel.appendChild(o); }); uSel.value = S.unit;
-    field("Unit", uSel);
-    const hIn = field("Height (cm)", inp(S.hcm, "e.g. 165"));
-    const sIn = field("Starting weight", inp(S.start, "optional"));
-    const gIn = field("Goal weight (any number)", inp(S.goal, "your goal"));
-    st.appendChild(g);
-    st.appendChild(mk("label", "", "Motivation style"));
-    const ch = mk("div", "gl-chips");
-    STYLES.forEach(([v, l]) => { const bt = mk("button", S.style === v ? "on" : "", l); bt.type = "button"; bt.addEventListener("click", () => { S.style = v; ch.querySelectorAll("button").forEach(z => z.classList.toggle("on", z === bt)); }); ch.appendChild(bt); });
-    st.appendChild(ch);
-    st.appendChild(mk("label", "", "Color"));
-    const cw = mk("div", "gl-chips");
-    COLORS.forEach(c => { const bt = mk("button", "gl-sw" + (S.color === c ? " on" : "")); bt.type = "button"; bt.style.background = c; bt.addEventListener("click", () => { S.color = c; cw.querySelectorAll("button").forEach(z => z.classList.toggle("on", z === bt)); }); cw.appendChild(bt); });
-    st.appendChild(cw);
-    st.appendChild(mk("label", "", "My own motivation lines (one per line)"));
-    const ta = document.createElement("textarea"); ta.rows = 3; ta.maxLength = 600; ta.value = S.custom; ta.placeholder = "You are doing amazing sweetie ♡"; st.appendChild(ta);
-    const sv = mk("button", "gl-btn", "Save settings ♡"); sv.type = "button";
-    sv.addEventListener("click", () => {
-      Object.assign(S, { unit: uSel.value, hcm: hIn.value, start: sIn.value, goal: gIn.value, custom: ta.value });
-      save(S); ping("Saved ♡"); render();
-    });
-    st.appendChild(sv);
-    main.appendChild(st);
-  }
-
-  /* take over the existing Weight tab (no new tab) */
-  const old = tabs.querySelector('[data-v="weight"]');
-  if (!old) throw new Error("Weight tab not found.");
-  const btn = old.cloneNode(true);
-  old.replaceWith(btn);
-  btn.addEventListener("click", () => { tabs.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === btn)); render(); });
-} catch (err) {
-  console.error("Journal goals tab failed:", err);
-}
-
-</script>
-</body>
-</html>
+// Paste right
