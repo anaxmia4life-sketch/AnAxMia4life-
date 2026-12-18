@@ -19270,153 +19270,12 @@ html[data-theme="dark"] #ipComposer{background:#1b2036;border-color:#2a3150}
 } catch (err) {
   console.error("Inspo tab failed:", err);
 }
-// ===== WEIGHT: graph numbers + BMI scale 10 → 40+ (private, own profile) =====
-try {
-  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
-  const NS = "http://www.w3.org/2000/svg";
-  const se = (n, a) => { const e = document.createElementNS(NS, n); Object.keys(a || {}).forEach(k => e.setAttribute(k, a[k])); return e; };
-
-  const BANDS = [
-    [10, 11, "Critically low", "#7f8fb8"], [11, 12, "Extremely low", "#8c9bd0"], [12, 13, "Very severely underweight", "#98a8e0"],
-    [13, 14, "Severely underweight", "#a9b9ea"], [14, 15, "Severely underweight", "#b9c7f0"], [15, 16, "Severe thinness", "#c9d5f5"],
-    [16, 17, "Moderate thinness", "#d6e3f8"], [17, 18.5, "Mild thinness", "#dff0f5"], [18.5, 25, "Normal", "#c9f0d8"],
-    [25, 30, "Overweight", "#fff0b8"], [30, 35, "Obese class I", "#ffd9a8"], [35, 40, "Obese class II", "#ffbfa0"], [40, 45, "Obese class III", "#ff9ea0"]
-  ];
-  const LO = 10, HI = 45, pct = b => Math.max(0, Math.min(100, (b - LO) / (HI - LO) * 100));
-  const band = b => BANDS.find(x => b >= x[0] && b < x[1]) || (b < LO ? BANDS[0] : BANDS[BANDS.length - 1]);
-
-  const css = document.createElement("style");
-  css.textContent = `
-#wgCard .wc-in{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
-#wgCard .wc-in input{margin:0;flex:1;min-width:70px}
-#wgCard .wc-lab{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.65;margin:12px 0 4px}
-#wgCard .wc-chart{background:var(--card,#fff);border:1.5px dashed var(--accent,#bfc7e8);border-radius:16px;padding:6px}
-#wgCard svg{width:100%;display:block}
-#wgCard .wc-scale{display:flex;height:16px;border-radius:99px;overflow:hidden;position:relative;margin:26px 0 6px}
-#wgCard .wc-scale i{display:block;height:100%}
-#wgCard .wc-mark{position:absolute;top:-22px;transform:translateX(-50%);font-size:12px;font-weight:800;white-space:nowrap}
-#wgCard .wc-mark::after{content:"▼";display:block;text-align:center;font-size:9px;line-height:1}
-#wgCard .wc-ticks{position:relative;height:14px;font-size:10px;opacity:.75}
-#wgCard .wc-ticks span{position:absolute;transform:translateX(-50%)}
-#wgCard .wc-row{display:flex;align-items:center;gap:8px;font-size:12px;padding:3px 0}
-#wgCard .wc-row b{flex:none;width:54px}
-#wgCard .wc-row i{flex:none;width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.15)}
-#wgCard .wc-row.on{font-weight:800}
-#wgCard .wc-note{margin-top:8px;padding:8px 12px;border-radius:12px;background:#fff7d9;color:#34445D;font-size:13px;line-height:1.45}
-`;
-  document.head.appendChild(css);
-
-  const card = mk("div", "glass hidden");
-  card.id = "wgCard";
-  byId("viewCollageCard").after(card);
-
-  const hKey = () => "wgHeight:" + currentProfile.id;
-  const getH = () => { try { return JSON.parse(localStorage.getItem(hKey())) || {}; } catch (_) { return {}; } };
-  const readHist = raw => {
-    let l = raw;
-    if (typeof l === "string") { try { l = JSON.parse(l); } catch (_) { return []; } }
-    if (!Array.isArray(l)) return [];
-    return l.filter(e => Array.isArray(e) && Number(e[1]) > 0).map(e => [String(e[0]), Number(e[1])]).slice(-60);
-  };
-  const bmiOf = (w, unit, h) => {
-    if (!(w > 0)) return null;
-    if (unit === "kg") { const m = (h.cm || 0) / 100; return m > 0 ? w / (m * m) : null; }
-    const inch = (h.ft || 0) * 12 + (h.in || 0);
-    return inch > 0 ? 703 * w / (inch * inch) : null;
-  };
-
-  function chart(hist, goal, unit) {
-    const W = 320, H = 170, L = 38, R = 12, T = 16, B = 28;
-    const svg = se("svg", { viewBox: "0 0 " + W + " " + H });
-    const ws = hist.map(e => e[1]).concat(goal > 0 ? [goal] : []);
-    let lo = Math.min(...ws), hi = Math.max(...ws);
-    const pad = Math.max(1, (hi - lo) * 0.25); lo -= pad; hi += pad;
-    const X = i => hist.length === 1 ? (L + W - R) / 2 : L + i / (hist.length - 1) * (W - L - R);
-    const Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
-    [0, 1, 2, 3].forEach(k => {
-      const v = hi - k / 3 * (hi - lo), y = Y(v);
-      svg.appendChild(se("line", { x1: L, x2: W - R, y1: y, y2: y, stroke: "currentColor", "stroke-opacity": ".12" }));
-      const t = se("text", { x: L - 5, y: y + 3, "text-anchor": "end", "font-size": 9, fill: "currentColor", "fill-opacity": ".7" });
-      t.textContent = v.toFixed(1); svg.appendChild(t);
-    });
-    if (goal > 0) {
-      const y = Y(goal);
-      svg.appendChild(se("line", { x1: L, x2: W - R, y1: y, y2: y, stroke: "#8fb8e6", "stroke-width": 2, "stroke-dasharray": "6 5" }));
-      const t = se("text", { x: W - R, y: y - 4, "text-anchor": "end", "font-size": 10, "font-weight": 700, fill: "#6f93c9" });
-      t.textContent = "goal " + goal + " " + unit + " 🎀"; svg.appendChild(t);
-    }
-    if (hist.length > 1) svg.appendChild(se("polyline", { points: hist.map((e, i) => X(i) + "," + Y(e[1])).join(" "), fill: "none", stroke: "#b9a4ff", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round" }));
-    hist.forEach((e, i) => {
-      svg.appendChild(se("circle", { cx: X(i), cy: Y(e[1]), r: 5, fill: "#ff8fb1", stroke: "#fff", "stroke-width": 2 }));
-      const t = se("text", { x: X(i), y: Y(e[1]) - 9, "text-anchor": "middle", "font-size": 10, "font-weight": 800, fill: "currentColor" });
-      t.textContent = e[1]; svg.appendChild(t);
-      if (hist.length <= 8 || i === 0 || i === hist.length - 1) {
-        const d = se("text", { x: X(i), y: H - 10, "text-anchor": i === 0 ? "start" : i === hist.length - 1 ? "end" : "middle", "font-size": 9, fill: "currentColor", "fill-opacity": ".7" });
-        d.textContent = e[0].slice(5); svg.appendChild(d);
-      }
-    });
-    return svg;
-  }
-
-  function paint(p) {
-    const unit = p.weight_unit === "kg" ? "kg" : "lb";
-    const hist = readHist(p.weight_hist), goal = Number(p.weight_goal) || 0;
-    const cur = hist.length ? hist[hist.length - 1][1] : (Number(p.weight_current) || 0);
-    const h = getH();
-    card.replaceChildren(mk("h3", "", "MY WEIGHT & BMI ⚖️ 🔒"));
-    card.appendChild(mk("p", "subtitle", "Only you can see this ♡"));
-
-    card.appendChild(mk("div", "wc-lab", "Height (saved on this device)"));
-    const row = mk("div", "wc-in"), inp = (ph, v) => { const i = document.createElement("input"); i.type = "number"; i.inputMode = "decimal"; i.placeholder = ph; i.value = v || ""; return i; };
-    let a, b2;
-    if (unit === "kg") { a = inp("Height (cm)", h.cm); row.appendChild(a); }
-    else { a = inp("ft", h.ft); b2 = inp("in", h.in); row.append(a, b2); }
-    const save = mk("button", "small-btn", "Save"); save.type = "button"; row.appendChild(save);
-    save.addEventListener("click", () => {
-      const o = unit === "kg" ? { cm: parseFloat(a.value) || 0 } : { ft: parseFloat(a.value) || 0, in: parseFloat(b2.value) || 0 };
-      try { localStorage.setItem(hKey(), JSON.stringify(o)); } catch (_) {}
-      paint(p);
-    });
-    card.appendChild(row);
-
-    card.appendChild(mk("div", "wc-lab", "My progress 📈"));
-    if (!hist.length) card.appendChild(mk("p", "subtitle", "Save a weight in Edit profile to see your graph ♡"));
-    else { const c = mk("div", "wc-chart"); c.appendChild(chart(hist, goal, unit)); card.appendChild(c); }
-
-    const bmi = bmiOf(cur, unit, h);
-    card.appendChild(mk("div", "wc-lab", "BMI scale"));
-    if (bmi === null) { card.appendChild(mk("p", "subtitle", "Add your height above to see your BMI ♡")); }
-    const bar = mk("div", "wc-scale");
-    BANDS.forEach(x => { const s = mk("i"); s.style.width = (x[1] - x[0]) / (HI - LO) * 100 + "%"; s.style.background = x[3]; s.title = x[0] + "–" + x[1] + " " + x[2]; bar.appendChild(s); });
-    if (bmi !== null) { const m = mk("span", "wc-mark", "You " + bmi.toFixed(1)); m.style.left = pct(bmi) + "%"; bar.appendChild(m); }
-    card.appendChild(bar);
-    const ticks = mk("div", "wc-ticks");
-    [10, 12, 14, 16, 18.5, 25, 30, 35, 40].forEach(v => { const s = mk("span", "", String(v)); s.style.left = pct(v) + "%"; ticks.appendChild(s); });
-    card.appendChild(ticks);
-
-    const cb = bmi !== null ? band(bmi) : null;
-    BANDS.slice().reverse().forEach(x => {
-      const r = mk("div", "wc-row" + (cb === x ? " on" : "")), dot = mk("i"); dot.style.background = x[3];
-      r.append(dot, mk("b", "", x[0] + (x[1] === 45 ? "+" : "–" + x[1])), mk("span", "", x[2] + (cb === x ? "  ← you" : "")));
-      card.appendChild(r);
-    });
-    if (bmi !== null && bmi < 15) card.appendChild(mk("div", "wc-note", "A BMI this low can be risky for your health. Please talk to a doctor or someone you trust ♡"));
-    card.appendChild(mk("p", "subtitle", "BMI is only a rough guide and doesn't tell the whole story about your health ♡"));
-  }
-
-  const prev = renderProfileView;
-  renderProfileView = async function (profile) {
-    const r = await prev(profile);
-    const mine = !!currentProfile && profile.id === currentProfile.id;
-    card.classList.toggle("hidden", !mine);
-    if (mine) paint(currentProfile);
-    return r;
-  };
-  byId("logoutButton").addEventListener("click", () => card.replaceChildren());
-} catch (err) {
-  console.error("Weight graph + BMI scale failed:", err);
-}
-async function deleteAccount() {:
+// =====================================================================
+// WORKOUTS TAB 💪  (premade workouts, how-to steps, times, muscles,
+// cute animated figure + guided timer)
+// Paste this whole block right ABOVE the line:  async function deleteAccount() {
+// No SQL needed. Progress is saved on this device.
+// =====================================================================
 try {
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
   const PI = Math.PI;
@@ -21718,4 +21577,129 @@ try {
       const { error: e } = await db.from("intake_log").insert({ user_id: currentProfile.id, day, meal, item: it.value.trim().slice(0, 80), cals: n >= 0 && n < 10000 ? n : null });
       if (e) return ping(e.message); intake();
     });
-    main.append(di, ch, 
+    main.append(di, ch, row);
+    mine.forEach(r => { const d = mk("div", "in-item"), s = mk("span", "", r.meal + " · " + r.item + (r.cals != null ? " · " + r.cals + " cal" : "")), b = mk("button", "", "✕"); b.type = "button";
+      b.addEventListener("click", async () => { await db.from("intake_log").delete().eq("id", r.id).eq("user_id", currentProfile.id); intake(); }); d.append(s, b); main.appendChild(d); });
+    const tot = mine.reduce((a, r) => a + (r.cals || 0), 0);
+    main.appendChild(mk("div", "jr-chip", "Logged today: " + tot + " cal"));
+    main.appendChild(mk("div", "jr-lab", "Last 7 days"));
+    const by = {}; rows.forEach(r => { by[r.day] = (by[r.day] || 0) + (r.cals || 0); });
+    const mx = Math.max(1, ...Object.values(by));
+    for (let i = 6; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), v = by[d] || 0, w = mk("div");
+      w.append(mk("small", "", d.slice(5) + " · " + v), Object.assign(mk("div", "in-bar"), { innerHTML: '<i style="width:' + Math.round(v / mx * 100) + '%"></i>' })); main.appendChild(w); }
+    main.appendChild(mk("p", "subtitle", "Tracking should feel supportive, never stressful. If it ever starts to weigh on you, it's okay to take a break or talk to someone you trust ♡"));
+  }
+} catch (err) {
+  console.error("Journal layouts failed:", err);
+}
+// ===== JOURNAL: day numbers, weekdays/weekends + cuter pages =====
+try {
+  const css = document.createElement("style");
+  css.textContent = `
+.tpx{position:relative;border:0!important;border-radius:30px!important;margin:14px 8px 4px;padding:20px 16px 18px!important;
+ box-shadow:0 0 0 5px var(--bg),0 0 0 8px var(--ac),0 16px 32px rgba(0,0,0,.14)!important;
+ background-image:radial-gradient(color-mix(in srgb,var(--ac) 55%,transparent) 1px,transparent 1.7px)!important;background-size:18px 18px}
+.tpx::before{content:"";position:absolute;top:-13px;left:50%;width:96px;height:24px;transform:translateX(-50%) rotate(-3deg);
+ background:repeating-linear-gradient(45deg,var(--ac) 0 7px,rgba(255,255,255,.6) 7px 14px);opacity:.9;border-radius:4px;box-shadow:0 2px 4px rgba(0,0,0,.12)}
+.tpx::after{content:var(--em,"♡");position:absolute;right:14px;bottom:10px;font-size:26px;opacity:.55;pointer-events:none}
+.tpx-daily{--em:"🎀"}.tpx-planner{--em:"🧸"}.tpx-todo{--em:"🍰"}.tpx-selfcare{--em:"🧼"}.tpx-dump{--em:"💭"}.tpx-weight{--em:"💙"}
+.tpx .tp-t{display:table;margin:6px auto 14px!important;padding:6px 24px;border-radius:999px;background:var(--ink);color:#fff;font-size:22px;box-shadow:0 4px 0 var(--ac)}
+.tpx .tp-t::before{content:"✦ ";opacity:.7}.tpx .tp-t::after{content:" ✦";opacity:.7}
+.tpx .tp-l{border-radius:999px;box-shadow:0 3px 0 var(--ac);padding:4px 16px}
+.tpx .tp-l::before{content:"✿ ";opacity:.8}
+.tpx .tp-box{border-style:solid;border-width:2px;border-radius:20px;box-shadow:inset 0 0 0 3px var(--bx),inset 0 0 0 4px var(--ac)}
+.tpx .tp-ck button{transition:transform .15s}.tpx .tp-ck button:active{transform:scale(1.5) rotate(12deg)}
+.tpx .tp-ph{border-radius:22px;transform:rotate(-1.2deg)}
+.tpx .tp-tb{border-radius:14px;overflow:hidden}
+.tpx .tp-tb th{line-height:1.2}.tpx .tp-tb th small{display:block;font-size:10px;opacity:.85;font-weight:600}
+.tpx .tp-tb th.we{background:#e9879f}.tpx .tp-tb th.td{box-shadow:inset 0 -4px 0 #fff}
+.dt-hero{display:flex;align-items:center;gap:14px;margin:2px 0 10px;padding:10px 14px;border-radius:22px;background:var(--bx);border:2px solid var(--ac)}
+.dt-num{flex:none;width:68px;height:68px;border-radius:20px;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800;box-shadow:0 4px 0 var(--ink)}
+.dt-hero.we .dt-num{background:linear-gradient(135deg,#ff9ec7,#e9879f)}
+.dt-txt{min-width:0;text-align:left}.dt-wd{font-size:22px;font-weight:800;line-height:1.1}.dt-mo{font-size:14px;opacity:.8}
+.dt-badge{display:inline-block;margin:4px 4px 0 0;padding:2px 11px;border-radius:999px;font-size:11px;font-weight:700;background:var(--ink);color:#fff}
+.dt-badge.we{background:#e9879f}.dt-badge.td{background:#6bb4e6}
+.dt-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:0 0 8px}
+.dt-strip button{border:2px solid var(--ac)!important;border-radius:14px;background:var(--bx)!important;color:var(--ink)!important;padding:6px 0;font-size:11px;font-weight:700;line-height:1.25}
+.dt-strip button b{display:block;font-size:17px}
+.dt-strip button.we{color:#e9879f!important}
+.dt-strip button.td{border-style:dashed!important}
+.dt-strip button.on{background:var(--ink)!important;color:#fff!important}
+.tpx input.dt-in{width:auto;display:block;margin:0 auto 8px;padding:4px 12px;border-radius:999px;border:2px solid var(--ac);background:var(--bx);font-size:13px}
+.dt-small.we{color:#e9879f;font-weight:700}
+.dt-note{margin:2px 0 8px;font-size:13px;font-weight:700}.dt-note.we{color:#e9879f}
+`;
+  document.head.appendChild(css);
+
+  const WD = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const SH = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  const MO = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const MS = MO.map(m => m.slice(0, 3));
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const parse = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const we = d => d.getDay() === 0 || d.getDay() === 6;
+  const same = (a, b) => iso(a) === iso(b);
+  const weekOf = d => { const m = new Date(d); m.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return Array.from({ length: 7 }, (_, i) => { const x = new Date(m); x.setDate(m.getDate() + i); return x; }); };
+  const doy = d => Math.round((d - new Date(d.getFullYear(), 0, 1)) / 864e5) + 1;
+  const diy = d => (d.getFullYear() % 4 === 0 && d.getFullYear() % 100 !== 0) || d.getFullYear() % 400 === 0 ? 366 : 365;
+
+  function decorate(pg) {
+    pg.dataset.dt = "1";
+    pg.classList.add("tpx");
+    const name = (pg.querySelector(".tp-t") || {}).textContent || "";
+    [["Journal", "daily"], ["Planner", "planner"], ["To-Do", "todo"], ["Selfcare", "selfcare"], ["Brain", "dump"], ["Weight", "weight"]]
+      .forEach(([k, c]) => { if (name.includes(k)) pg.classList.add("tpx-" + c); });
+
+    const inp = pg.querySelector('input[type="date"]');
+    let hero = null, strip = null;
+    if (inp) {
+      inp.classList.add("dt-in");
+      hero = mk("div", "dt-hero"); strip = mk("div", "dt-strip");
+      inp.before(hero, strip);
+    }
+
+    const paint = () => {
+      const d = (inp && parse(inp.value)) || new Date();
+      const today = new Date();
+      if (hero) {
+        hero.className = "dt-hero" + (we(d) ? " we" : "");
+        hero.replaceChildren();
+        const txt = mk("div", "dt-txt");
+        txt.append(mk("div", "dt-wd", WD[d.getDay()]), mk("div", "dt-mo", MO[d.getMonth()] + " " + d.getFullYear()));
+        txt.appendChild(mk("span", "dt-badge" + (we(d) ? " we" : ""), we(d) ? "🌸 Weekend" : "☀️ Weekday"));
+        if (same(d, today)) txt.appendChild(mk("span", "dt-badge td", "Today ♡"));
+        txt.appendChild(mk("span", "dt-badge", "Day " + doy(d) + "/" + diy(d)));
+        hero.append(mk("div", "dt-num", String(d.getDate())), txt);
+        strip.replaceChildren();
+        weekOf(d).forEach(x => {
+          const b = mk("button"); b.type = "button";
+          b.className = (we(x) ? "we " : "") + (same(x, today) ? "td " : "") + (same(x, d) ? "on" : "");
+          b.append(SH[x.getDay()], mk("b", "", String(x.getDate())));
+          b.addEventListener("click", () => { inp.value = iso(x); inp.dispatchEvent(new Event("change", { bubbles: true })); });
+          strip.appendChild(b);
+        });
+      }
+      const wk = weekOf(d);
+      pg.querySelectorAll(".tp-tb th").forEach(th => {
+        const n = th.dataset.n || th.textContent.trim();
+        const i = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(n);
+        if (i < 0) return;
+        th.dataset.n = n;
+        th.classList.toggle("we", i > 4);
+        th.classList.toggle("td", same(wk[i], today));
+        th.replaceChildren(n, mk("small", "", String(wk[i].getDate())));
+      });
+    };
+    if (inp) inp.addEventListener("change", paint);
+    paint();
+  }
+
+  const fmtShort = d => SH[d.getDay()] + " · " + MS[d.getMonth()] + " " + d.getDate() + (we(d) ? " 🌸" : "");
+
+  setInterval(() => {
+        }, 1000);
+} catch (err) { console.error(err); }
+</script>
+</body>
+</html>
