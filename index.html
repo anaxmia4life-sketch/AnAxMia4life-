@@ -17953,6 +17953,499 @@ html[data-theme="dark"] #uxSkyBtn{background:#1b2036;color:#e8ebf7;border-color:
 } catch (err) {
   console.error("Glow-up add-on failed:", err);
 }
+// =====================================================================
+// UNKNOWN add-on: instant like alerts + edit posts + photo shapes
+// 1) Run the SQL first (it's in the chat)
+// 2) Paste this whole file right ABOVE the line:  async function deleteAccount() {
+//    (it must come AFTER the "BLOG LAYOUTS v2" block)
+// =====================================================================
+
+/* ---------- A. instant like alerts (posts + vlogs) ---------- */
+try {
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+  const blocked = id => { try { return SF.BLOCKED.has(id); } catch (_) { return false; } };
+
+  const css = document.createElement("style");
+  css.textContent = `
+.lk-toast{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:100090;max-width:min(92vw,400px);padding:12px 20px;border-radius:999px;background:linear-gradient(135deg,#ff9ec7,#bfc7e8);color:#34445D;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(52,68,93,.3);cursor:pointer;animation:lkIn .35s ease}
+@keyframes lkIn{from{opacity:0;transform:translate(-50%,-14px)}}
+.lk-note{margin:6px 0 12px}
+.lk-hint{font-size:12px;color:var(--muted);margin:4px 0 0}
+`;
+  document.head.appendChild(css);
+
+  const lk = {
+    ch: [],
+    info: { posts: new Map(), vlogs: new Map() },
+    no: { posts: new Set(), vlogs: new Set() },
+    pend: new Map(),
+    shownAt: 0
+  };
+
+  const resetLikes = () => {
+    lk.ch.forEach(c => { try { db.removeChannel(c); } catch (_) {} });
+    lk.ch = [];
+    lk.info.posts.clear(); lk.info.vlogs.clear();
+    lk.no.posts.clear(); lk.no.vlogs.clear();
+    lk.pend.forEach(g => clearTimeout(g.t));
+    lk.pend.clear();
+  };
+
+  const deviceNotify = text => {
+    try {
+      if (!document.hidden || !("Notification" in window) || Notification.permission !== "granted") return;
+      const n = new Notification("UNKNOWN ♡", { body: text });
+      n.onclick = () => { window.focus(); showSection("alerts"); n.close(); };
+    } catch (_) {}
+  };
+
+  const announce = g => {
+    const names = g.ids.map(id => nameOfProfile(profileCache.get(id)));
+    const who = names.length === 1
+      ? names[0]
+      : names[0] + " and " + (names.length - 1) + (names.length === 2 ? " other" : " others");
+    const what = g.kind === "posts" ? "post “" + String(g.title).slice(0, 40) + "”" : "vlog 🎬";
+    const text = "💗 " + who + " liked your " + what;
+    lk.shownAt = Date.now();
+    const old = document.getElementById("lkToast");
+    if (old) old.remove();
+    const t = mk("div", "lk-toast", text);
+    t.id = "lkToast";
+    t.addEventListener("click", () => { t.remove(); showSection("alerts"); });
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 6500);
+    deviceNotify(text);
+    try { navigator.vibrate && navigator.vibrate(30); } catch (_) {}
+  };
+
+  const onLike = async (kind, row) => {
+    try {
+      if (!currentProfile || !row || row.user_id === currentProfile.id || blocked(row.user_id)) return;
+      const key = String(kind === "posts" ? row.post_id : row.vlog_id);
+      let title = lk.info[kind].get(key);
+      if (title === undefined) {
+        if (lk.no[kind].has(key)) return;
+        const { data } = await db.from(kind).select(kind === "posts" ? "id, user_id, title" : "id, user_id").eq("id", key).maybeSingle();
+        if (!data || data.user_id !== currentProfile.id) { lk.no[kind].add(key); return; }
+        title = kind === "posts" ? (data.title || "Untitled post") : "your vlog";
+        lk.info[kind].set(key, title);
+      }
+      await ensureProfiles([row.user_id]);
+      const k = kind + ":" + key;
+      let g = lk.pend.get(k);
+      if (!g) { g = { kind, title, ids: [], t: 0 }; lk.pend.set(k, g); }
+      if (!g.ids.includes(row.user_id)) g.ids.push(row.user_id);
+      clearTimeout(g.t);
+      g.t = setTimeout(() => { lk.pend.delete(k); announce(g); }, 1800);
+    } catch (err) {
+      console.warn("Like alert:", err);
+    }
+  };
+
+  const startLikes = async () => {
+    resetLikes();
+    if (!currentProfile) return;
+    const me = currentProfile.id;
+    try {
+      const p = await db.from("posts").select("id, title").eq("user_id", me).order("created_at", { ascending: false }).limit(200);
+      (p.data || []).forEach(r => lk.info.posts.set(String(r.id), r.title || "Untitled post"));
+      const v = await db.from("vlogs").select("id").eq("user_id", me).order("created_at", { ascending: false }).limit(200);
+      (v.data || []).forEach(r => lk.info.vlogs.set(String(r.id), "your vlog"));
+    } catch (_) {}
+    if (!currentProfile || currentProfile.id !== me) return;
+    [["posts", "post_likes"], ["vlogs", "vlog_likes"]].forEach(([kind, table]) => {
+      const c = db.channel("lk-" + kind + "-" + me)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table }, pl => onLike(kind, pl.new))
+        .subscribe();
+      lk.ch.push(c);
+    });
+  };
+
+  /* the older 20-second alert toast would repeat the same like, so hide it */
+  new MutationObserver(list => {
+    list.forEach(m => m.addedNodes.forEach(n => {
+      if (n.nodeType === 1 && n.id === "alertToast" && /liked your/.test(n.textContent) && Date.now() - lk.shownAt < 120000) n.remove();
+    }));
+  }).observe(document.body, { childList: true });
+
+  /* "turn on device alerts" button on the Alerts page */
+  const alertsSec = byId("alertsSection");
+  if (alertsSec && "Notification" in window) {
+    const row = mk("div", "lk-note");
+    const btn = mk("button", "small-btn");
+    btn.type = "button";
+    const paint = () => {
+      const p = Notification.permission;
+      btn.textContent = p === "granted" ? "✓ Device alerts on" : p === "denied" ? "Device alerts are blocked in your browser settings" : "📲 Turn on device alerts";
+      btn.disabled = p !== "default";
+    };
+    btn.addEventListener("click", async () => { try { await Notification.requestPermission(); } catch (_) {} paint(); });
+    paint();
+    row.append(btn, mk("p", "lk-hint", "Pops up when UNKNOWN is open in another tab, or installed on your Home Screen."));
+    const sub = alertsSec.querySelector(".subtitle");
+    if (sub) sub.after(row);
+  }
+
+  const baseCommunityLk = showCommunity;
+  showCommunity = async function (user) {
+    await baseCommunityLk(user);
+    startLikes().catch(() => {});
+  };
+  byId("logoutButton").addEventListener("click", resetLikes);
+} catch (err) {
+  console.error("Instant like alerts failed:", err);
+}
+
+/* ---------- B. edit posts + photo shapes ---------- */
+try {
+  const BL = window.BLOG;
+  if (!BL || !BL.all || !BL.keyOf) throw new Error("Paste this AFTER the BLOG LAYOUTS v2 block.");
+  const ALL = BL.all, keyOf = BL.keyOf;
+
+  const mk = (tag, cls, txt) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt !== undefined) e.textContent = txt;
+    return e;
+  };
+  const ping = t => { try { SF.toast(t); } catch (_) {} };
+  const VIDEO_RE = /\.(mp4|webm|mov|m4v|ogv)(\?[^#]*)?(#.*)?$/i;
+  const LAYOUT_SET = new Set(["meal", "diary", "list", "collage", "board", "postcard"]);
+
+  const SHAPES = [["", "Original"], ["rounded", "Rounded"], ["circle", "Circle"], ["heart", "Heart ♡"], ["star", "Star ⭐"], ["cloud", "Cloud ☁️"], ["diamond", "Diamond"], ["hexagon", "Hexagon"], ["arch", "Arch"], ["blob", "Blob"]];
+  const SIZES = [["small", "Small"], ["medium", "Medium"], ["large", "Large"]];
+  const SH_OK = new Set(SHAPES.map(s => s[0]).filter(Boolean));
+  const SZ_OK = new Set(SIZES.map(s => s[0]));
+  const parseShape = raw => {
+    const parts = String(raw || "").split(" ");
+    return SH_OK.has(parts[0]) ? { s: parts[0], z: SZ_OK.has(parts[1]) ? parts[1] : "medium" } : { s: "", z: "medium" };
+  };
+  const packShape = st => st.s ? st.s + " " + st.z : "";
+
+  const css = document.createElement("style");
+  css.textContent = `
+.psh-rounded{border-radius:22px!important}
+.psh-circle{border-radius:50%!important}
+.psh-arch{border-radius:50% 50% 14px 14px / 60% 60% 14px 14px!important}
+.psh-blob{border-radius:60% 40% 55% 45% / 50% 60% 40% 50%!important}
+.psh-heart{clip-path:url(#psHeart)!important}
+.psh-cloud{clip-path:url(#psCloud)!important}
+.psh-star{clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)!important}
+.psh-diamond{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)!important}
+.psh-hexagon{clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%)!important}
+.post-card img.ps-img,.pv-card img.ps-img{aspect-ratio:1/1!important;object-fit:cover!important;max-height:none!important;height:auto!important;background:none!important;margin:12px auto 4px!important}
+.ps-z-small{width:min(100%,150px)!important}
+.ps-z-medium{width:min(100%,250px)!important}
+.ps-z-large{width:min(100%,360px)!important}
+.pg.ps-grid .pg-t{background:transparent!important}
+
+#psPanel{margin:10px 0;background:#fafdff;border:2px solid #dce7f5;border-radius:16px;padding:0 12px 10px}
+#psPanel>summary{cursor:pointer;padding:12px 0;font-weight:700;color:#687b9c}
+.bl-custom #psPanel{display:none!important}
+.ps-lab{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.6;margin:10px 0 6px}
+.ps-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ps-chips button{border:1px solid #d7e1f0;background:#f0f6ff;color:#607493;border-radius:999px;padding:7px 13px;font-size:13px}
+.ps-chips button.on{background:#fceaf2;border-color:#e9b9ce;font-weight:700}
+.ps-prev{margin:12px auto;border-radius:14px;background:linear-gradient(135deg,#ffd1e6,#bfc7e8);background-size:cover;background-position:center;transition:width .2s,height .2s}
+.ps-note{font-size:12px;color:var(--muted);margin:4px 0}
+
+.pe-sheet{position:fixed;inset:0;z-index:100070;background:rgba(30,36,60,.5);display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:700px){.pe-sheet{align-items:center}}
+.pe-card{background:#fff;color:#34445D;width:min(480px,100%);max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.pe-card{border-radius:24px}}
+.pe-head{display:flex;justify-content:space-between;align-items:center;font-size:18px;margin-bottom:6px}
+.pe-x{border:0;background:#f0f6ff;color:#34445D;border-radius:50%;width:32px;height:32px}
+.pe-l{font-weight:700;font-size:13px;margin-top:12px}
+.pe-note{font-size:13px;color:#8996AA;margin:10px 0 0}
+.pe-save{width:100%;border:0;border-radius:16px;padding:14px;margin-top:14px;background:#BFC7E8;color:#34445D;font-weight:700;font-size:15px}
+.pe-btn{border:0;border-radius:999px;padding:8px 15px;background:var(--pink,#F5E5EF);color:var(--ink,#34445D)}
+html[data-theme="dark"] .pe-card{background:#1b2036;color:#e8ebf7}
+html[data-theme="dark"] #psPanel{background:#1b2036;border-color:#2a3150}
+`;
+  document.head.appendChild(css);
+
+  const defs = document.createElement("div");
+  defs.innerHTML = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>' +
+    '<clipPath id="psHeart" clipPathUnits="objectBoundingBox"><path d="M0.5,0.95 C0.1,0.65 0,0.4 0,0.28 C0,0.1 0.14,0 0.28,0 C0.4,0 0.47,0.07 0.5,0.14 C0.53,0.07 0.6,0 0.72,0 C0.86,0 1,0.1 1,0.28 C1,0.4 0.9,0.65 0.5,0.95Z"/></clipPath>' +
+    '<clipPath id="psCloud" clipPathUnits="objectBoundingBox"><path d="M0.25,0.85 C0.08,0.85 0.02,0.6 0.18,0.52 C0.12,0.3 0.35,0.2 0.45,0.35 C0.5,0.15 0.8,0.2 0.8,0.42 C0.98,0.4 1,0.7 0.85,0.85Z"/></clipPath>' +
+    '</defs></svg>';
+  document.body.appendChild(defs.firstChild);
+
+  /* ----- the shape picker (used when writing a post and when editing one) ----- */
+  const makePicker = (st, previewUrl) => {
+    const wrap = mk("div");
+    const prev = mk("div", "ps-prev");
+    if (previewUrl) prev.style.backgroundImage = 'url("' + previewUrl + '")';
+    const row1 = mk("div", "ps-chips"), row2 = mk("div", "ps-chips");
+    const b1 = SHAPES.map(([v, l]) => {
+      const b = mk("button", "", l); b.type = "button";
+      b.addEventListener("click", () => { st.s = v; paint(); });
+      row1.appendChild(b);
+      return [v, b];
+    });
+    const b2 = SIZES.map(([v, l]) => {
+      const b = mk("button", "", l); b.type = "button";
+      b.addEventListener("click", () => { st.z = v; paint(); });
+      row2.appendChild(b);
+      return [v, b];
+    });
+    const lab2 = mk("div", "ps-lab", "Size (single photos)");
+    const paint = () => {
+      prev.className = "ps-prev" + (st.s ? " psh-" + st.s : "");
+      const px = st.z === "small" ? 90 : st.z === "large" ? 170 : 130;
+      prev.style.width = prev.style.height = px + "px";
+      b1.forEach(([v, b]) => b.classList.toggle("on", st.s === v));
+      b2.forEach(([v, b]) => b.classList.toggle("on", st.z === v));
+      row2.style.display = lab2.style.display = st.s ? "" : "none";
+    };
+    wrap.append(mk("div", "ps-lab", "Shape"), row1, lab2, row2, prev);
+    wrap.repaint = paint;
+    paint();
+    return wrap;
+  };
+
+  /* ----- picker on the "create a post" form ----- */
+  const NEW = { s: "", z: "medium" };
+  const panel = document.createElement("details");
+  panel.id = "psPanel";
+  panel.appendChild(mk("summary", "", "🔷 Photo shape (optional)"));
+  const newPicker = makePicker(NEW, "");
+  panel.append(newPicker, mk("p", "ps-note", "Your photos will show in this shape on your post."));
+  if (byId("postThumbs")) byId("postThumbs").after(panel); else byId("publishPostButton").before(panel);
+
+  const prevFrom = db.from.bind(db);
+  db.from = function (table) {
+    const q = prevFrom(table);
+    if (table !== "posts") return q;
+    const oi = q.insert.bind(q);
+    q.insert = function (row, ...rest) {
+      if (row && !Array.isArray(row) && !row.layout && NEW.s) row.photo_shape = packShape(NEW);
+      const b = oi(row, ...rest);
+      const ot = b.then.bind(b);
+      b.then = (res, rej) => ot(x => {
+        if (x && !x.error) setTimeout(() => { NEW.s = ""; NEW.z = "medium"; newPicker.repaint(); }, 0);
+        return res ? res(x) : x;
+      }, rej);
+      return b;
+    };
+    return q;
+  };
+
+  /* ----- find the saved row behind a card on screen ----- */
+  const rowByTitle = title => {
+    let hit = null;
+    ALL.forEach(r => {
+      if (!hit && LAYOUT_SET.has(r.layout) && (r.title || "Untitled post") === title) hit = r;
+    });
+    return hit;
+  };
+  const cardRow = card => {
+    const kind = card.classList.contains("pv-card") ? "pv" : card.classList.contains("mp-card") ? "mp" : "post";
+    const h = card.querySelector(kind === "pv" ? ".pv-title" : "h3");
+    const b = card.querySelector(kind === "pv" ? ".pv-body" : kind === "mp" ? ".mp-text" : ".post-body");
+    if (!h) return null;
+    let row = ALL.get(keyOf(h.textContent, b && b.textContent ? b.textContent : "\u200b")) || null;
+    if (!row && !b) row = rowByTitle(h.textContent);
+    return row;
+  };
+
+  const dressCard = card => {
+    if (card.dataset.pe) return;
+    const row = cardRow(card);
+    if (!row) return;
+    card.dataset.pe = "1";
+
+    if (row.edited_at) {
+      const d = card.querySelector(".home-head .post-meta, .pv-date, .mp-date");
+      if (d && !/edited/.test(d.textContent)) d.textContent += " · edited";
+    }
+
+    if (!LAYOUT_SET.has(row.layout)) {
+      const st = parseShape(row.photo_shape);
+      if (st.s) {
+        card.querySelectorAll(":scope > img").forEach(im => {
+          if (im.alt === "Post picture") im.classList.add("ps-img", "psh-" + st.s, "ps-z-" + st.z);
+        });
+        const g = card.querySelector(".pg");
+        if (g) {
+          g.classList.add("ps-grid");
+          g.querySelectorAll("img").forEach(im => im.classList.add("psh-" + st.s));
+        }
+      }
+    }
+
+    if (currentProfile && row.user_id === currentProfile.id) {
+      const holder = card.querySelector(".post-actions, .pv-actions, .mp-row");
+      if (holder && !holder.querySelector(".pe-btn")) {
+        const b = mk("button", "pe-btn", "✏️ Edit");
+        b.type = "button";
+        b.addEventListener("click", e => { e.stopPropagation(); openEditor(row.id); });
+        const del = holder.querySelector(".danger");
+        if (del) del.before(b); else holder.appendChild(b);
+      }
+    }
+  };
+
+  const SELC = "article.post-card, .pv-card, article.mp-card";
+  new MutationObserver(list => {
+    list.forEach(m => m.addedNodes.forEach(n => {
+      if (n.nodeType !== 1) return;
+      if (n.matches && n.matches(SELC)) dressCard(n);
+      else if (n.querySelectorAll) n.querySelectorAll(SELC).forEach(dressCard);
+    }));
+  }).observe(document.body, { childList: true, subtree: true });
+
+  /* ----- the edit window ----- */
+  const openEditor = async id => {
+    if (!currentProfile || document.querySelector(".pe-sheet")) return;
+    const res = await db.from("posts").select("*").eq("id", id).eq("user_id", currentProfile.id).maybeSingle();
+    const row = res.data;
+    if (res.error || !row) { ping("Couldn't open that post."); return; }
+
+    let data = null;
+    if (LAYOUT_SET.has(row.layout) && row.layout_data) {
+      try { data = typeof row.layout_data === "string" ? JSON.parse(row.layout_data) : row.layout_data; } catch (_) {}
+    }
+    const items = data && Array.isArray(data.items) ? data.items : null;
+
+    let imgs = row.images;
+    if (typeof imgs === "string") { try { imgs = JSON.parse(imgs); } catch (_) { imgs = []; } }
+    imgs = Array.isArray(imgs) ? imgs.map(safeUrl).filter(Boolean) : [];
+    const first = safeUrl(row.image_url);
+    const photos = imgs.length ? imgs : (first ? [first] : []);
+    const stills = photos.filter(u => !VIDEO_RE.test(u));
+
+    const wrap = mk("div", "pe-sheet");
+    const card = mk("div", "pe-card");
+    wrap.appendChild(card);
+    const head = mk("div", "pe-head");
+    head.appendChild(mk("b", "", "Edit post ✏️"));
+    const x = mk("button", "pe-x", "✕");
+    x.type = "button";
+    head.appendChild(x);
+    card.appendChild(head);
+    const close = () => wrap.remove();
+    x.addEventListener("click", close);
+    wrap.addEventListener("click", e => { if (e.target === wrap) close(); });
+
+    card.appendChild(mk("label", "pe-l", "Title"));
+    const tIn = document.createElement("input");
+    tIn.maxLength = 120;
+    tIn.autocomplete = "off";
+    tIn.value = row.title || "";
+    card.appendChild(tIn);
+
+    const fields = [];
+    let dateIn = null, ta = null;
+    const ST = parseShape(row.photo_shape);
+
+    if (items) {
+      if (row.layout === "diary" || row.layout === "postcard") {
+        card.appendChild(mk("label", "pe-l", "Date on the page"));
+        dateIn = document.createElement("input");
+        dateIn.maxLength = 24;
+        dateIn.value = String(data.d || "");
+        card.appendChild(dateIn);
+      }
+      let n = 0, k = 0;
+      items.forEach(it => {
+        let el;
+        if (it.t === "txt") {
+          n++;
+          card.appendChild(mk("label", "pe-l", "Text " + n));
+          el = document.createElement("textarea");
+          el.rows = 2; el.maxLength = 300; el.value = it.s || "";
+        } else if (it.t === "img") {
+          k++;
+          card.appendChild(mk("label", "pe-l", "Caption for picture " + k));
+          el = document.createElement("input");
+          el.maxLength = 120; el.value = it.c || "";
+        } else return;
+        card.appendChild(el);
+        fields.push({ it, el });
+      });
+      card.appendChild(mk("p", "pe-note", "Pages keep their layout and photos. You can change the words."));
+    } else {
+      card.appendChild(mk("label", "pe-l", "Your post"));
+      ta = document.createElement("textarea");
+      ta.rows = 8; ta.maxLength = 10000;
+      ta.value = String(row.content || "").replace(/\u200b/g, "");
+      card.appendChild(ta);
+      if (stills.length) {
+        card.appendChild(mk("label", "pe-l", "Photo shape 🔷"));
+        card.appendChild(makePicker(ST, stills[0]));
+      }
+    }
+
+    const save = mk("button", "pe-save", "Save changes ♡");
+    save.type = "button";
+    const msg = mk("p", "status");
+    card.append(save, msg);
+    document.body.appendChild(wrap);
+
+    const say = (t, bad) => { msg.textContent = t || ""; msg.style.color = bad ? "#b34c64" : "#557c66"; };
+
+    save.addEventListener("click", async () => {
+      save.disabled = true;
+      say("Saving...");
+      try {
+        const upd = { title: tIn.value.trim().slice(0, 120), edited_at: new Date().toISOString() };
+        if (items) {
+          fields.forEach(f => {
+            if (f.it.t === "txt") f.it.s = f.el.value.trim().slice(0, 300);
+            else f.it.c = f.el.value.trim().slice(0, 120);
+          });
+          const kept = items.filter(o => o.t === "img" || o.s);
+          if (!kept.length) throw new Error("A page needs at least one photo or some text.");
+          const nd = Object.assign({}, data, { items: kept });
+          if (dateIn) nd.d = dateIn.value.slice(0, 24);
+          const summary = kept.filter(o => o.t === "txt")
+            .sort((a, b) => a.y - b.y || a.x - b.x).map(o => o.s).join("\n")
+            .replace(/\u200b/g, "").trim().slice(0, 300).trim();
+          upd.content = summary || "\u200b";
+          upd.layout_data = JSON.stringify(nd);
+        } else {
+          const text = ta.value.trim();
+          if (!text && !photos.length) throw new Error("Write something first ♡");
+          upd.content = text || "\u200b";
+          if (stills.length) upd.photo_shape = packShape(ST);
+        }
+
+        const r2 = await db.from("posts").update(upd).eq("id", row.id).eq("user_id", currentProfile.id).select().maybeSingle();
+        if (r2.error) throw r2.error;
+        if (!r2.data) throw new Error("Saving was blocked. Run the SQL step in Supabase (it lets you edit your own posts) ♡");
+
+        ALL.delete(keyOf(row.title, row.content));
+        const pvx = document.querySelector(".pv-wrap .pv-x");
+        if (pvx) pvx.click();
+        close();
+        ping("Post updated ♡");
+
+        if (!byId("blogSection").classList.contains("hidden")) loadPosts();
+        const hs = byId("homeSection");
+        if (hs && !hs.classList.contains("hidden") && byId("homeRefresh")) byId("homeRefresh").click();
+        if (viewingId && !byId("viewProfileSection").classList.contains("hidden")) loadViewStats(viewingId);
+      } catch (err) {
+        const m = String(err.message || err);
+        say(/photo_shape|edited_at|column|schema cache/i.test(m) ? "Run the SQL step in Supabase first (it adds the new columns) ♡" : m, true);
+        save.disabled = false;
+      }
+    });
+  };
+
+  byId("logoutButton").addEventListener("click", () => {
+    const s = document.querySelector(".pe-sheet");
+    if (s) s.remove();
+  });
+} catch (err) {
+  console.error("Edit posts + photo shapes failed:", err);
+}
+
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
