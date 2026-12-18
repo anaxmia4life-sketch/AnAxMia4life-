@@ -20622,6 +20622,151 @@ html body ${SK} #skViewToggle{display:block}
 } catch (err) {
   console.error("Skin blog tiles failed:", err);
 }
+// ===== PROFILES: no empty gaps (balanced columns + fillers) =====
+try {
+  const sec = byId("viewProfileSection");
+  const cols = sec.querySelector(".mock-cols");
+  const L = cols.querySelector(".mock-left"), M = cols.querySelector(".mock-mid"), R = cols.querySelector(".mock-right");
+  const viewTop = sec.querySelector(".view-top");
+  const name = byId("viewName"), avatar = byId("viewAvatar");
+  const S2 = ["glass", "y2kwin", "starblack"], DOLL = "dollcore";
+  const mqS2 = matchMedia("(max-width:760px)"), mqD = matchMedia("(max-width:820px)");
+  const GAP = 14;
+  const IDS = ["viewAboutCard", "uxTop8", "viewCollageCard", "skBlurbs", "skFriends"];
+  const ORD = { viewAboutCard: 2, uxTop8: 3, viewCollageCard: 4, skBlurbs: 5, skFriends: 6 };
+  const movables = () => IDS.map(byId).filter(Boolean);
+  const homes = new Map();
+  movables().forEach(el => homes.set(el, el.parentNode));
+  const moves = new Map();
+
+  const SK = "#viewProfileSection:is(.layout-dollcore,.layout-glass,.layout-y2kwin,.layout-starblack)";
+  const S2C = "#viewProfileSection:is(.layout-glass,.layout-y2kwin,.layout-starblack)";
+  const css = document.createElement("style");
+  css.textContent = `
+/* right column folds into the left one, both columns share the full height */
+html body ${S2C}.sk-r0 .mock-cols{grid-template-rows:auto!important;align-items:stretch!important}
+html body ${S2C}.sk-r0 .mock-left,html body ${S2C}.sk-r0 .mock-mid{grid-row:1!important}
+html body ${S2C}.sk-r0 .mock-right{display:none!important}
+
+/* avatar: text wraps around it, nothing blank underneath */
+html body ${S2C} .view-top{display:flow-root!important}
+html body ${S2C} .view-top>#viewAvatar{float:left!important;margin:0 14px 8px 0!important}
+html body ${S2C} .view-top>:is(.stats-row,#sfBadges,.wg-pill,.wg-extra,#miniMusic,button.full,#viewMessage){clear:both}
+
+/* photos fill whatever column they are in */
+html body ${SK} #viewCollage{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))!important;gap:8px}
+html body ${SK} :is(.mock-left,.mock-mid,.mock-right)>*{min-width:0}
+
+/* last card stretches, spare room gets a cute pattern */
+.sk-fill{flex:1 0 auto!important;position:relative}
+#skNav.sk-fill{display:flex!important;flex-direction:column;justify-content:space-evenly}
+.sk-gap:not(#skNav)::before{content:"";position:absolute;left:14px;right:14px;bottom:38px;height:var(--gapH,0);border-radius:16px;pointer-events:none;opacity:.75;background:radial-gradient(circle,color-mix(in srgb,var(--accent,#bfc7e8) 60%,transparent) 1.6px,transparent 2.4px) 0 0/16px 16px;-webkit-mask-image:linear-gradient(transparent,#000 35%,#000 85%,transparent);mask-image:linear-gradient(transparent,#000 35%,#000 85%,transparent)}
+.sk-gap:not(#skNav)::after{content:"✦ ♡ ✦";position:absolute;left:0;right:0;bottom:12px;text-align:center;letter-spacing:10px;font-size:13px;opacity:.5;pointer-events:none}
+`;
+  document.head.appendChild(css);
+
+  const skin = () => [DOLL, ...S2].find(n => sec.classList.contains("layout-" + n));
+  const shown = el => {
+    if (el.classList.contains("hidden")) return false;
+    const cs = getComputedStyle(el);
+    return cs.display !== "none" && cs.position !== "absolute";
+  };
+  const kids = c => Array.from(c.children).filter(shown);
+  const colH = cs => {
+    let h = 0, n = 0;
+    cs.forEach(c => kids(c).forEach(k => { h += k.offsetHeight; n++; }));
+    return h + Math.max(0, n - 1) * GAP;
+  };
+  const setOrder = (el, n) => n == null ? el.style.removeProperty("order") : el.style.setProperty("order", n, "important");
+  const toLeft = el => { L.appendChild(el); setOrder(el, ORD[el.id]); };
+  const toMid = el => { M.appendChild(el); setOrder(el, null); };
+  const clearFill = () => sec.querySelectorAll(".sk-fill,.sk-gap").forEach(e => {
+    e.classList.remove("sk-fill", "sk-gap");
+    e.style.removeProperty("--gapH");
+  });
+
+  function restore() {
+    sec.classList.remove("sk-r0");
+    movables().forEach(el => {
+      const h = homes.get(el);
+      if (h && el.parentNode !== h) h.appendChild(el);
+      setOrder(el, null);
+    });
+    clearFill();
+    if (name.previousElementSibling !== avatar) avatar.after(name);
+  }
+
+  function balance() {
+    if (!currentProfile || sec.classList.contains("hidden")) return;
+    const s = skin();
+    if (!s || (s === DOLL ? mqD.matches : mqS2.matches)) { restore(); return; }
+    clearFill();
+
+    if (S2.includes(s)) {
+      if (viewTop.firstElementChild !== name) viewTop.insertBefore(name, viewTop.firstChild);
+      movables().filter(el => el.parentNode === R).forEach(toLeft);
+      sec.classList.add("sk-r0");
+
+      const tried = new Set();
+      for (let i = 0; i < 6; i++) {
+        const ha = colH([L]), hb = colH([M]), diff = Math.abs(ha - hb);
+        const from = ha > hb ? L : M, to = ha > hb ? M : L;
+        const tall = Math.max(ha, hb), short = Math.min(ha, hb);
+        let best = null, bestDiff = diff - 30;
+        movables().filter(el => el.parentNode === from && shown(el) && !tried.has(el) && (moves.get(el) || 0) < 2).forEach(el => {
+          const h = el.offsetHeight + GAP;
+          const nd = Math.abs((tall - h) - (short + h));
+          if (nd < bestDiff) { best = el; bestDiff = nd; }
+        });
+        if (!best) break;
+        tried.add(best);
+        moves.set(best, (moves.get(best) || 0) + 1);
+        to === L ? toLeft(best) : toMid(best);
+      }
+    }
+
+    const groups = S2.includes(s) ? [L, M] : [L, M, R];
+    groups.forEach(c => {
+      const all = kids(c);
+      const list = all.filter(k => !k.classList.contains("view-top"));
+      if (!list.length) return;
+      const key = k => (parseInt(getComputedStyle(k).order, 10) || 0) * 1000 + Array.prototype.indexOf.call(c.children, k);
+      const last = list.reduce((a, b) => key(b) >= key(a) ? b : a);
+      if (!(last.classList.contains("glass") || last.id === "skNav")) return;
+      const used = all.reduce((h, k) => h + k.offsetHeight, 0) + (all.length - 1) * GAP;
+      const extra = c.clientHeight - used;
+      last.classList.add("sk-fill");
+      if (extra >= 40) {
+        last.classList.add("sk-gap");
+        last.style.setProperty("--gapH", Math.max(0, extra - 60) + "px");
+      }
+    });
+  }
+
+  let timers = [], rt = 0, ro = 0;
+  const kick = () => {
+    timers.forEach(clearTimeout);
+    timers = [150, 700, 1600, 3200].map(ms => setTimeout(balance, ms));
+  };
+
+  const prev = renderProfileView;
+  renderProfileView = async function (profile) {
+    moves.clear();
+    const r = await prev(profile);
+    try { balance(); kick(); } catch (e) { console.warn("Balance:", e); }
+    return r;
+  };
+
+  addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { moves.clear(); balance(); }, 300); });
+  [mqS2, mqD].forEach(m => m.addEventListener && m.addEventListener("change", () => { moves.clear(); balance(); }));
+  if (window.ResizeObserver) {
+    const obs = new ResizeObserver(() => { clearTimeout(ro); ro = setTimeout(balance, 500); });
+    obs.observe(M);
+    obs.observe(L);
+  }
+} catch (err) {
+  console.error("Gap-free profiles failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
@@ -21381,26 +21526,4 @@ rec.innerHTML=`<h2>RECORD A VLOG 🎬</h2>
 </div>
 <div class="vl-panel hidden" data-post>
  <input data-cap maxlength="200" placeholder="Write a caption ♡" autocomplete="off">
- <div class="vl-row"><button data-retake>↩ Retake</button><button data-save>💾 Save</button><button class="vl-post" data-pbtn>Post vlog ♡</button></div>
-</div><p class="status" data-msg></p>`;
-const feed=mk("section","panel hidden");feed.id="vlogFeedSection";
-feed.innerHTML=`<h2>VLOGS 📺</h2><p class="subtitle">Short videos from everyone.</p><button type="button" class="primary full" data-new>🎬 Record a vlog</button><div data-list>Loading...</div>`;
-byId("membersSection").before(rec,feed);
-SECTIONS.vlogrec="vlogRecSection";SECTIONS.vlogs="vlogFeedSection";
-
-const $=s=>rec.querySelector(s),cv=$("canvas"),x=cv.getContext("2d"),pv=$("video");
-const say=(t,bad)=>{const m=$("[data-msg]");m.textContent=t||"";m.style.color=bad?"#b34c64":"#557c66"};
-const vid=document.createElement("video");vid.muted=true;vid.playsInline=true;vid.setAttribute("playsinline","");
-let stream=null,facing="user",raf=0,filt=0,dur=30,stks=[],sel=null,drag=null,recorder=null,chunks=[],recording=false,timer=0,t0=0,blob=null,blobUrl="",mime="";
-
-DURS.forEach(([s,l])=>{const b=mk("button",s===dur?"on":"",l);b.type="button";b.onclick=()=>{if(recording)return;dur=s;$("[data-durs]").querySelectorAll("button").forEach(o=>o.classList.toggle("on",o===b))};$("[data-durs]").appendChild(b)});
-FILTERS.forEach((f,i)=>{const b=mk("button",i?"":"on",f[0]);b.type="button";b.onclick=()=>{filt=i;$("[data-filters]").querySelectorAll("button").forEach(o=>o.classList.toggle("on",o===b))};$("[data-filters]").appendChild(b)});
-EMOJI.forEach(e=>{const b=mk("button","",e);b.type="button";b.onclick=()=>{if(stks.length>=15)return;sel={e,x:W/2,y:H/2,s:140};stks.push(sel)};$("[data-stk]").appendChild(b)});
-$("[data-plus]").onclick=()=>{if(sel)sel.s=clamp(sel.s+20,50,420)};
-$("[data-minus]").onclick=()=>{if(sel)sel.s=clamp(sel.s-20,50,420)};
-$("[data-del]").onclick=()=>{if(sel){stks=stks.filter(s=>s!==sel);sel=null}};
-$("[data-text]").onclick=()=>{const t=(prompt("Type a short caption for the video:")||"").trim().slice(0,24);if(t&&stks.length<15){sel={e:t,x:W/2,y:H*.75,s:110,txt:1};stks.push(sel)}};
-
-const pt=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
-cv.onpointerdown=e=>{const p=pt(e);sel=null;for(let i=stks.length-1;i>=0;i--){const s=stks[i],w=s.txt?s.e.length*s.s*.28:s.s*.6;if(Math.abs(p.x-s.x)<w&&Math.abs(p.y-s.y)<s.s*.6){sel=s;drag={dx:s.x-p.x,dy:s.y-p.y};cv.setPointerCapture(e.pointerId);break}}};
-cv.onpointermove=e=>{if(!drag||!sel)return;co
+ <div class="vl-row"><button data-retake>↩ Retake</button><button data-save>💾 S
