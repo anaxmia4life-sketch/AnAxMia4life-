@@ -21216,6 +21216,145 @@ try {
 } catch (err) {
   console.error("Journal layouts failed:", err);
 }
+// ===== JOURNAL: day numbers, weekdays/weekends + cuter pages =====
+try {
+  const css = document.createElement("style");
+  css.textContent = `
+.tpx{position:relative;border:0!important;border-radius:30px!important;margin:14px 8px 4px;padding:20px 16px 18px!important;
+ box-shadow:0 0 0 5px var(--bg),0 0 0 8px var(--ac),0 16px 32px rgba(0,0,0,.14)!important;
+ background-image:radial-gradient(color-mix(in srgb,var(--ac) 55%,transparent) 1px,transparent 1.7px)!important;background-size:18px 18px}
+.tpx::before{content:"";position:absolute;top:-13px;left:50%;width:96px;height:24px;transform:translateX(-50%) rotate(-3deg);
+ background:repeating-linear-gradient(45deg,var(--ac) 0 7px,rgba(255,255,255,.6) 7px 14px);opacity:.9;border-radius:4px;box-shadow:0 2px 4px rgba(0,0,0,.12)}
+.tpx::after{content:var(--em,"♡");position:absolute;right:14px;bottom:10px;font-size:26px;opacity:.55;pointer-events:none}
+.tpx-daily{--em:"🎀"}.tpx-planner{--em:"🧸"}.tpx-todo{--em:"🍰"}.tpx-selfcare{--em:"🧼"}.tpx-dump{--em:"💭"}.tpx-weight{--em:"💙"}
+.tpx .tp-t{display:table;margin:6px auto 14px!important;padding:6px 24px;border-radius:999px;background:var(--ink);color:#fff;font-size:22px;box-shadow:0 4px 0 var(--ac)}
+.tpx .tp-t::before{content:"✦ ";opacity:.7}.tpx .tp-t::after{content:" ✦";opacity:.7}
+.tpx .tp-l{border-radius:999px;box-shadow:0 3px 0 var(--ac);padding:4px 16px}
+.tpx .tp-l::before{content:"✿ ";opacity:.8}
+.tpx .tp-box{border-style:solid;border-width:2px;border-radius:20px;box-shadow:inset 0 0 0 3px var(--bx),inset 0 0 0 4px var(--ac)}
+.tpx .tp-ck button{transition:transform .15s}.tpx .tp-ck button:active{transform:scale(1.5) rotate(12deg)}
+.tpx .tp-ph{border-radius:22px;transform:rotate(-1.2deg)}
+.tpx .tp-tb{border-radius:14px;overflow:hidden}
+.tpx .tp-tb th{line-height:1.2}.tpx .tp-tb th small{display:block;font-size:10px;opacity:.85;font-weight:600}
+.tpx .tp-tb th.we{background:#e9879f}.tpx .tp-tb th.td{box-shadow:inset 0 -4px 0 #fff}
+.dt-hero{display:flex;align-items:center;gap:14px;margin:2px 0 10px;padding:10px 14px;border-radius:22px;background:var(--bx);border:2px solid var(--ac)}
+.dt-num{flex:none;width:68px;height:68px;border-radius:20px;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800;box-shadow:0 4px 0 var(--ink)}
+.dt-hero.we .dt-num{background:linear-gradient(135deg,#ff9ec7,#e9879f)}
+.dt-txt{min-width:0;text-align:left}.dt-wd{font-size:22px;font-weight:800;line-height:1.1}.dt-mo{font-size:14px;opacity:.8}
+.dt-badge{display:inline-block;margin:4px 4px 0 0;padding:2px 11px;border-radius:999px;font-size:11px;font-weight:700;background:var(--ink);color:#fff}
+.dt-badge.we{background:#e9879f}.dt-badge.td{background:#6bb4e6}
+.dt-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:0 0 8px}
+.dt-strip button{border:2px solid var(--ac)!important;border-radius:14px;background:var(--bx)!important;color:var(--ink)!important;padding:6px 0;font-size:11px;font-weight:700;line-height:1.25}
+.dt-strip button b{display:block;font-size:17px}
+.dt-strip button.we{color:#e9879f!important}
+.dt-strip button.td{border-style:dashed!important}
+.dt-strip button.on{background:var(--ink)!important;color:#fff!important}
+.tpx input.dt-in{width:auto;display:block;margin:0 auto 8px;padding:4px 12px;border-radius:999px;border:2px solid var(--ac);background:var(--bx);font-size:13px}
+.dt-small.we{color:#e9879f;font-weight:700}
+.dt-note{margin:2px 0 8px;font-size:13px;font-weight:700}.dt-note.we{color:#e9879f}
+`;
+  document.head.appendChild(css);
+
+  const WD = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const SH = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  const MO = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const MS = MO.map(m => m.slice(0, 3));
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const parse = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const we = d => d.getDay() === 0 || d.getDay() === 6;
+  const same = (a, b) => iso(a) === iso(b);
+  const weekOf = d => { const m = new Date(d); m.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return Array.from({ length: 7 }, (_, i) => { const x = new Date(m); x.setDate(m.getDate() + i); return x; }); };
+  const doy = d => Math.round((d - new Date(d.getFullYear(), 0, 1)) / 864e5) + 1;
+  const diy = d => (d.getFullYear() % 4 === 0 && d.getFullYear() % 100 !== 0) || d.getFullYear() % 400 === 0 ? 366 : 365;
+
+  function decorate(pg) {
+    pg.dataset.dt = "1";
+    pg.classList.add("tpx");
+    const name = (pg.querySelector(".tp-t") || {}).textContent || "";
+    [["Journal", "daily"], ["Planner", "planner"], ["To-Do", "todo"], ["Selfcare", "selfcare"], ["Brain", "dump"], ["Weight", "weight"]]
+      .forEach(([k, c]) => { if (name.includes(k)) pg.classList.add("tpx-" + c); });
+
+    const inp = pg.querySelector('input[type="date"]');
+    let hero = null, strip = null;
+    if (inp) {
+      inp.classList.add("dt-in");
+      hero = mk("div", "dt-hero"); strip = mk("div", "dt-strip");
+      inp.before(hero, strip);
+    }
+
+    const paint = () => {
+      const d = (inp && parse(inp.value)) || new Date();
+      const today = new Date();
+      if (hero) {
+        hero.className = "dt-hero" + (we(d) ? " we" : "");
+        hero.replaceChildren();
+        const txt = mk("div", "dt-txt");
+        txt.append(mk("div", "dt-wd", WD[d.getDay()]), mk("div", "dt-mo", MO[d.getMonth()] + " " + d.getFullYear()));
+        txt.appendChild(mk("span", "dt-badge" + (we(d) ? " we" : ""), we(d) ? "🌸 Weekend" : "☀️ Weekday"));
+        if (same(d, today)) txt.appendChild(mk("span", "dt-badge td", "Today ♡"));
+        txt.appendChild(mk("span", "dt-badge", "Day " + doy(d) + "/" + diy(d)));
+        hero.append(mk("div", "dt-num", String(d.getDate())), txt);
+        strip.replaceChildren();
+        weekOf(d).forEach(x => {
+          const b = mk("button"); b.type = "button";
+          b.className = (we(x) ? "we " : "") + (same(x, today) ? "td " : "") + (same(x, d) ? "on" : "");
+          b.append(SH[x.getDay()], mk("b", "", String(x.getDate())));
+          b.addEventListener("click", () => { inp.value = iso(x); inp.dispatchEvent(new Event("change", { bubbles: true })); });
+          strip.appendChild(b);
+        });
+      }
+      const wk = weekOf(d);
+      pg.querySelectorAll(".tp-tb th").forEach(th => {
+        const n = th.dataset.n || th.textContent.trim();
+        const i = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(n);
+        if (i < 0) return;
+        th.dataset.n = n;
+        th.classList.toggle("we", i > 4);
+        th.classList.toggle("td", same(wk[i], today));
+        th.replaceChildren(n, mk("small", "", String(wk[i].getDate())));
+      });
+    };
+    if (inp) inp.addEventListener("change", paint);
+    paint();
+  }
+
+  const fmtShort = d => SH[d.getDay()] + " · " + MS[d.getMonth()] + " " + d.getDate() + (we(d) ? " 🌸" : "");
+
+  setInterval(() => {
+    document.querySelectorAll(".jr-ed .tp:not([data-dt])").forEach(decorate);
+
+    /* page list + journal cards: iso dates become weekdays */
+    document.querySelectorAll("#jrMain .jr-card small").forEach(s => {
+      const d = parse(s.textContent.trim());
+      if (d) { s.textContent = fmtShort(d); s.classList.add("dt-small"); if (we(d)) s.classList.add("we"); }
+    });
+
+    /* intake: weekday under the date picker + weekday names in the 7-day list */
+    const di = document.querySelector('#jrMain > input[type="date"]');
+    if (di) {
+      let note = di.nextElementSibling;
+      if (!note || !note.classList.contains("dt-note")) { note = mk("div", "dt-note"); di.after(note); }
+      const d = parse(di.value);
+      if (d) {
+        const t = WD[d.getDay()] + ", " + MS[d.getMonth()] + " " + d.getDate() + " · " + (we(d) ? "🌸 Weekend" : "☀️ Weekday");
+        if (note.textContent !== t) note.textContent = t;
+        note.classList.toggle("we", we(d));
+      }
+    }
+    document.querySelectorAll("#jrMain small").forEach(s => {
+      const m = /^(\d{2})-(\d{2}) · (\d+)$/.exec(s.textContent.trim());
+      if (!m) return;
+      const now = new Date();
+      let d = new Date(now.getFullYear(), +m[1] - 1, +m[2]);
+      if (d > now) d = new Date(now.getFullYear() - 1, +m[1] - 1, +m[2]);
+      s.textContent = SH[d.getDay()] + " " + d.getDate() + " · " + m[3] + " cal" + (we(d) ? " 🌸" : "");
+      if (we(d)) s.classList.add("dt-small", "we");
+    });
+  }, 500);
+} catch (err) {
+  console.error("Journal dates + cuter pages failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
@@ -21487,404 +21626,4 @@ function iceCream(){
  function order(){
   if(n>=5)return fin();
   const c=rnd(['👧','🧒','👩','🐰','🐱','🐻','🦊']);
-  const want=Array.from({length:1+Math.floor(Math.random()*3)},()=>rnd(fk)),wt=rnd(TP);let mine=[],mt='';
-  const paint=()=>{
-   B.innerHTML=`<p>Customer ${n+1}/5 · 🪙 ${coins}</p><div style="font-size:44px">${c}</div><div class="gx-bubble">${want.join(' ')} + ${wt}</div><p style="font-size:12px;opacity:.6">(scoops bottom → top, then topping)</p><div class="gx-stack"><div class="gx-cone"></div>${mine.map(f=>`<div class="gx-sc" style="background:${FL[f]}"></div>`).join('')}${mt?`<div style="font-size:26px;margin-bottom:-10px">${mt}</div>`:''}</div><div class="gx-ing">${fk.map(f=>`<button data-f="${f}">${f}</button>`).join('')}</div><div class="gx-ing">${TP.map(t=>`<button data-t="${t}">${t}</button>`).join('')}<button id="un">↩</button></div><button class="gx-b" id="sv">Serve 🍦</button>`;
-   $$('[data-f]',B).forEach(b=>b.onclick=()=>{if(mine.length<3){mine.push(b.dataset.f);paint()}});
-   $$('[data-t]',B).forEach(b=>b.onclick=()=>{mt=b.dataset.t;paint()});
-   $('#un').onclick=()=>{if(mt)mt='';else mine.pop();paint()};
-   $('#sv').onclick=()=>{
-    const m=want.reduce((a,f,i)=>a+(mine[i]===f?1:0),0)+(mt===wt?1:0),tot=want.length+1;
-    const pts=Math.round(20*Math.max(0,m-(mine.length>want.length?1:0))/tot);
-    coins+=pts;toast(pts>=20?'Perfect! 🌟':'+'+pts+' 🪙');n++;order()}};
-  paint()}
- function fin(){const st=coins>=85?3:coins>=55?2:1,best=Math.max(coins,+localStorage.gxic||0);localStorage.gxic=best;
-  B.innerHTML=`<h2>${'⭐'.repeat(st)}</h2><p>You earned 🪙 ${coins}/100 · Best ${best}</p><button class="gx-b" id="ag">Open again</button>`;$('#ag').onclick=iceCream}
- order()}
-
-/* ---------- 🐰 MY PET ---------- */
-function pet(){
- title('My Pet 🐰');const B=$('#gx-body');
- let s=null;try{s=JSON.parse(localStorage.gxpet||'null')}catch(e){}
- const save=()=>localStorage.gxpet=JSON.stringify(s);
- const clamp=v=>Math.max(0,Math.min(100,v));
- const decay=()=>{const m=(Date.now()-s.t)/60000;s.h=clamp(s.h-m*.5);s.f=clamp(s.f-m*.4);s.c=clamp(s.c-m*.3);s.t=Date.now()};
- function adopt(){
-  B.innerHTML=`<p>Choose a pet to adopt ♡</p><div class="gx-ing">${['🐰','🐱','🐻','🐶','🦊'].map(p=>`<button data-p="${p}" style="font-size:40px">${p}</button>`).join('')}</div><input id="pn" placeholder="Name it" maxlength="12">`;
-  $$('[data-p]',B).forEach(b=>b.onclick=()=>{s={p:b.dataset.p,n:$('#pn').value.trim()||'Mochi',h:80,f:80,c:80,t:Date.now()};save();home()})}
- function home(){
-  decay();save();
-  B.innerHTML=`<h3>${esc(s.n)}</h3><div id="pe" style="font-size:110px;line-height:1.1">${s.p}</div><div id="pm" style="margin:6px"></div>
-  <div class="gx-stat">🥕<div class="gx-bar"><i id="bh"></i></div></div><div class="gx-stat">🧶<div class="gx-bar"><i id="bf"></i></div></div><div class="gx-stat">🫧<div class="gx-bar"><i id="bc"></i></div></div>
-  <div class="gx-ing"><button id="a1">🥕 Feed</button><button id="a2">🧶 Play</button><button id="a3">🫧 Wash</button></div><button class="gx-b alt" id="nw">Adopt a new pet</button>`;
-  const upd=()=>{$('#bh').style.width=s.h+'%';$('#bf').style.width=s.f+'%';$('#bc').style.width=s.c+'%';
-   const a=(s.h+s.f+s.c)/3;$('#pm').textContent=a>70?'😊 Happy':a>40?'😐 Doing okay':'😢 Needs you!'};
-  const act=fn=>{decay();fn();s.h=clamp(s.h);s.f=clamp(s.f);s.c=clamp(s.c);save();upd();$('#pe').animate([{transform:'translateY(0)'},{transform:'translateY(-18px)'},{transform:'none'}],350)};
-  $('#a1').onclick=()=>act(()=>s.h+=25);
-  $('#a2').onclick=()=>act(()=>{s.f+=25;s.h-=5});
-  $('#a3').onclick=()=>act(()=>s.c+=30);
-  $('#nw').onclick=()=>{if(confirm('Adopt a new pet? Your current one will go away 🥺')){s=null;localStorage.removeItem('gxpet');adopt()}};
-  upd();const t=setInterval(()=>{decay();upd()},20000);setStop(()=>clearInterval(t))}
- s?home():adopt()}
-
-/* ---------- ⭕ TIC-TAC-TOE & 🔴 CONNECT 4 ---------- */
-const DU={ttt:{t:'Tic-Tac-Toe ⭕',w:3,h:3,n:3,g:0,sy:['❤️','⭐']},c4:{t:'Connect 4 🔴',w:7,h:6,n:4,g:1,sy:['🌸','💙']}};
-function duelMenu(k){
- const d=DU[k],B=$('#gx-body'),S=getSB();title(d.t);
- B.innerHTML=`<button class="gx-b" id="lo">👥 Same device (2 players)</button>${S?`<br><button class="gx-b" id="mk">➕ Create room</button><br><input id="cd" placeholder="Room code" maxlength="5" style="width:110px"><button class="gx-b alt" id="jn">Join</button>`:'<p style="opacity:.7">Friend rooms need your Supabase client ♡</p>'}`;
- $('#lo').onclick=()=>duel(k,'local');
- if(S){$('#mk').onclick=()=>duel(k,'host',Math.random().toString(36).slice(2,6).toUpperCase());
-  $('#jn').onclick=()=>{const c=$('#cd').value.trim().toUpperCase();if(c)duel(k,'guest',c)}}}
-function duel(k,mode,code){
- const d=DU[k],B=$('#gx-body'),S=mode==='local'?null:getSB(),me=mode==='guest'?2:1,{w,h,n,g,sy}=d;
- let b=Array(w*h).fill(0),turn=1,win=0,full=false,pc=1,ch=null;
- B.innerHTML=`<div id="dst" style="font-weight:700;font-size:17px"></div><div id="dbd" class="gx-board" style="grid-template-columns:repeat(${w},1fr)"></div><button class="gx-b alt" id="rs">🔄 Rematch</button>`;
- const chk=idx=>{const x=idx%w,y=(idx/w)|0,p=b[idx];
-  return [[1,0],[0,1],[1,1],[1,-1]].some(([dx,dy])=>{let c=1;for(const s of[1,-1]){let X=x+dx*s,Y=y+dy*s;while(X>=0&&X<w&&Y>=0&&Y<h&&b[Y*w+X]===p){c++;X+=dx*s;Y+=dy*s}}return c>=n})};
- const place=i=>{let idx=i;
-  if(g){const c=i%w;idx=-1;for(let r=h-1;r>=0;r--)if(!b[r*w+c]){idx=r*w+c;break}}
-  if(idx<0||b[idx]||win||full)return false;
-  b[idx]=turn;
-  if(chk(idx))win=turn;else if(b.every(x=>x))full=true;else turn=3-turn;
-  return true};
- const tap=i=>{if(mode!=='local'&&(pc<2||turn!==me))return;
-  if(place(i)){if(ch)ch.send({type:'broadcast',event:'move',payload:{i:g?i%w:i}});draw()}};
- function draw(){
-  $('#dbd').innerHTML=b.map((v,i)=>`<button class="gx-cell ${g?'c4':''}" data-i="${i}">${v?sy[v-1]:''}</button>`).join('');
-  $$('.gx-cell',B).forEach(c=>c.onclick=()=>tap(+c.dataset.i));
-  let t;
-  if(mode!=='local'&&pc<2)t='Waiting for a friend… code: <b>'+code+'</b>';
-  else if(win)t=mode==='local'?`${sy[win-1]} wins! 🎉`:win===me?'You win! 🎉':'They win 🥺';
-  else if(full)t='Draw! 🤝';
-  else t=mode==='local'?`${sy[turn-1]}'s turn`:turn===me?`Your turn ${sy[turn-1]}`:'Their turn…';
-  $('#dst').innerHTML=t}
- const reset=()=>{b=Array(w*h).fill(0);turn=1;win=0;full=false;draw()};
- $('#rs').onclick=()=>{reset();if(ch)ch.send({type:'broadcast',event:'reset',payload:{}})};
- if(S){
-  ch=S.channel('gx-'+k+'-'+code,{config:{broadcast:{self:false},presence:{key:Math.random().toString(36).slice(2,8)}}});
-  ch.on('broadcast',{event:'move'},({payload})=>{if(place(payload.i))draw()});
-  ch.on('broadcast',{event:'reset'},()=>reset());
-  ch.on('presence',{event:'sync'},()=>{pc=Object.keys(ch.presenceState()).length;draw()});
-  ch.subscribe(s=>{if(s==='SUBSCRIBED')ch.track({on:1})});
-  setStop(()=>S.removeChannel(ch))}
- draw()}
-
-GX_GAMES.push(
- ['🃏','Memory Match','solo',memory],
- ['🍦','Ice Cream Shop','solo',iceCream],
- ['🐰','My Pet','solo · come back daily',pet],
- ['⭕','Tic-Tac-Toe','friends or same device',()=>duelMenu('ttt')],
- ['🔴','Connect 4','friends or same device',()=>duelMenu('c4')]);
-})();
-</script>
-<!-- 🎮 UNKNOWN GAME AREA · BATCH 3 -->
-<style>
-.gx-cw{display:grid;gap:3px;max-width:350px;margin:10px auto}
-.gx-cw>i{visibility:hidden}
-.gx-cx{aspect-ratio:1;background:#fff;border:2px solid var(--g-soft);border-radius:8px;position:relative;display:grid;place-items:center;font-weight:800;font-size:20px;cursor:pointer}
-.gx-cx.in{background:var(--g-soft)}
-.gx-cx.sl{background:var(--g-main);color:#fff}
-.gx-cx.bad{color:#e0405e}
-.gx-cx small{position:absolute;top:1px;left:3px;font-size:9px;font-weight:700;opacity:.7}
-.gx-kb{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:8px 0}
-.gx-kb button{width:34px;height:40px;border-radius:8px;background:#fff;border:2px solid var(--g-soft);font-weight:700;cursor:pointer}
-.gx-cl{padding:3px 0;cursor:pointer}
-.gx-gp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:330px;margin:10px auto}
-.gx-plot{aspect-ratio:1;border:0;border-radius:16px;background:#d9a066;font-size:34px;cursor:pointer;position:relative;display:grid;place-items:center;color:#fff}
-.gx-plot small{position:absolute;bottom:3px;font-size:11px;color:#5a3a1a}
-.gx-plot.rdy{background:#b6e2a1;animation:gxb 1s infinite}
-@keyframes gxb{50%{transform:scale(1.06)}}
-</style>
-<script>
-(function(){
-if(!window.GX)return;
-const {$,$$,esc,rnd,title,toast,setStop}=window.GX;
-
-/* ---------- ✏️ CROSSWORD ---------- */
-const CW=[
-{t:'Sweet Treats',e:[['A',2,0,'CUPCAKE','Frosted oven treat'],['D',2,0,'CAT','Purring pet'],['D',2,2,'PIE','Apple ___ (dessert)'],['D',1,4,'BAT','Flies at night'],['D',2,6,'EGG','Laid by a hen'],['A',4,0,'TIE','Wear it around your neck']]},
-{t:'Sunny Day',e:[['A',2,0,'RAINBOW','Colorful arc after rain'],['D',0,3,'SUN','Shines in the sky'],['D',2,0,'RED','Strawberry color'],['D',2,2,'ICE','Frozen water'],['D',2,4,'BEE','Buzzing honey maker'],['D',2,6,'WEB','A spider spins it'],['A',4,2,'EYE','You see with it']]},
-{t:'Cozy Corner',e:[['A',2,0,'COOKIES','Baked treats with chips'],['D',0,3,'ELK','Big deer'],['D',2,0,'CUP','Hold your tea in it'],['D',2,2,'OAT','Oatmeal grain'],['D',2,4,'INK','Pens are filled with it'],['D',2,6,'SIP','Drink slowly'],['A',4,0,'PET','Cat or dog at home']]}];
-function crossword(){
- title('Crossword ✏️');const B=$('#gx-body');
- B.innerHTML=`<p>Pick a puzzle</p>${CW.map((p,i)=>`<button class="gx-b" data-p="${i}">${localStorage['gxcw'+i]?'✅ ':''}${p.t}</button>`).join('<br>')}`;
- $$('[data-p]',B).forEach(b=>b.onclick=()=>play(+b.dataset.p));
- function play(i){
-  const P=CW[i],K=(r,c)=>r+','+c;
-  const E=P.e.map(([d,r,c,a,q])=>({d,r,c,a,q,cells:[...a].map((_,k)=>d==='A'?[r,c+k]:[r+k,c])}));
-  const L={};E.forEach(e=>e.cells.forEach(([r,c],k)=>L[K(r,c)]=e.a[k]));
-  const ks=Object.keys(L).map(k=>k.split(',').map(Number)),r0=Math.min(...ks.map(k=>k[0])),r1=Math.max(...ks.map(k=>k[0])),c1=Math.max(...ks.map(k=>k[1]));
-  const st=[...new Set(E.map(e=>K(e.r,e.c)))].sort((a,b)=>{const[p,q]=a.split(',').map(Number),[x,y]=b.split(',').map(Number);return p-x||q-y});
-  E.forEach(e=>e.n=st.indexOf(K(e.r,e.c))+1);
-  const U={};let sel=[E[0].r,E[0].c],dir='A',bad=false;
-  const at=(r,c,d)=>E.find(e=>e.d===d&&e.cells.some(x=>x[0]===r&&x[1]===c));
-  const cur=()=>{let e=at(sel[0],sel[1],dir);if(!e){dir=dir==='A'?'D':'A';e=at(sel[0],sel[1],dir)}return e};
-  const idx=e=>e.cells.findIndex(x=>x[0]===sel[0]&&x[1]===sel[1]);
-  const paint=()=>{const e=cur();let g='';
-   for(let r=r0;r<=r1;r++)for(let c=0;c<=c1;c++){const k=K(r,c);
-    if(!L[k]){g+='<i></i>';continue}
-    const n=(E.find(x=>x.r===r&&x.c===c)||{}).n,isSel=sel[0]===r&&sel[1]===c,inE=e.cells.some(x=>x[0]===r&&x[1]===c);
-    g+=`<div class="gx-cx ${isSel?'sl':inE?'in':''} ${bad&&U[k]&&U[k]!==L[k]?'bad':''}" data-r="${r}" data-c="${c}">${n?`<small>${n}</small>`:''}${U[k]||''}</div>`}
-   const cl=d=>E.filter(x=>x.d===d).sort((a,b)=>a.n-b.n).map(x=>`<div class="gx-cl" data-e="${E.indexOf(x)}">${x.n}. ${x.q} (${x.a.length})</div>`).join('');
-   B.innerHTML=`<div class="gx-cw" style="grid-template-columns:repeat(${c1+1},1fr)">${g}</div><div style="font-weight:700;margin:6px">${e.n}${e.d==='A'?'→':'↓'} ${e.q}</div><div class="gx-kb">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(l=>`<button data-l="${l}">${l}</button>`).join('')}<button data-l="⌫">⌫</button></div><button class="gx-b alt" id="ck">Check ✔</button><button class="gx-b alt" id="rv">💡 Reveal letter</button><div style="text-align:left;font-size:14px"><b>Across</b>${cl('A')}<b>Down</b>${cl('D')}</div>`;
-   $$('.gx-cx',B).forEach(c=>c.onclick=()=>{const r=+c.dataset.r,cc=+c.dataset.c;if(sel[0]===r&&sel[1]===cc){const o=dir==='A'?'D':'A';if(at(r,cc,o))dir=o}else sel=[r,cc];paint()});
-   $$('[data-l]',B).forEach(b=>b.onclick=()=>b.dataset.l==='⌫'?back():type(b.dataset.l));
-   $$('[data-e]',B).forEach(d=>d.onclick=()=>{const x=E[+d.dataset.e];sel=x.cells[0];dir=x.d;paint()});
-   $('#ck').onclick=()=>{bad=true;const w=Object.keys(U).filter(k=>U[k]&&U[k]!==L[k]).length;toast(w?w+' letter(s) not right':'All good so far! 💖');paint()};
-   $('#rv').onclick=()=>{U[K(...sel)]=L[K(...sel)];after()}};
-  const after=()=>{bad=false;if(Object.keys(L).every(k=>U[k]===L[k]))return win();const e=cur(),i=idx(e);if(i<e.cells.length-1)sel=e.cells[i+1];paint()};
-  const type=l=>{U[K(...sel)]=l;after()};
-  const back=()=>{const k=K(...sel);if(U[k])delete U[k];else{const e=cur(),i=idx(e);if(i>0){sel=e.cells[i-1];delete U[K(...sel)]}}bad=false;paint()};
-  const win=()=>{localStorage['gxcw'+i]=1;B.innerHTML=`<h2>Solved! 🎉</h2><p>${P.t} complete ♡</p><button class="gx-b" id="mn">More puzzles</button>`;$('#mn').onclick=crossword};
-  const kd=ev=>{if(/^[a-z]$/i.test(ev.key))type(ev.key.toUpperCase());else if(ev.key==='Backspace')back()};
-  document.addEventListener('keydown',kd);setStop(()=>document.removeEventListener('keydown',kd));
-  paint()}}
-
-/* ---------- 🌷 FLOWER GARDEN ---------- */
-function garden(){
- title('Flower Garden 🌷');const B=$('#gx-body');
- const CR={'🥕':{c:3,ms:15e3,s:8},'🌷':{c:6,ms:4e4,s:18},'🌻':{c:12,ms:9e4,s:40},'🍓':{c:20,ms:15e4,s:75}};
- let s=null;try{s=JSON.parse(localStorage.gxgd||'null')}catch(e){}
- s=s||{co:15,n:6,p:Array(12).fill(null)};let tool='🥕';
- const save=()=>localStorage.gxgd=JSON.stringify(s);
- const cost=()=>30*(s.n-5);
- const left=p=>p.t+CR[p.k].ms*(p.w?0.7:1)-Date.now();
- B.innerHTML=`<div style="font-size:18px;font-weight:700">🪙 <span id="co"></span></div><div id="gp" class="gx-gp"></div><p style="font-size:13px;opacity:.7">Pick a seed, tap a plot to plant. Tap 💧 then a growing plant to speed it up!</p><div class="gx-ing" id="tb"></div><button class="gx-b alt" id="up"></button>`;
- const tb=()=>{$('#tb').innerHTML=[...Object.keys(CR),'💧'].map(k=>`<button data-k="${k}" style="${k===tool?'border-color:var(--g-main);background:var(--g-soft)':''}">${k}${CR[k]?' '+CR[k].c+'🪙':''}</button>`).join('');
-  $('#up').textContent=s.n<12?`🪴 Buy a plot · ${cost()} 🪙`:'Garden is full 🌸'};
- const plots=()=>{
-  if(s.co<3&&!s.p.slice(0,s.n).some(Boolean)){s.co+=5;save()}
-  $('#co').textContent=Math.floor(s.co);
-  $('#gp').innerHTML=s.p.slice(0,s.n).map((p,i)=>{
-   if(!p)return`<button class="gx-plot" data-i="${i}">＋</button>`;
-   const l=left(p);
-   return l<=0?`<button class="gx-plot rdy" data-i="${i}">${p.k}</button>`:`<button class="gx-plot" data-i="${i}">🌱<small>${Math.ceil(l/1000)}s</small></button>`}).join('')};
- $('#tb').onclick=e=>{const b=e.target.closest('[data-k]');if(b){tool=b.dataset.k;tb()}};
- $('#up').onclick=()=>{if(s.n>=12)return;if(s.co<cost())return toast('Not enough coins 🪙');s.co-=cost();s.n++;save();tb();plots()};
- $('#gp').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i,p=s.p[i];
-  if(!p){
-   if(tool==='💧')return toast('Plant something first 🌱');
-   const c=CR[tool];if(s.co<c.c)return toast('Not enough coins 🪙');
-   s.co-=c.c;s.p[i]={k:tool,t:Date.now(),w:0}}
-  else if(left(p)<=0){s.co+=CR[p.k].s;s.p[i]=null;toast('+'+CR[p.k].s+' 🪙')}
-  else if(tool==='💧'&&!p.w){p.w=1;toast('Watered! 💧 grows faster')}
-  else toast('Still growing…');
-  save();plots()};
- tb();plots();const t=setInterval(plots,1000);setStop(()=>clearInterval(t))}
-
-/* ---------- 🎀 DRESS-UP ---------- */
-function dress(){
- title('Dress-Up 🎀');const B=$('#gx-body');
- const BG=[['#ffd1e8','#fff0f7'],['#bde0fe','#e8f4ff'],['#c7f2dc','#f1fff8'],['#e3d1ff','#f7f0ff'],['#ffe6a7','#fff8e1']];
- const CT={base:['🐰','🐱','🐻','🐶','🦊','🐼'],hat:['👑','🎀','🎩','🧢','👒','🌸','⭐'],face:['🕶️','👓','🥽','🌸'],neck:['🎀','🧣','📿','💎'],hold:['🍭','🎈','🌷','🧸','🍰','⭐']};
- const TABS=[['base','🐾'],['hat','👑'],['face','🕶️'],['neck','🎀'],['hold','🍭'],['bg','🌈']];
- const def=()=>({base:'🐰',hat:'',face:'',neck:'',hold:'',bg:0,sp:'',pos:{hat:[150,105],face:[150,205],neck:[150,265],hold:[225,265]}});
- let s=null;try{s=JSON.parse(localStorage.gxdu||'null')}catch(e){}
- s=s||def();let tab='hat',cat='hat',drag=false;
- const save=()=>localStorage.gxdu=JSON.stringify(s);
- B.innerHTML=`<canvas id="dc" width="300" height="340" style="max-width:300px"></canvas><p style="font-size:13px;opacity:.7">Pick an item, then drag it on the picture ✨</p><div class="gx-ing" id="tt"></div><div class="gx-ing" id="pn"></div><button class="gx-b alt" id="rn">🎲 Surprise me</button><button class="gx-b alt" id="sv">💾 Save picture</button><button class="gx-b alt" id="rs">🗑 Reset</button>`;
- const cv=$('#dc'),x=cv.getContext('2d');
- const t=(e,a,b,z)=>{x.font=z+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif';x.textAlign='center';x.textBaseline='middle';x.fillText(e,a,b)};
- const draw=()=>{
-  x.clearRect(0,0,300,340);const g=x.createLinearGradient(0,0,0,340);g.addColorStop(0,BG[s.bg][0]);g.addColorStop(1,BG[s.bg][1]);x.fillStyle=g;x.fillRect(0,0,300,340);
-  if(s.sp)[[30,40],[250,50],[60,150],[260,160],[40,270],[255,285],[150,30],[120,315]].forEach(([a,b])=>t(s.sp,a,b,26));
-  x.fillStyle='rgba(0,0,0,.07)';x.beginPath();x.ellipse(150,300,80,14,0,0,7);x.fill();
-  t(s.base,150,205,150);
-  [['neck',52],['face',64],['hat',76],['hold',62]].forEach(([k,z])=>s[k]&&t(s[k],s.pos[k][0],s.pos[k][1],z))};
- const tabs=()=>{$('#tt').innerHTML=TABS.map(([k,e])=>`<button data-t="${k}" style="${k===tab?'border-color:var(--g-main);background:var(--g-soft)':''}">${e}</button>`).join('');
-  $$('[data-t]',B).forEach(b=>b.onclick=()=>{tab=b.dataset.t;if(s.pos[tab])cat=tab;tabs();panel()})};
- const panel=()=>{let h='';
-  if(tab==='bg')h=BG.map((b,i)=>`<button data-bg="${i}" style="background:linear-gradient(${b[0]},${b[1]});width:44px;height:44px"></button>`).join('')+['','✨','🌸','⭐','💖'].map(e=>`<button data-sp="${e}">${e||'🚫'}</button>`).join('');
-  else h=(tab==='base'?'':'<button data-v="">🚫</button>')+CT[tab].map(e=>`<button data-v="${e}">${e}</button>`).join('');
-  $('#pn').innerHTML=h;
-  $$('[data-v]',B).forEach(b=>b.onclick=()=>{s[tab]=b.dataset.v;save();draw()});
-  $$('[data-bg]',B).forEach(b=>b.onclick=()=>{s.bg=+b.dataset.bg;save();draw()});
-  $$('[data-sp]',B).forEach(b=>b.onclick=()=>{s.sp=b.dataset.sp;save();draw()})};
- const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*300/r.width,(e.clientY-r.top)*340/r.height]};
- cv.onpointerdown=e=>{if(!s.pos[cat]||!s[cat])return;drag=true;cv.setPointerCapture(e.pointerId);s.pos[cat]=pt(e);draw()};
- cv.onpointermove=e=>{if(drag){s.pos[cat]=pt(e);draw()}};
- cv.onpointerup=cv.onpointercancel=()=>{if(drag){drag=false;save()}};
- $('#rn').onclick=()=>{s=def();s.base=rnd(CT.base);['hat','face','neck','hold'].forEach(k=>s[k]=Math.random()<.7?rnd(CT[k]):'');s.bg=Math.floor(Math.random()*BG.length);s.sp=rnd(['','✨','🌸','⭐','💖']);save();draw()};
- $('#rs').onclick=()=>{s=def();save();draw()};
- $('#sv').onclick=()=>{const a=document.createElement('a');a.download='my-dressup.png';a.href=cv.toDataURL();a.click()};
- tabs();panel();draw()}
-
-/* ---------- ☕ COZY CAFÉ ---------- */
-function cafe(){
- title('Cozy Café ☕');const B=$('#gx-body');
- const M={'Latte':['☕','🥛'],'Mocha':['☕','🍫','🥛'],'Boba Tea':['🫖','🥛','🧋'],'Berry Milk':['🍓','🥛','❄️'],'Hot Choco':['🍫','🥛']};
- const IG=['☕','🥛','🍫','🫖','🧋','🍓','❄️'];
- const UP=[['🪴','Plants',40],['🕯️','Candles',80],['🎶','Music',120],['🧁','Pastry case',160]];
- let s=null;try{s=JSON.parse(localStorage.gxcf||'null')}catch(e){}
- s=s||{co:0,day:1,up:[0,0,0,0]};
- const save=()=>localStorage.gxcf=JSON.stringify(s);
- const bonus=()=>1+0.1*(s.up[0]+s.up[1]+s.up[2]);
- function home(){
-  B.innerHTML=`<h3>Day ${s.day} · 🪙 ${s.co}</h3><p style="font-size:13px;opacity:.7">Serve 6 customers each shift. Upgrades earn bigger tips!</p><div class="gx-ing">${UP.map((u,i)=>`<button data-u="${i}">${u[0]} ${u[1]}<br>${s.up[i]?'✅':u[2]+'🪙'}</button>`).join('')}</div><button class="gx-b" id="st">☀️ Open the café</button>`;
-  $$('[data-u]',B).forEach(b=>b.onclick=()=>{const i=+b.dataset.u;if(s.up[i])return;if(s.co<UP[i][2])return toast('Not enough coins 🪙');s.co-=UP[i][2];s.up[i]=1;save();home()});
-  $('#st').onclick=shift}
- function shift(){
-  let n=0,earned=0,sel=[],cust=null,t=null;
-  setStop(()=>clearInterval(t));
-  const paint=()=>{
-   B.innerHTML=`<p>Customer ${n}/6 · 🪙 ${earned}</p><div style="font-size:50px">${cust.e}</div><div class="gx-bubble">${cust.k}, please!</div><div class="gx-bar"><i id="pb" style="width:${cust.pat}%"></i></div><div style="font-size:34px;min-height:44px">${sel.join(' ')}</div><div class="gx-ing">${IG.map(i=>`<button data-i="${i}" ${sel.includes(i)?'disabled':''} style="font-size:28px">${i}</button>`).join('')}</div><button class="gx-b alt" id="un">↩ Clear</button><button class="gx-b" id="sv">Serve ☕</button><p style="font-size:13px;opacity:.75;text-align:left">${Object.keys(M).map(k=>`<b>${k}</b>: ${M[k].join(' ')}`).join('<br>')}</p>`;
-   $$('[data-i]',B).forEach(b=>b.onclick=()=>{sel.push(b.dataset.i);paint()});
-   $('#un').onclick=()=>{sel=[];paint()};$('#sv').onclick=serve};
-  const serve=()=>{const need=M[cust.k];
-   if(sel.length===need.length&&need.every(i=>sel.includes(i))){
-    const tip=Math.round((10+(s.up[3]?3:0)+cust.pat/10)*bonus());earned+=tip;toast('+'+tip+' 🪙 Thank you! 💖');next()}
-   else{sel=[];toast("Hmm, that's not it 😕");paint()}};
-  const next=()=>{if(n>=6)return fin();n++;cust={k:rnd(Object.keys(M)),e:rnd(['👧','🧒','👩','🐰','🐱','🐻','🦊','🐼']),pat:100};sel=[];paint()};
-  const fin=()=>{clearInterval(t);s.co+=earned;s.day++;save();
-   B.innerHTML=`<h2>Shift over! 🌙</h2><p>You earned 🪙 ${earned}</p><button class="gx-b" id="hm">Back to café</button>`;$('#hm').onclick=home};
-  t=setInterval(()=>{if(!cust)return;cust.pat-=0.8;const pb=$('#pb');if(pb)pb.style.width=Math.max(0,cust.pat)+'%';if(cust.pat<=0){toast('They left 😢');next()}},200);
-  next()}
- home()}
-
-GX_GAMES.push(
- ['✏️','Crossword','3 puzzles',crossword],
- ['🌷','Flower Garden','grows in real time',garden],
- ['🎀','Dress-Up','solo · save pictures',dress],
- ['☕','Cozy Café','solo · upgrade shop',cafe]);
-})();
-</script>
-<!-- 🎮 UNKNOWN GAME AREA · BATCH 4 + THEME -->
-<style>
-/* 🎨 your colors for ALL games */
-#gx,#gx-btn{--g-main:var(--purple,#BFC7E8);--g-soft:var(--blue,#DCEBFA);--g-bg:var(--cream,#FAFCFF);--g-text:var(--ink,#34445D);--g-pink:var(--pink,#F5E5EF)}
-#gx-btn,#gx .gx-b,#gx .gx-cx.sl,#gx .gx-chip.d,#gx .gx-w i.on{color:var(--ink,#34445D)}
-#gx .gx-b.alt{background:var(--pink,#F5E5EF)}
-#gx-btn{border:2px solid #fff}
-#gx .gx-mm .gx-cell::after{color:var(--ink,#34445D)}
-#gx .gx-w i.th{background:var(--pink,#F5E5EF);color:var(--ink,#34445D)}
-/* piano */
-.gx-pk{position:relative;display:flex;height:200px;max-width:380px;margin:12px auto;touch-action:none;user-select:none}
-.gx-wk{flex:1;background:#fff;border:2px solid var(--g-soft);border-radius:0 0 10px 10px;cursor:pointer}
-.gx-wk.on{background:var(--g-main)}
-.gx-wk.tg{background:var(--pink,#F5E5EF);box-shadow:inset 0 0 0 3px var(--g-main)}
-.gx-bk{position:absolute;top:0;width:7%;height:62%;background:var(--ink,#34445D);border-radius:0 0 8px 8px;z-index:2;cursor:pointer}
-.gx-bk.on{background:var(--g-main)}
-.gx-bk.tg{background:var(--muted,#8996AA)}
-/* scrapbook */
-.gx-pg{position:relative;width:100%;max-width:320px;aspect-ratio:4/5;margin:10px auto;border-radius:16px;border:3px solid var(--g-soft);overflow:hidden;touch-action:none;box-sizing:border-box}
-.gx-st{position:absolute;transform:translate(-50%,-50%);line-height:1;cursor:grab;user-select:none;white-space:nowrap}
-.gx-st.sel{outline:2px dashed var(--g-text);outline-offset:4px;border-radius:6px}
-</style>
-<script>
-(function(){
-if(!window.GX)return;
-const {$,$$,esc,rnd,title,toast,getSB,setStop}=window.GX;
-
-/* ---------- 🎹 PIANO ---------- */
-function piano(){
- title('Piano 🎹');const B=$('#gx-body');
- const WK=[0,2,4,5,7,9,11,12],BK=[[1,0],[3,1],[6,3],[8,4],[10,5]];
- const SONG=[0,0,7,7,9,9,7,5,5,4,4,2,2,0,7,7,5,5,4,4,2,7,7,5,5,4,4,2,0,0,7,7,9,9,7,5,5,4,4,2,2,0];
- let ac=null,oct=0,wave='triangle',rec=null,tape=[],learn=-1,tms=[];
- B.innerHTML=`<div class="gx-pk" id="pk">${WK.map(s=>`<div class="gx-wk" data-s="${s}"></div>`).join('')}${BK.map(([s,i])=>`<div class="gx-bk" data-s="${s}" style="left:${(i+1)*12.5-3.5}%"></div>`).join('')}</div>
- <div class="gx-ing"><button id="o1">⬇ Octave</button><b id="ov">0</b><button id="o2">⬆ Octave</button></div>
- <div class="gx-ing"><button data-w="sine">🌙 Soft</button><button data-w="triangle">🔔 Bell</button><button data-w="square">👾 Chip</button></div>
- <button class="gx-b alt" id="rc">⏺ Record</button><button class="gx-b alt" id="pl">▶ Play</button><button class="gx-b" id="ln">🎓 Learn a song</button>`;
- const sound=m=>{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
-  const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=wave;o.frequency.value=440*Math.pow(2,(m-69)/12);
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+1.3);
-  o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+1.4)};
- const mark=()=>{$$('#pk [data-s]').forEach(k=>k.classList.remove('tg'));
-  if(learn>=0&&learn<SONG.length){const k=$('#pk [data-s="'+SONG[learn]+'"]');if(k)k.classList.add('tg')}};
- const hit=(s,el)=>{const m=60+12*oct+s;sound(m);el.classList.add('on');setTimeout(()=>el.classList.remove('on'),160);
-  if(rec!==null)tape.push([Date.now()-rec,m]);
-  if(learn>=0&&oct===0&&s===SONG[learn]){learn++;if(learn>=SONG.length){learn=-1;toast('🎉 You played the whole song!')}mark()}};
- $('#pk').onpointerdown=e=>{const k=e.target.closest('[data-s]');if(k)hit(+k.dataset.s,k)};
- $('#o1').onclick=()=>{oct=Math.max(-1,oct-1);$('#ov').textContent=oct};
- $('#o2').onclick=()=>{oct=Math.min(1,oct+1);$('#ov').textContent=oct};
- $$('[data-w]',B).forEach(b=>b.onclick=()=>{wave=b.dataset.w;toast('Sound changed ♪')});
- $('#rc').onclick=()=>{if(rec===null){rec=Date.now();tape=[];$('#rc').textContent='⏹ Stop'}else{rec=null;$('#rc').textContent='⏺ Record';toast(tape.length+' notes saved')}};
- $('#pl').onclick=()=>{if(!tape.length)return toast('Record something first 🎶');tms.forEach(clearTimeout);const t0=tape[0][0];tms=tape.map(([t,m])=>setTimeout(()=>sound(m),t-t0))};
- $('#ln').onclick=()=>{oct=0;$('#ov').textContent=0;learn=0;mark();toast('Press the glowing key ✨')};
- setStop(()=>{tms.forEach(clearTimeout);if(ac&&ac.close)ac.close()})}
-
-/* ---------- 🖼️ PIXEL ART ---------- */
-function pixel(){
- title('Pixel Art 🖼️');const B=$('#gx-body');
- const PAL=['#34445D','#8996AA','#C8CED8','#ffffff','#F5E5EF','#DCEBFA','#BFC7E8','#ff9ec7','#ff6b8a','#ffb86b','#ffe66d','#a8e6cf','#4cc9a0','#6bb6ff','#b983ff','#8b5a3c'];
- const S=336;let N=16,g=[],col=PAL[0],tool='p',down=false;
- try{const d=JSON.parse(localStorage.gxpx||'null');if(d&&d.g&&d.g.length===d.n*d.n){N=d.n;g=d.g}}catch(e){}
- if(!g.length)g=Array(N*N).fill('');
- const save=()=>localStorage.gxpx=JSON.stringify({n:N,g});
- B.innerHTML=`<canvas id="px" width="${S}" height="${S}" style="max-width:${S}px"></canvas><div class="gx-ing" id="pp"></div><div class="gx-ing"><button data-t="p">✏️</button><button data-t="e">🧽</button><button data-t="f">🪣</button><button id="s16">16×16</button><button id="s24">24×24</button></div><button class="gx-b alt" id="pc">🗑 Clear</button><button class="gx-b" id="ps">💾 Save picture</button>`;
- const cv=$('#px'),x=cv.getContext('2d');
- const draw=(gl=true)=>{const c=S/N;x.fillStyle='#fff';x.fillRect(0,0,S,S);
-  g.forEach((v,i)=>{if(v){x.fillStyle=v;x.fillRect((i%N)*c,((i/N)|0)*c,c,c)}});
-  if(gl){x.strokeStyle='rgba(52,68,93,.12)';x.lineWidth=1;x.beginPath();for(let i=0;i<=N;i++){x.moveTo(i*c,0);x.lineTo(i*c,S);x.moveTo(0,i*c);x.lineTo(S,i*c)}x.stroke()}};
- const pal=()=>{$('#pp').innerHTML=PAL.map(c=>`<button data-c="${c}" style="background:${c};width:34px;height:34px;${c===col?'border-color:#34445D;border-width:3px':''}"></button>`).join('');
-  $$('[data-c]',B).forEach(b=>b.onclick=()=>{col=b.dataset.c;if(tool==='e')tool='p';pal()})};
- const fill=(i,c)=>{const t=g[i];if(t===c)return;const st=[i];
-  while(st.length){const k=st.pop();if(g[k]!==t)continue;g[k]=c;const px=k%N,py=(k/N)|0;
-   if(px>0)st.push(k-1);if(px<N-1)st.push(k+1);if(py>0)st.push(k-N);if(py<N-1)st.push(k+N)}};
- const cell=e=>{const r=cv.getBoundingClientRect(),cx=Math.floor((e.clientX-r.left)/r.width*N),cy=Math.floor((e.clientY-r.top)/r.height*N);return cx<0||cy<0||cx>=N||cy>=N?-1:cy*N+cx};
- const paint=i=>{if(i<0)return;if(tool==='f')fill(i,col);else g[i]=tool==='e'?'':col;draw()};
- cv.onpointerdown=e=>{down=true;cv.setPointerCapture(e.pointerId);paint(cell(e))};
- cv.onpointermove=e=>{if(down&&tool!=='f')paint(cell(e))};
- cv.onpointerup=cv.onpointercancel=()=>{if(down){down=false;save()}};
- $$('[data-t]',B).forEach(b=>b.onclick=()=>{tool=b.dataset.t;toast(tool==='p'?'Pencil ✏️':tool==='e'?'Eraser 🧽':'Bucket 🪣')});
- const resize=n=>{if(confirm('Changing size clears your picture. Continue?')){N=n;g=Array(N*N).fill('');save();draw()}};
- $('#s16').onclick=()=>resize(16);$('#s24').onclick=()=>resize(24);
- $('#pc').onclick=()=>{if(confirm('Clear the whole picture?')){g=Array(N*N).fill('');save();draw()}};
- $('#ps').onclick=()=>{draw(false);const a=document.createElement('a');a.download='my-pixel-art.png';a.href=cv.toDataURL();a.click();draw(true)};
- pal();draw()}
-
-/* ---------- 📔 STICKER SCRAPBOOK ---------- */
-function scrap(){
- title('Scrapbook 📔');const B=$('#gx-body');
- const ST=['🌸','🌷','⭐','💖','🦋','🐰','🐱','🍓','🧁','🌈','☁️','🎀','✨','🍀','🐻','🎵','🌙','☕','🍰','💌'];
- const BGS=['#FAFCFF','#F5E5EF','#DCEBFA','#E8E4F5','#fff8e1','#e6f7ee'];
- let s=null;try{s=JSON.parse(localStorage.gxsb||'null')}catch(e){}
- s=s||{bg:0,it:[]};let sel=-1,drag=false;
- const save=()=>localStorage.gxsb=JSON.stringify(s);
- B.innerHTML=`<div id="pg" class="gx-pg"></div><div class="gx-ing"><button id="zp">➕ Bigger</button><button id="zm">➖ Smaller</button><button id="fr">⬆ Front</button><button id="dl">🗑 Delete</button></div><div class="gx-ing">${BGS.map((c,i)=>`<button data-b="${i}" style="background:${c};width:34px;height:34px"></button>`).join('')}</div><div class="gx-ing" style="max-height:130px;overflow:auto">${ST.map(e=>`<button data-e="${e}" style="font-size:24px">${e}</button>`).join('')}</div><div><input id="tx" placeholder="Write something…" maxlength="24"><button class="gx-b alt" id="ta">Add text</button></div><button class="gx-b" id="sv">💾 Save picture</button><button class="gx-b alt" id="cl">Clear page</button>`;
- const pg=$('#pg');
- const render=()=>{pg.style.background=BGS[s.bg];const W=pg.clientWidth;
-  pg.innerHTML=s.it.map((t,i)=>`<div class="gx-st ${i===sel?'sel':''}" data-i="${i}" style="left:${t.x*100}%;top:${t.y*100}%;font-size:${t.z*W}px;${t.tx?'font-weight:800;color:#34445D;font-family:sans-serif;font-size:'+(t.z*W*.5)+'px':''}">${esc(t.e)}</div>`).join('')};
- const add=o=>{s.it.push(Object.assign({x:.5,y:.45,z:.14},o));sel=s.it.length-1;save();render()};
- const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- pg.onpointerdown=e=>{const d=e.target.closest('[data-i]');if(!d){sel=-1;render();return}sel=+d.dataset.i;drag=true;pg.setPointerCapture(e.pointerId);render()};
- pg.onpointermove=e=>{if(!drag||sel<0)return;const r=pg.getBoundingClientRect(),t=s.it[sel];
-  t.x=clamp((e.clientX-r.left)/r.width,0,1);t.y=clamp((e.clientY-r.top)/r.height,0,1);
-  const el=pg.querySelector('[data-i="'+sel+'"]');if(el){el.style.left=t.x*100+'%';el.style.top=t.y*100+'%'}};
- pg.onpointerup=pg.onpointercancel=()=>{if(drag){drag=false;save()}};
- $$('[data-e]',B).forEach(b=>b.onclick=()=>add({e:b.dataset.e}));
- $$('[data-b]',B).forEach(b=>b.onclick=()=>{s.bg=+b.dataset.b;save();render()});
- $('#ta').onclick=()=>{const v=$('#tx').value.trim();if(v){add({e:v,tx:1});$('#tx').value=''}};
- const sz=d=>{if(sel<0)return toast('Tap a sticker first ✨');const t=s.it[sel];t.z=clamp(t.z+d,.05,.5);save();render()};
- $('#zp').onclick=()=>sz(.02);$('#zm').onclick=()=>sz(-.02);
- $('#fr').onclick=()=>{if(sel<0)return;s.it.push(s.it.splice(sel,1)[0]);sel=s.it.length-1;save();render()};
- $('#dl').onclick=()=>{if(sel<0)return;s.it.splice(sel,1);sel=-1;save();render()};
- $('#cl').onclick=()=>{if(confirm('Clear the whole page?')){s.it=[];sel=-1;save();render()}};
- $('#sv').onclick=()=>{const c=document.createElement('canvas');c.width=640;c.height=800;const x=c.getContext('2d');
-  x.fillStyle=BGS[s.bg];x.fillRect(0,0,640,800);x.textAlign='center';x.textBaseline='middle';
-  s.it.forEach(t=>{x.fillStyle='#34445D';x.font=t.tx?`800 ${t.z*320}px sans-serif`:`${t.z*640}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",serif`;x.fillText(t.e,t.x*640,t.y*800)});
-  const a=document.createElement('a');a.download='my-scrapbook.png';a.href=c.toDataURL();a.click()};
- render()}
-
-/* ---------- ⚔️ WORD BATTLE (2 players) ---------- */
-const WB=['HEART|HEART EARTH HATER RATE HEAR HARE HEAT TEAR EAT ART RAT ATE EAR HAT TEA','PLANET|PLANET PLATE PANEL PLANT PLEAT PLAN PANT LANE LATE PALE NEAT TEAL LEAP PEN PET ANT EAT NET','GARDEN|GARDEN DANGER GANDER GRADE GRAND RAGED DEAR DARE READ GEAR RAGE EARN NEAR AGED RAN END RED AGE','FLOWER|FLOWER LOWER FLOW FOWL FLEW WORE ROLE LORE FORE OWE ROW LOW FEW FOR OWL ELF ORE','CANDLE|CANDLE LANCED CLEAN LANCE DANCE CANE CLAN DEAL LEAD LAND DEAN ACED LACE DALE LAD CAN CAD AND ACE END DEN','SPRING|SPRING SPRIG RINGS GRIPS GRIN GRIP RING SING SPIN PINS RIPS PIGS SIP PIG RIP PIN SIN RIG GIN'];
-function wbMenu(){
- title('Word Battle ⚔️');const B=$('#gx-body'),S=getSB();
- B.innerHTML=S?`<p>Race a friend! Same letters — the first to find a word claims it ⚡</p><button class="gx-b" id="mk">➕ Create room</button><br><input id="cd" placeholder="Room code" maxlength="5" style="width:110px"><button class="gx-b alt" id="jn">Join</button>`:'<p style="opacity:.7">Friend rooms need your Supabase client ♡</p>';
- if(S){$('#mk').onclick=()=>battle(true,Math.random().toString(36).slice(2,6).toUpperCase());
-  $('#jn').onclick=()=>{const c=$('#cd').value.trim().toUpperCase();if(c)battle(false,c)}}}
-function battle(host,code){
- const S=getSB(),B=$('#gx-body'),id=Math.random().toString(36).slice(2,8);
- let pc=1,ls=[],cur=[],words=[],claimed={},sc={me:0,th:0},tm=null,tl=0,live=false,over=false;
- const ch=S.channel('gx-wb-'+code,{config:{broadcast:{self:false},presence:{key:id}}});
- const send=(event,payload)=>ch.send({type:'broadcast',event,payload});
- const resolve=(w,by)=>{if(!live||!words.includes(w)||claimed[w])return;const m={w,by,pts:w.length*10};send('claim',m);H.claim(m)};
- const submit=()=>{const w=cur.map(i=>ls[i]).join('');cur=[];if(!w)return render();
-  if(claimed[w])toast('Already taken!');else if(!words.includes(w))toast('Not in this puzzle');
-  else if(host)resolve(w,id);else send('tryw',{w,by:id});
-  render()};
- const start=()=>{const[l,w]=rnd(WB).split('|');const m={l:[...l].sort(()=>Math.random()-.5).join(''),w};send('round',m);H.round(m)};
- function render(){
-  const ws=[...words].sort((a,b)=>a.length-b.length||a.localeCompare(b));
-  const msg=live?'Find words — first to claim gets the points! ⚡':over?(sc.me>sc.th?'You win! 🎉':sc.me<sc.th?'They win 🥺':'Draw! 🤝'):pc<2?`Waiting for a friend… code <b>${code}</b>`:host?'Friend is here! Start when ready ✨':'Waiting for the host to start…';
-  B.innerHTML=`<div class="gx-info"><span>You ${sc.me} · Them ${sc.th}</span><span id="wt">${live?'⏰ '+Math.max(0,tl):''}</span></div><p class="gx-hint">${msg}</p><div class="gx-wc">${ws.map(w=>`<div class="gx-w">${[...w].map(c=>`<i class="${claimed[w]?(claimed[w]===id?'on':'th'):''}">${claimed[w]?c:''}</i>`).join('')}</div>`).join('')}</div>${live?`<div class="gx-cur">${cur.map(i=>ls[i]).join('')||'&nbsp;'}</div><div class="gx-
+  const want=Array.from({length:1+Math.floor
