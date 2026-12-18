@@ -19982,6 +19982,165 @@ html[data-theme="dark"] #bgxPanel{background:#1b2036;border-color:#2a3150}
 } catch (err) {
   console.error("Post backgrounds failed:", err);
 }
+// =====================================================================
+// PROFILE SKINS: Dollcore Lace, Silver Glass (SpaceHey), Classic Space
+// Paste this whole block right ABOVE the line:  async function deleteAccount() {
+// It must be the LAST add-on before that line. No SQL needed.
+// =====================================================================
+try {
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+
+  /* ---------- register layouts + fonts ---------- */
+  ["dollcore", "glass", "classicspace"].forEach(n => { if (!LAYOUTS.includes(n)) LAYOUTS.push(n); });
+  const fontSel = byId("fontFamily");
+  [["Lora", "Lora (serif)"], ["Playfair Display", "Playfair"], ["Caveat", "Caveat"]].forEach(([f, l]) => {
+    if (FONTS.includes(f)) return;
+    FONTS.push(f);
+    const o = document.createElement("option"); o.value = f; o.textContent = l; fontSel.appendChild(o);
+  });
+  const lay = byId("layoutStyle");
+  [["classicspace", "Classic Space 💽"], ["glass", "Silver Glass 🕊️"], ["dollcore", "Dollcore Lace 🎀"]].forEach(([v, l]) => {
+    const o = document.createElement("option"); o.value = v; o.textContent = l; lay.prepend(o);
+  });
+
+  /* ---------- styles ---------- */
+  const LX = "#viewProfileSection:is(.layout-dollcore,.layout-glass,.layout-classicspace)";
+  const DC = "#viewProfileSection.layout-dollcore", GL = "#viewProfileSection.layout-glass", CS = "#viewProfileSection.layout-classicspace";
+  const css = document.createElement("style");
+  css.textContent = `
+#dcNav, #dcFoot { display: none; }
+
+/* ===== shared three-column page ===== */
+${LX} { isolation: isolate; padding: 14px; border-width: 3px; border-style: solid; }
+${LX} .mock-cols { display: grid; grid-template-columns: 200px minmax(0, 1fr) 260px; gap: 14px; align-items: start; }
+${LX} :is(.mock-left, .mock-mid, .mock-right) { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+${LX} .mock-cal { display: block; }
+${LX} .glass { margin-bottom: 0; }
+${LX} .view-top { position: relative; overflow: hidden; padding: 0 0 12px; text-align: left; margin-bottom: 14px; }
+${LX} .view-top > *:not(#viewBanner):not(#viewAvatar):not(#viewName):not(.stats-row):not(#miniActions):not(#sfProfileRow) { margin-left: 18px; margin-right: 18px; }
+${LX} #viewBanner { display: block !important; width: 100%; min-height: 130px !important; margin: 0; border-radius: 0; background: linear-gradient(135deg, var(--accent), var(--card)); }
+${LX} #viewAvatar { position: absolute; left: 16px; top: 20px; z-index: 2; max-width: 110px; max-height: 110px; }
+${LX} #viewName { position: absolute; left: 140px; top: 54px; z-index: 2; margin: 0; padding: 6px 16px; max-width: calc(100% - 160px); background: var(--card); font-size: clamp(18px, 4.5vw, 28px); }
+${LX} .stats-row { margin-left: 18px !important; margin-right: 18px !important; }
+${LX} .mock-cal { text-align: center; font-size: 12px; }
+${LX} .cal-g i { border-radius: 8px; }
+@media (max-width: 820px) {
+  ${LX} .mock-cols { grid-template-columns: 1fr; }
+  ${LX} .mock-right { order: -1; }
+  ${LX} .mock-left { order: 2; }
+}
+
+/* ===== DOLLCORE LACE (soft pink + grey, lace edges, serif headings) ===== */
+${DC} { border-radius: 30px; box-shadow: 0 14px 40px rgba(150,120,150,.25); }
+${DC}::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, transparent 35%, color-mix(in srgb, var(--accent) 38%, transparent)); }
+${DC} .glass { background: rgba(255,255,255,.93); color: var(--ptext); border: 2px solid var(--accent); border-radius: 20px; box-shadow: none; }
+${DC} .glass h3 { font-family: "Lora", Georgia, serif; font-weight: 700; font-size: 16px; text-transform: none; letter-spacing: .3px; color: color-mix(in srgb, var(--accent) 55%, #5d4a63); padding-bottom: 7px; margin: 0 0 12px; border-bottom: 1.5px dotted var(--accent); }
+${DC} .view-top { border-radius: 22px; }
+${DC} .view-top::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 22px; z-index: 3; pointer-events: none; background: radial-gradient(circle at 11px 0, transparent 8px, #fff 9px 11px, transparent 12px) 0 0 / 22px 22px repeat-x; }
+${DC} #viewBanner { border-bottom: 10px solid #fff; outline: 1px dotted var(--accent); outline-offset: -6px; }
+${DC} #viewAvatar { border: 5px solid #fff; border-radius: 50%; box-shadow: 0 0 0 3px var(--accent), 0 6px 14px rgba(120,90,120,.3); }
+${DC} #viewName { border-radius: 12px; background: color-mix(in srgb, var(--accent) 65%, #fff); color: #5d4a63; font-family: "Lora", serif; font-weight: 700; }
+${DC} .view-top > .headline, ${DC} .view-top > .mood-chip { font-family: "Lora", serif; font-style: italic; }
+${DC} .mock-cal { border-radius: 18px; border-width: 3px; }
+${DC} .mock-cal b { font-family: "Lora", serif; }
+${DC} .cal-g .today { background: var(--accent); color: #fff; border-radius: 50%; }
+${DC} .collage-grid img { border-radius: 14px; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--accent); }
+${DC} #viewAboutCard { background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--accent) 22%, #fff)); }
+${DC} .about-text { font-size: 14px; }
+#dcNav { display: block; padding: 6px 4px; }
+#dcNav button { display: block; width: 100%; text-align: left; border: 0; background: none; color: inherit; font-family: "Lora", serif; font-weight: 700; font-size: 17px; padding: 14px 4px; border-bottom: 1.5px dotted var(--accent, #e4bfd5); opacity: .8; }
+#dcNav button:last-child { border-bottom: 0; }
+#dcNav button:hover { opacity: 1; letter-spacing: .5px; }
+${LX}:not(.layout-dollcore) #dcNav { display: none; }
+#dcNav { display: none; }
+${DC} #dcNav { display: block; }
+${DC} #dcFoot { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding: 14px 18px; border-radius: 18px; color: var(--ptext); background: color-mix(in srgb, var(--accent) 50%, #fff); font-size: 14px; opacity: .9; }
+
+/* ===== SILVER GLASS (SpaceHey: glossy panels, pill titles, lace) ===== */
+${GL} { border-radius: 26px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.7), 0 12px 36px rgba(50,70,110,.3); }
+${GL} .glass { background: linear-gradient(color-mix(in srgb, #fff 38%, var(--card)), var(--card)); color: var(--ptext); border: 2px solid rgba(255,255,255,.9); outline: 1px solid color-mix(in srgb, var(--accent) 80%, #556); outline-offset: 0; border-radius: 22px; box-shadow: inset 0 1px 0 #fff, 0 5px 14px rgba(50,70,110,.22); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+${GL} .glass h3 { text-align: center; text-transform: none; letter-spacing: 0; font-family: Arial, sans-serif; font-weight: 700; font-size: 14px; color: #1f2438; margin: 0 0 12px; padding: 5px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 80%, #556); background: linear-gradient(#fff, color-mix(in srgb, var(--accent) 55%, #fff)); box-shadow: inset 0 1px 0 #fff; }
+${GL} .glass h3::before, ${GL} .glass h3::after { content: "†"; opacity: .55; margin: 0 8px; }
+${GL} .view-top::after { content: ""; display: block; height: 14px; margin: 10px 18px 0; background: radial-gradient(circle at 7px 7px, transparent 3px, rgba(255,255,255,.95) 3.5px 5px, transparent 5.5px) 0 0 / 14px 14px repeat-x; }
+${GL} #viewBanner { border-bottom: 2px solid #fff; filter: saturate(.85); }
+${GL} #viewAvatar { border: 4px solid #fff; border-radius: 22px; box-shadow: 0 0 0 1px var(--accent), 0 6px 16px rgba(50,70,110,.35); }
+${GL} #viewName { border-radius: 999px; border: 1px solid var(--accent); font-family: Arial, sans-serif; font-weight: 700; background: linear-gradient(#fff, color-mix(in srgb, var(--accent) 45%, #fff)); color: #1f2438; }
+${GL} .mock-cal { border-radius: 22px; }
+${GL} .cal-g .today { background: linear-gradient(#fff, var(--accent)); border: 1px solid var(--accent); }
+${GL} .collage-grid img { border: 3px solid #fff; border-radius: 16px; outline: 1px solid var(--accent); }
+${GL} .mock-mid .glass:last-child::after, ${GL} .mock-mid .glass:first-child::after { content: ""; display: block; height: 14px; margin-top: 10px; background: radial-gradient(circle at 7px 7px, transparent 3px, rgba(255,255,255,.95) 3.5px 5px, transparent 5.5px) 0 0 / 14px 14px repeat-x; }
+
+/* ===== CLASSIC SPACE (old-school MySpace: bold title bars, boxy) ===== */
+${CS} { border-radius: 6px; font-family: Arial, Helvetica, sans-serif; }
+${CS} .glass { background: #fff; color: #14233d; border: 1px solid var(--accent); border-radius: 0; box-shadow: none; }
+${CS} .glass h3 { margin: 0 0 10px; padding: 4px 10px; background: var(--accent); color: #fff; font-family: Arial, sans-serif; font-size: 13px; font-weight: 700; text-transform: none; letter-spacing: 0; }
+${CS} .view-top { background: #fff; border: 1px solid var(--accent); border-radius: 0; }
+${CS} #viewBanner { border-bottom: 3px solid var(--accent); }
+${CS} #viewAvatar { border: 2px solid var(--accent); border-radius: 3px; background: #fff; padding: 3px; }
+${CS} #viewName { border-radius: 0; background: var(--accent); color: #fff; font-family: Arial, sans-serif; font-weight: 700; }
+${CS} .view-top > .mood-chip, ${CS} .view-top > .headline { font-family: Arial, sans-serif; }
+${CS} .mock-cal { border-radius: 0; }
+${CS} .cal-g .today { background: #ff9933; color: #fff; border-radius: 0; }
+${CS} .collage-grid img { border-radius: 0; border: 2px solid var(--accent); box-shadow: none; padding: 2px; background: #fff; }
+${CS} .stats-row .stat-box { border-radius: 0 !important; }
+${CS} a, ${CS} .link-btn { color: #1a5fb4; }
+`;
+  document.head.appendChild(css);
+
+  /* ---------- Dollcore left menu + footer ---------- */
+  const sec = byId("viewProfileSection");
+  const left = sec.querySelector(".mock-left");
+  const go = fn => () => { const el = fn(); if (el && !el.classList.contains("hidden")) el.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  const nav = mk("div", "glass");
+  nav.id = "dcNav";
+  [["Profile", () => byId("viewAvatar")], ["Posts", () => sec.querySelector(".mock-blog")], ["Photos", () => byId("viewCollageCard")], ["Wall", () => sec.querySelector(".mock-wall")], ["About", () => byId("viewAboutCard")]]
+    .forEach(([l, fn]) => { const b = mk("button", "", l); b.type = "button"; b.addEventListener("click", go(fn)); nav.appendChild(b); });
+  if (left) left.appendChild(nav);
+
+  const foot = mk("div");
+  foot.id = "dcFoot";
+  sec.appendChild(foot);
+
+  const prevRender = renderProfileView;
+  renderProfileView = async function (profile) {
+    const r = await prevRender(profile);
+    foot.replaceChildren(mk("span", "", "✧ " + nameOfProfile(profile)), mk("span", "", "made with ♡ on UNKNOWN"));
+    return r;
+  };
+
+  /* ---------- one-tap skins in Look & Style ---------- */
+  const SKINS = [
+    ["🎀 Dollcore Lace", "dollcore", "#fbeef5", "#e4bfd5", "#5a4a5e", "Quicksand"],
+    ["🕊️ Silver Glass", "glass", "#dfe5ee", "#aebbd1", "#1f2736", "Arial"],
+    ["🌑 Midnight Glass", "glass", "#252a40", "#8a7fc4", "#eceaf7", "Georgia"],
+    ["💽 Classic Space", "classicspace", "#cfe1f7", "#4f86c6", "#14233d", "Arial"],
+    ["🌼 Butter Diary", "classicspace", "#fff4cf", "#e0a93b", "#4a3a18", "Georgia"],
+    ["🦋 Coquette Dream", "dreamy", "#fff0f5", "#f2b8cf", "#704c60", "Georgia"],
+    ["🍀 Mint Cottage", "cozy", "#eaf6ee", "#9fd1b0", "#3d5e48", "Quicksand"]
+  ];
+  const label = mk("label", "", "Profile skins ✦ (one tap sets layout, colors and font)");
+  const row = mk("div", "theme-options");
+  SKINS.forEach(([name, layout, bg, accent, text, font]) => {
+    const b = mk("button", "theme-choice", name);
+    b.type = "button";
+    b.addEventListener("click", () => {
+      byId("layoutStyle").value = layout;
+      byId("bgColor").value = bg;
+      byId("accentColor").value = accent;
+      byId("textColor").value = text;
+      byId("fontFamily").value = font;
+      byId("layoutStyle").dispatchEvent(new Event("change"));
+      updatePreview();
+      showMessage("profileMessage", name + " picked! Press SAVE PROFILE ♡");
+    });
+    row.appendChild(b);
+  });
+  const first = document.querySelector("#profileSection .theme-options");
+  if (first) first.before(label, row);
+} catch (err) {
+  console.error("Profile skins add-on failed:", err);
+}
+
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
