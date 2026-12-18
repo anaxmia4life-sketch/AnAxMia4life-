@@ -21571,6 +21571,794 @@ html[data-theme="dark"] .nk-cal button.we{background:#3b2b48;color:#ff9ec7}
 } catch (err) {
   console.error("Intake month calendar failed:", err);
 }
+// =====================================================================
+// UNKNOWN add-on: VLOGS restored + customizable HOME + cute WEIGHT & BMI
+// Paste this whole block right ABOVE the line:  async function deleteAccount() {
+// (after the Journal blocks). No new SQL needed.
+// =====================================================================
+
+/* ---------------------------------------------------------------
+   PART 1: VLOGS (members can upload + watch, like, comment)
+---------------------------------------------------------------- */
+try {
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
+  const blocked = id => { try { return SF.BLOCKED.has(id); } catch (_) { return false; } };
+  const MAX_VIDEO = 45 * 1024 * 1024;
+
+  let sec = byId("vlogFeedSection");
+  let created = false;
+  if (!sec) {
+    sec = mk("section", "panel hidden");
+    sec.id = "vlogFeedSection";
+    byId("membersSection").before(sec);
+    created = true;
+  }
+  SECTIONS.vlogs = "vlogFeedSection";
+
+  if (created) {
+    sec.innerHTML = '<h2>VLOGGIES 🎀</h2><p class="subtitle">Share little video moments ♡</p>' +
+      '<button type="button" class="primary full" id="vgPost">🎬 Post a vlog</button>' +
+      '<div id="vgFeed" style="margin-top:14px">Loading...</div>';
+  }
+
+  const css = document.createElement("style");
+  css.textContent = `
+#vlogFeedSection #vgPost{border-radius:18px;padding:15px;font-weight:800;background:linear-gradient(135deg,#ff9ec7,#bfc7e8);box-shadow:0 6px 16px rgba(233,135,159,.3)}
+.vg-sheet{position:fixed;inset:0;z-index:100075;background:rgba(30,36,60,.5);display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:700px){.vg-sheet{align-items:center}}
+.vg-up{background:#fff;color:#34445D;width:min(460px,100%);max-height:92vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.vg-up{border-radius:24px}}
+.vg-uh{display:flex;justify-content:space-between;align-items:center;font-size:18px;margin-bottom:8px}
+.vg-ux{border:0;background:#f0f6ff;color:#34445D;border-radius:50%;width:32px;height:32px}
+.vg-pv{min-height:170px;border:2px dashed #c6d5ea;border-radius:18px;background:#f3f8ff;color:#687b9c;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;cursor:pointer}
+.vg-pv video{width:100%;max-height:340px;background:#000;display:block}
+.vg-bt{display:flex;gap:8px;margin:10px 0}
+.vg-bt button{flex:1;border:0;border-radius:14px;padding:12px;background:#DCEBFA;color:#34445D;font-weight:700}
+.vg-go{width:100%;border:0;border-radius:16px;padding:14px;margin-top:10px;background:#BFC7E8;color:#34445D;font-weight:800;font-size:15px}
+.vg-msg{min-height:18px;font-size:13px;margin-top:6px}
+#vgFeed .vl-card{padding:14px;margin:14px 0;border-radius:20px;background:#fffdfb;border:1px solid #eee5dc;text-align:left;color:#34445D}
+.vl2-h{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.vl2-h img{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid var(--pink);background:var(--blue)}
+.vl2-h small{display:block;color:var(--muted)}
+.vl2-cap{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+#vgFeed video{display:block;width:100%;max-height:520px;border-radius:14px;background:#000}
+.vl2-a{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.vl2-a button{border:0;border-radius:999px;padding:8px 15px;background:var(--blue);color:var(--ink)}
+.vl2-a button.on{background:var(--pink);font-weight:700}
+.vl2-a button.dg{background:#fde4ea}
+.vl2-c{margin-top:10px;padding-top:8px;border-top:1px dashed #dce7f5;font-size:14px}
+.vl2-c .ln{padding:4px 0;overflow-wrap:anywhere}
+.vl2-c .ln button.x{border:0;background:none;color:var(--muted);padding:0 0 0 6px}
+.vl2-f{display:flex;gap:6px;margin-top:6px}.vl2-f input{margin:0;flex:1;min-width:0}
+.vl2-f button{border:0;border-radius:12px;padding:0 14px;background:var(--blue);color:var(--ink)}
+html[data-theme="dark"] .vg-up{background:#1b2036;color:#e8ebf7}
+html[data-theme="dark"] #vgFeed .vl-card{background:#1b2036;color:#e8ebf7;border-color:#2a3150}
+`;
+  document.head.appendChild(css);
+
+  /* ----- upload window ----- */
+  function openUpload() {
+    if (document.querySelector(".vg-sheet") || !currentProfile) return;
+    let file = null, url = null;
+    const wrap = mk("div", "vg-sheet"), card = mk("div", "vg-up");
+    wrap.appendChild(card);
+    card.innerHTML = '<div class="vg-uh"><b>New vlog 🎬</b><button type="button" class="vg-ux" data-x>✕</button></div>' +
+      '<div class="vg-pv" data-pv>📹 Tap to choose a video</div>' +
+      '<div class="vg-bt"><button type="button" data-pick>🖼 Gallery</button><button type="button" data-rec>🎥 Record</button></div>' +
+      '<input type="file" accept="video/*" class="hidden" data-f1><input type="file" accept="video/*" capture="user" class="hidden" data-f2>' +
+      '<textarea data-cap maxlength="300" rows="2" placeholder="Write a caption... #hashtags work too ♡"></textarea>' +
+      '<button type="button" class="vg-go" data-go>POST VLOG ♡</button><div class="vg-msg" data-msg></div>';
+    document.body.appendChild(wrap);
+    const $ = s => card.querySelector(s);
+    const msg = (t, bad) => { $("[data-msg]").textContent = t || ""; $("[data-msg]").style.color = bad ? "#b34c64" : "#557c66"; };
+    const close = () => { if (url) URL.revokeObjectURL(url); wrap.remove(); };
+    $("[data-x]").addEventListener("click", close);
+    wrap.addEventListener("click", e => { if (e.target === wrap) close(); });
+    const setFile = f => {
+      if (!f) return;
+      if (!f.type.startsWith("video/")) { msg("Please choose a video ♡", true); return; }
+      if (f.size > MAX_VIDEO) { msg("Videos must be under 45 MB. Try a shorter clip.", true); return; }
+      if (url) URL.revokeObjectURL(url);
+      file = f; url = URL.createObjectURL(f);
+      const v = document.createElement("video");
+      v.src = url; v.controls = true; v.muted = true; v.playsInline = true; v.preload = "metadata";
+      $("[data-pv]").replaceChildren(v);
+      msg("");
+    };
+    $("[data-pick]").addEventListener("click", () => $("[data-f1]").click());
+    $("[data-pv]").addEventListener("click", e => { if (!e.target.closest("video")) $("[data-f1]").click(); });
+    $("[data-rec]").addEventListener("click", () => $("[data-f2]").click());
+    ["[data-f1]", "[data-f2]"].forEach(s => $(s).addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; setFile(f); }));
+
+    $("[data-go]").addEventListener("click", async () => {
+      if (!file) { msg("Choose a video first ♡", true); return; }
+      const b = $("[data-go]");
+      b.disabled = true;
+      msg("Uploading your vlog... this can take a minute ⏳");
+      try {
+        let ext = (file.name.split(".").pop() || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+        if (!/^(mp4|webm|mov|m4v|ogv)$/.test(ext)) ext = file.type === "video/webm" ? "webm" : file.type === "video/quicktime" ? "mov" : "mp4";
+        const path = currentProfile.id + "/vlog-" + Date.now() + "-" + Math.floor(Math.random() * 100000) + "." + ext;
+        const up = await db.storage.from("profile-images").upload(path, file, { contentType: file.type || "video/mp4", upsert: false });
+        if (up.error) throw up.error;
+        const link = db.storage.from("profile-images").getPublicUrl(path).data.publicUrl;
+        const { error } = await db.from("vlogs").insert({ user_id: currentProfile.id, video_url: link, caption: $("[data-cap]").value.trim().slice(0, 300) || null });
+        if (error) throw error;
+        close();
+        ping("Vlog posted ♡");
+        loadFeed();
+      } catch (err) {
+        const m = String(err.message || err);
+        msg(/relation|schema cache|does not exist/i.test(m) ? "The vlogs table isn't set up in Supabase yet ♡" : m, true);
+        b.disabled = false;
+      }
+    });
+  }
+
+  /* ----- feed ----- */
+  let tok = 0;
+  const ago = iso => {
+    const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    if (s < 60) return "just now";
+    if (s < 3600) return Math.floor(s / 60) + "m ago";
+    if (s < 86400) return Math.floor(s / 3600) + "h ago";
+    return new Date(iso).toLocaleDateString();
+  };
+
+  async function loadFeed() {
+    const box = byId("vgFeed");
+    if (!box || !currentProfile) return;
+    const my = ++tok, me = currentProfile.id;
+    const { data, error } = await db.from("vlogs").select("*").order("created_at", { ascending: false }).limit(40);
+    if (my !== tok) return;
+    if (error) { box.textContent = /relation|schema cache|does not exist/i.test(error.message) ? "The vlogs table isn't set up in Supabase yet ♡" : error.message; return; }
+    const rows = (data || []).filter(r => r && safeUrl(r.video_url) && !blocked(r.user_id));
+    if (!rows.length) { box.textContent = "No vlogs yet. Post the first one ♡"; return; }
+    const ids = rows.map(r => String(r.id));
+    const [lr, cr] = await Promise.all([
+      db.from("vlog_likes").select("vlog_id, user_id").in("vlog_id", ids),
+      db.from("vlog_comments").select("*").in("vlog_id", ids).order("created_at", { ascending: true })
+    ]);
+    const comments = cr.data || [];
+    await ensureProfiles([...rows.map(r => r.user_id), ...comments.map(c => c.user_id)]);
+    if (my !== tok) return;
+    box.replaceChildren();
+
+    rows.forEach(r => {
+      const key = String(r.id), p = profileCache.get(r.user_id);
+      const likes = new Set((lr.data || []).filter(l => String(l.vlog_id) === key).map(l => l.user_id));
+      let list = comments.filter(c => String(c.vlog_id) === key);
+      const card = mk("article", "vl-card");
+      const h = mk("div", "vl2-h");
+      const av = document.createElement("img"); av.src = safeUrl(p && p.avatar_url) || PLACEHOLDER_AVATAR; av.alt = "";
+      const who = mk("div"); who.appendChild(profileLink(r.user_id, nameOfProfile(p))); who.appendChild(mk("small", "", ago(r.created_at)));
+      h.append(av, who); card.appendChild(h);
+      if (r.caption) card.appendChild(mk("p", "vl2-cap", r.caption));
+      const v = document.createElement("video");
+      v.src = r.video_url; v.controls = true; v.playsInline = true; v.preload = "metadata";
+      v.addEventListener("play", () => box.querySelectorAll("video").forEach(o => { if (o !== v) o.pause(); }));
+      card.appendChild(v);
+
+      const acts = mk("div", "vl2-a"), lb = mk("button"), cb = mk("button");
+      lb.type = cb.type = "button";
+      const paint = () => { const on = likes.has(me); lb.className = on ? "on" : ""; lb.textContent = (on ? "♥ " : "♡ ") + likes.size; cb.textContent = "💬 " + list.length; };
+      paint();
+      acts.append(lb, cb);
+      lb.addEventListener("click", async () => {
+        lb.disabled = true;
+        const was = likes.has(me);
+        const { error: e } = was
+          ? await db.from("vlog_likes").delete().eq("vlog_id", key).eq("user_id", me)
+          : await db.from("vlog_likes").insert({ vlog_id: key, user_id: me });
+        lb.disabled = false;
+        if (e) { ping(e.message); return; }
+        was ? likes.delete(me) : likes.add(me); paint();
+      });
+      if (r.user_id === me) {
+        const del = mk("button", "dg", "🗑 Delete"); del.type = "button";
+        del.addEventListener("click", async () => {
+          if (!confirm("Delete this vlog? This can't be undone.")) return;
+          const { error: e } = await db.from("vlogs").delete().eq("id", r.id).eq("user_id", me);
+          if (e) { ping(e.message); return; }
+          card.remove();
+        });
+        acts.appendChild(del);
+      }
+      card.appendChild(acts);
+
+      const pane = mk("div", "vl2-c hidden"), lines = mk("div"), form = mk("div", "vl2-f");
+      const inp = document.createElement("input"); inp.maxLength = 300; inp.placeholder = "Say something sweet..."; inp.autocomplete = "off";
+      const send = mk("button", "", "Send ♡"); send.type = "button";
+      form.append(inp, send); pane.append(lines, form); card.appendChild(pane);
+      const drawLines = () => {
+        lines.replaceChildren();
+        if (!list.length) lines.appendChild(mk("div", "ln", "No comments yet ♡"));
+        list.forEach(c => {
+          const ln = mk("div", "ln"), s = mk("strong");
+          s.appendChild(profileLink(c.user_id, nameOfProfile(profileCache.get(c.user_id))));
+          ln.append(s, ": " + c.content);
+          if (c.user_id === me || r.user_id === me) {
+            const x = mk("button", "x", "✕"); x.type = "button";
+            x.addEventListener("click", async () => {
+              const { error: e } = await db.from("vlog_comments").delete().eq("id", c.id);
+              if (e) { ping(e.message); return; }
+              list = list.filter(z => z.id !== c.id); paint(); drawLines();
+            });
+            ln.appendChild(x);
+          }
+          lines.appendChild(ln);
+        });
+      };
+      drawLines();
+      cb.addEventListener("click", () => pane.classList.toggle("hidden"));
+      const post = async () => {
+        const t = inp.value.trim(); if (!t) return;
+        send.disabled = true;
+        const { data: row, error: e } = await db.from("vlog_comments").insert({ vlog_id: key, user_id: me, content: t.slice(0, 300) }).select().single();
+        send.disabled = false;
+        if (e) { ping(e.message); return; }
+        await ensureProfiles([me]);
+        list.push(row); inp.value = ""; paint(); drawLines();
+      };
+      send.addEventListener("click", post);
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); post(); } });
+      box.appendChild(card);
+    });
+  }
+
+  const postBtn = byId("vgPost");
+  if (postBtn) postBtn.addEventListener("click", openUpload);
+  window.openVlogUpload = openUpload;
+
+  const baseShowV = showSection;
+  showSection = function (s) {
+    if (s !== "vlogs") byId("vgFeed") && byId("vgFeed").querySelectorAll("video").forEach(v => v.pause());
+    baseShowV(s);
+    if (s === "vlogs") loadFeed();
+  };
+  byId("logoutButton").addEventListener("click", () => { tok++; const f = byId("vgFeed"); if (f) f.replaceChildren(); const s = document.querySelector(".vg-sheet"); if (s) s.remove(); });
+} catch (err) {
+  console.error("Vlogs restore failed:", err);
+}
+
+/* ---------------------------------------------------------------
+   PART 2: HOME that you can customize
+---------------------------------------------------------------- */
+try {
+  const home = byId("homeSection");
+  if (!home) throw new Error("Home section not found.");
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+  const todayK = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+
+  const css = document.createElement("style");
+  css.textContent = `
+#homeSection:not(.hidden){display:flex;flex-direction:column}
+#homeSection .hm-off{display:none!important}
+#homeSection.hm-dense .post-card{padding:12px;margin:8px 0}
+#hmGreet{order:1;margin:6px 0 10px;padding:16px;border-radius:24px;background:linear-gradient(135deg,#fff0f6,#eaf4ff);border:2px solid #f5c6d8;box-shadow:0 5px 0 #f5c6d8;color:#34445D;text-align:left}
+.hm-top{display:flex;align-items:center;gap:12px}
+.hm-top img{width:56px;height:56px;border-radius:50%;object-fit:cover;border:3px solid #fff;box-shadow:0 0 0 2px #f5c6d8;background:var(--blue);flex:none}
+.hm-hi{font-family:"DM Serif Display",serif;font-size:22px;line-height:1.15;overflow-wrap:anywhere}
+.hm-date{font-size:13px;opacity:.7}
+.hm-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+.hm-chips span{padding:3px 12px;border-radius:999px;background:rgba(255,255,255,.85);font-size:12px;font-weight:700;border:1px dashed #f5c6d8}
+#hmGreet input.hm-focus{margin:6px 0 0;border-radius:14px;border:1.5px dashed #f5c6d8;background:rgba(255,255,255,.85);padding:10px 12px;font-size:14px}
+#hmQuote{margin:4px 0 10px;padding:12px 16px;border-radius:20px;background:#fff;border:1.5px solid #cfe3f8;color:#6fa3dc;text-align:center;font-weight:600;line-height:1.5;font-size:14px}
+#hmQuote::before{content:"✨ ";}#hmQuote::after{content:" ✨"}
+#hmQuick{margin:4px 0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+#hmQuick button{border:0;border-radius:18px;padding:12px 4px;background:linear-gradient(135deg,#fff0f6,#eaf4ff);color:#34445D;font-size:12px;font-weight:700;box-shadow:0 3px 0 #dce7f5;display:flex;flex-direction:column;align-items:center;gap:4px}
+#hmQuick button i{font-style:normal;font-size:24px}
+.hm-sheet{position:fixed;inset:0;z-index:100080;background:rgba(30,36,60,.5);display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:700px){.hm-sheet{align-items:center}}
+.hm-card{background:#fff;color:#34445D;width:min(460px,100%);max-height:90vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.hm-card{border-radius:24px}}
+.hm-hd{display:flex;justify-content:space-between;align-items:center;font-size:18px;margin-bottom:6px}
+.hm-hd button{border:0;background:#f0f6ff;color:#34445D;border-radius:999px;padding:7px 14px;font-weight:700}
+.hm-lab{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.6;margin:14px 0 6px}
+.hm-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed #e3e8f5}
+.hm-row label{flex:1;margin:0;font-size:15px;display:flex;gap:8px;align-items:center}
+.hm-row input[type=checkbox]{width:auto;margin:0}
+.hm-row button{border:0;background:#f0f6ff;color:#34445D;border-radius:10px;width:34px;height:34px}
+.hm-ch{display:flex;flex-wrap:wrap;gap:6px}
+.hm-ch button{border:1px solid #d7e1f0;background:#f0f6ff;color:#607493;border-radius:999px;padding:8px 13px;font-size:13px}
+.hm-ch button.on{background:#fceaf2;border-color:#e9b9ce;font-weight:700}
+html[data-theme="dark"] .hm-card{background:#1b2036;color:#e8ebf7}
+html[data-theme="dark"] #hmGreet,html[data-theme="dark"] #hmQuote{background:#1b2036;color:#e8ebf7;border-color:#3d4776}
+`;
+  document.head.appendChild(css);
+
+  const KEYS = ["greet", "quote", "quick", "stories", "qotd", "spot"];
+  const LABEL = { greet: "👋 Greeting card", quote: "✨ Daily boost", quick: "⚡ Quick buttons", stories: "📸 Stories", qotd: "💭 Question of the day", spot: "⭐ Spotlight" };
+  const QUICK = { post: ["✏️", "Write", "blog"], vlog: ["🎬", "Vlog", "vlogs"], journal: ["📓", "Journal", "journal"], workouts: ["💪", "Workout", "workouts"], inspo: ["✨", "Inspo", "inspo"], chat: ["💬", "Chat", "chat"], inbox: ["💌", "Messages", "inbox"], friends: ["🐰", "Friends", "friends"], members: ["✧", "Members", "members"], search: ["🔍", "Search", "search"], alerts: ["🔔", "Alerts", "alerts"] };
+  const BGS = { none: ["None", ""], pink: ["Pink", "linear-gradient(160deg,#fff0f6,#eaf4ff)"], lav: ["Lavender", "linear-gradient(160deg,#f1ebff,#fde8f5)"], mint: ["Mint", "linear-gradient(160deg,#e8f9ef,#eaf4ff)"], butter: ["Butter", "linear-gradient(160deg,#fff8dc,#ffe9d6)"], gingham: ["Gingham", "linear-gradient(90deg,rgba(255,130,180,.18) 50%,transparent 0),linear-gradient(rgba(255,130,180,.18) 50%,transparent 0)#fff;background-size:26px 26px"] };
+  const BOOST = ["Small steps still move you forward ♡", "You're doing better than you think.", "Be gentle with yourself today.", "Rest is productive too.", "Your pace is the right pace.", "Today is a soft place to begin again.", "Drink some water, stretch, smile at yourself.", "You are enough, exactly as you are.", "Progress, not perfection ♡", "Celebrate the tiny wins today.", "Kindness to yourself counts as self-care.", "Breathe in calm, breathe out worry.", "One good thing today is enough.", "You deserve the love you give so easily."];
+
+  const defaults = () => ({ on: { greet: true, quote: true, quick: true, stories: true, qotd: true, spot: true }, order: KEYS.slice(), bg: "none", nick: "", dense: false, quick: ["post", "vlog", "journal", "workouts", "inspo", "chat"] });
+  let prefs = defaults();
+  const pk = () => "homePrefs:" + (currentProfile ? currentProfile.id : "x");
+  const loadPrefs = () => {
+    prefs = defaults();
+    try {
+      const s = JSON.parse(lsGet(pk()) || "{}");
+      if (s.on) Object.assign(prefs.on, s.on);
+      if (Array.isArray(s.order)) prefs.order = s.order.filter(k => KEYS.includes(k)).concat(KEYS.filter(k => !s.order.includes(k)));
+      if (BGS[s.bg]) prefs.bg = s.bg;
+      if (typeof s.nick === "string") prefs.nick = s.nick.slice(0, 20);
+      prefs.dense = !!s.dense;
+      if (Array.isArray(s.quick)) prefs.quick = s.quick.filter(k => QUICK[k]).slice(0, 8);
+    } catch (_) {}
+  };
+  const savePrefs = () => lsSet(pk(), JSON.stringify(prefs));
+
+  const greet = mk("div"); greet.id = "hmGreet";
+  const quote = mk("div"); quote.id = "hmQuote";
+  const quick = mk("div"); quick.id = "hmQuick";
+  const sub = home.querySelector(".subtitle");
+  (sub || home.firstElementChild).after(greet, quote, quick);
+
+  const getEl = k => k === "greet" ? greet : k === "quote" ? quote : k === "quick" ? quick : k === "stories" ? byId("storiesBar") : k === "qotd" ? document.querySelector("#homeSection .ux-qotd") : byId("spotBox");
+
+  function paintGreet() {
+    const p = currentProfile; if (!p) return;
+    const h = new Date().getHours();
+    const g = h < 5 ? "Hi night owl" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+    greet.replaceChildren();
+    const top = mk("div", "hm-top");
+    const im = document.createElement("img"); im.src = safeUrl(p.avatar_url) || PLACEHOLDER_AVATAR; im.alt = "";
+    const t = mk("div");
+    t.append(mk("div", "hm-hi", g + ", " + (prefs.nick || nameOfProfile(p)) + " ♡"), mk("div", "hm-date", new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })));
+    top.append(im, t); greet.appendChild(top);
+    const chips = mk("div", "hm-chips");
+    if (p.login_streak > 1) chips.appendChild(mk("span", "", "🔥 " + p.login_streak + "-day streak"));
+    if ("coins" in p) chips.appendChild(mk("span", "", "🪙 " + (Number(p.coins) || 0)));
+    chips.appendChild(mk("span", "", "🌸 " + (h < 12 ? "fresh start" : h < 18 ? "keep glowing" : "cozy time")));
+    greet.appendChild(chips);
+    const fk = "homeFocus:" + p.id + ":" + todayK();
+    const f = document.createElement("input"); f.className = "hm-focus"; f.maxLength = 80; f.placeholder = "✎ My little focus for today..."; f.value = lsGet(fk) || "";
+    f.addEventListener("input", () => lsSet(fk, f.value));
+    greet.appendChild(f);
+    quote.textContent = BOOST[Math.floor(Date.now() / 864e5) % BOOST.length];
+  }
+
+  function paintQuick() {
+    quick.replaceChildren();
+    prefs.quick.forEach(k => {
+      const q = QUICK[k]; if (!q) return;
+      const b = mk("button"); b.type = "button";
+      b.append(mk("i", "", q[0]), q[1]);
+      b.addEventListener("click", () => {
+        if (k === "vlog") { showSection("vlogs"); setTimeout(() => window.openVlogUpload && window.openVlogUpload(), 250); }
+        else if (SECTIONS[q[2]]) showSection(q[2]);
+      });
+      quick.appendChild(b);
+    });
+  }
+
+  function apply() {
+    prefs.order.forEach((k, i) => {
+      const el = getEl(k); if (!el) return;
+      el.style.order = String(i * 10 + 1);
+      el.classList.toggle("hm-off", !prefs.on[k]);
+    });
+    Array.from(home.children).forEach(c => {
+      if (KEYS.some(k => getEl(k) === c)) return;
+      if (c === home.firstElementChild || c === sub) { c.style.order = "0"; return; }
+      c.style.order = "100";
+    });
+    const bg = BGS[prefs.bg][1];
+    if (bg) home.style.cssText += ";background:" + bg; else home.style.removeProperty("background");
+    home.classList.toggle("hm-dense", prefs.dense);
+    paintGreet(); paintQuick();
+  }
+
+  function openSheet() {
+    if (document.querySelector(".hm-sheet")) return;
+    const wrap = mk("div", "hm-sheet"), card = mk("div", "hm-card"); wrap.appendChild(card);
+    const close = () => wrap.remove();
+    wrap.addEventListener("click", e => { if (e.target === wrap) close(); });
+    const draw = () => {
+      card.replaceChildren();
+      const hd = mk("div", "hm-hd"); hd.appendChild(mk("b", "", "Customize Home 🎨"));
+      const x = mk("button", "", "Done ✓"); x.type = "button"; x.addEventListener("click", close); hd.appendChild(x); card.appendChild(hd);
+      const change = () => { savePrefs(); apply(); };
+
+      card.appendChild(mk("div", "hm-lab", "Sections (show / hide / reorder)"));
+      prefs.order.forEach((k, i) => {
+        const row = mk("div", "hm-row"), lab = mk("label"), cb = document.createElement("input");
+        cb.type = "checkbox"; cb.checked = !!prefs.on[k];
+        cb.addEventListener("change", () => { prefs.on[k] = cb.checked; change(); });
+        lab.append(cb, LABEL[k]); row.appendChild(lab);
+        [["↑", -1], ["↓", 1]].forEach(([t, d]) => {
+          const b = mk("button", "", t); b.type = "button";
+          b.addEventListener("click", () => { const j = i + d; if (j < 0 || j >= prefs.order.length) return; const o = prefs.order; [o[i], o[j]] = [o[j], o[i]]; change(); draw(); });
+          row.appendChild(b);
+        });
+        card.appendChild(row);
+      });
+
+      card.appendChild(mk("div", "hm-lab", "Quick buttons (pick up to 8)"));
+      const qb = mk("div", "hm-ch");
+      Object.entries(QUICK).forEach(([k, q]) => {
+        const b = mk("button", prefs.quick.includes(k) ? "on" : "", q[0] + " " + q[1]); b.type = "button";
+        b.addEventListener("click", () => {
+          if (prefs.quick.includes(k)) prefs.quick = prefs.quick.filter(z => z !== k);
+          else if (prefs.quick.length < 8) prefs.quick.push(k);
+          change(); draw();
+        });
+        qb.appendChild(b);
+      });
+      card.appendChild(qb);
+
+      card.appendChild(mk("div", "hm-lab", "Home background"));
+      const bgb = mk("div", "hm-ch");
+      Object.entries(BGS).forEach(([k, v]) => {
+        const b = mk("button", prefs.bg === k ? "on" : "", v[0]); b.type = "button";
+        b.addEventListener("click", () => { prefs.bg = k; change(); draw(); });
+        bgb.appendChild(b);
+      });
+      card.appendChild(bgb);
+
+      card.appendChild(mk("div", "hm-lab", "What should I call you?"));
+      const nick = document.createElement("input"); nick.maxLength = 20; nick.placeholder = "Nickname (optional)"; nick.value = prefs.nick;
+      nick.addEventListener("input", () => { prefs.nick = nick.value; change(); });
+      card.appendChild(nick);
+
+      const dr = mk("div", "hm-row"), dl = mk("label"), dc = document.createElement("input");
+      dc.type = "checkbox"; dc.checked = prefs.dense; dc.addEventListener("change", () => { prefs.dense = dc.checked; change(); });
+      dl.append(dc, "Compact posts"); dr.appendChild(dl); card.appendChild(dr);
+
+      const rs = mk("button", "", "↺ Reset Home"); rs.type = "button"; rs.style.cssText = "margin-top:12px;border:0;border-radius:999px;padding:9px 16px;background:#fde4ea;color:#34445D";
+      rs.addEventListener("click", () => { prefs = defaults(); change(); draw(); });
+      card.appendChild(rs);
+    };
+    draw(); document.body.appendChild(wrap);
+  }
+
+  const actions = home.querySelector(".home-actions");
+  if (actions) {
+    const b = mk("button", "small-btn", "🎨 Customize"); b.type = "button"; b.addEventListener("click", openSheet); actions.appendChild(b);
+  }
+
+  const baseShowH = showSection;
+  showSection = function (s) {
+    baseShowH(s);
+    if (s === "home" && currentProfile) { loadPrefs(); apply(); setTimeout(apply, 600); }
+  };
+  byId("logoutButton").addEventListener("click", () => { greet.replaceChildren(); const s = document.querySelector(".hm-sheet"); if (s) s.remove(); });
+} catch (err) {
+  console.error("Customizable Home failed:", err);
+}
+
+/* ---------------------------------------------------------------
+   PART 3: WEIGHT & BMI (Journal tab -> Weight)
+---------------------------------------------------------------- */
+try {
+  const sec = byId("journalSection"), main = byId("jrMain"), tabs = sec && sec.querySelector(".jr-tabs");
+  if (!tabs) throw new Error("Journal tab not found.");
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
+  const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const LB = 2.20462;
+  const THEMES = {
+    pink: { n: "Pink", a: "#ff9ec7", b: "#fff0f6", c: "#f5c6d8", ink: "#704C60", deco: ["💖", "🎀", "🌸", "✨"] },
+    blue: { n: "Blue", a: "#8fb8e6", b: "#eaf4ff", c: "#bcd4ee", ink: "#34445D", deco: ["☁️", "💙", "❄️", "✨"] },
+    lav: { n: "Lavender", a: "#b9a4ff", b: "#f4f0ff", c: "#d6c9f3", ink: "#51436E", deco: ["🦋", "💜", "🌙", "✨"] },
+    mint: { n: "Mint", a: "#8fd1ab", b: "#eefaf3", c: "#bfe3cf", ink: "#3d5e48", deco: ["🍀", "🌿", "🐸", "✨"] }
+  };
+  const MASCOTS = ["🐰", "🐱", "🐻", "🦊", "🐼", "🦋"];
+  const WINS = [["💧", "Drank water"], ["😴", "Slept well"], ["🚶‍♀️", "Moved my body"], ["🥗", "Nourished myself"], ["🧘", "Took a breather"], ["💗", "Was kind to me"]];
+  const QUOTES = ["The number is just data. You are so much more ♡", "Small steady steps beat big scary ones.", "Be proud you showed up today.", "Your body works hard for you. Thank it ♡", "Healthy looks different on everyone.", "Progress isn't always on the scale.", "Be patient with yourself. Bloom slowly 🌸", "Strong, soft and still growing.", "Rest days are part of the plan.", "Every healthy choice counts, even tiny ones."];
+
+  const css = document.createElement("style");
+  css.textContent = `
+.wt{position:relative;overflow:hidden;border:4px solid var(--c);border-radius:28px;padding:16px;background:linear-gradient(160deg,var(--b),#fff);color:var(--ink);box-shadow:0 0 0 5px #fff,0 0 0 8px var(--c),0 14px 28px rgba(0,0,0,.1);margin:8px 8px 4px;text-align:left}
+.wt>*{position:relative;z-index:1}
+.wt-fl{position:absolute!important;inset:0;pointer-events:none;z-index:0!important;overflow:hidden}
+.wt-fl span{position:absolute;font-size:20px;opacity:.35;animation:wtF 7s ease-in-out infinite}
+@keyframes wtF{50%{transform:translateY(-12px) rotate(10deg)}}
+@media (prefers-reduced-motion:reduce){.wt-fl span{animation:none}}
+.wt-hero{display:flex;gap:12px;align-items:center;padding:12px;border-radius:22px;background:rgba(255,255,255,.8);border:2px dashed var(--c)}
+.wt-mas{flex:none;font-size:52px;line-height:1;animation:wtB 3s ease-in-out infinite}
+@keyframes wtB{50%{transform:translateY(-5px) rotate(-4deg)}}
+.wt-say{font-size:15px;line-height:1.45;font-weight:700}
+.wt-sm{font-size:12px;opacity:.7;font-weight:600;margin-top:2px}
+.wt h4{display:table;margin:16px 0 8px;padding:3px 16px;border-radius:999px;background:var(--a);color:#fff;font-size:13px;box-shadow:0 3px 0 var(--c)}
+.wt-log{display:flex;gap:8px}.wt-log input{margin:0;flex:1;min-width:0;border-radius:16px;border:2px solid var(--c);background:#fff;font-size:18px}
+.wt-log button,.wt-btn{border:0;border-radius:16px;padding:0 18px;background:var(--a);color:#fff;font-weight:800;min-height:44px}
+.wt-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.wt-stats div{background:rgba(255,255,255,.85);border:2px solid var(--c);border-radius:16px;padding:8px 2px;text-align:center;font-size:11px}
+.wt-stats b{display:block;font-size:18px}
+.wt-bar{position:relative;height:18px;border-radius:99px;background:rgba(255,255,255,.9);border:2px solid var(--c);overflow:hidden}
+.wt-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--c),var(--a));transition:width .6s}
+.wt-bl{display:flex;justify-content:space-between;font-size:11px;font-weight:700;margin-top:4px}
+.wt-gauge{position:relative;height:16px;border-radius:99px;border:2px solid #fff;box-shadow:0 0 0 1px var(--c);background:linear-gradient(90deg,#a9c9e9 0 14%,#a8e6cf 14% 40%,#ffe9a8 40% 60%,#ffb3c9 60% 100%)}
+.wt-gauge u{position:absolute;top:-8px;margin-left:-11px;font-size:22px;text-decoration:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.wt-gl{display:flex;justify-content:space-between;font-size:10px;opacity:.7;margin-top:4px}
+.wt-note{margin:8px 0 0;padding:9px 12px;border-radius:14px;background:rgba(255,255,255,.85);font-size:13px;line-height:1.5}
+.wt-note.care{background:#fff3e0;border:1.5px dashed #f0c24f}
+.wt-chart{background:#fff;border:2px solid var(--c);border-radius:18px;padding:6px}
+.wt-chart svg{width:100%;display:block}
+.wt-ch{display:flex;flex-wrap:wrap;gap:6px}
+.wt-ch button{border:2px solid var(--c);background:#fff;color:var(--ink);border-radius:999px;padding:7px 12px;font-size:13px}
+.wt-ch button.on{background:var(--a);color:#fff;border-color:var(--a);font-weight:700}
+.wt-ch.em button{font-size:22px;padding:3px 9px}
+.wt-badges{display:flex;flex-wrap:wrap;gap:6px}
+.wt-badges span{padding:4px 12px;border-radius:999px;background:#fff;border:2px solid var(--c);font-size:12px;font-weight:700}
+.wt-badges span.lock{opacity:.4;filter:grayscale(1)}
+.wt-set{margin-top:14px;border:2px dashed var(--c);border-radius:18px;padding:0 12px 12px;background:rgba(255,255,255,.7)}
+.wt-set>summary{cursor:pointer;padding:12px 0;font-weight:800}
+.wt-set label{display:block;margin:10px 0 4px;font-size:12px;font-weight:700;opacity:.7}
+.wt-set input,.wt-set select{margin:0;border-radius:12px}
+.wt-two{display:flex;gap:8px}.wt-two>*{flex:1;min-width:0}
+.wt-it{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;margin:4px 0;border-radius:12px;background:rgba(255,255,255,.85);font-size:13px}
+.wt-it button{border:0;background:none;color:#b8a5b0;font-size:15px}
+.wt-foot{font-size:11px;opacity:.65;margin:12px 4px 0;line-height:1.5;text-align:center}
+.wt-hide{border:0;background:none;color:var(--ink);font-size:12px;text-decoration:underline dotted;padding:0;float:right}
+html[data-theme="dark"] .wt{color:#e8ebf7;background:linear-gradient(160deg,#252a40,#1b2036)}
+`;
+  document.head.appendChild(css);
+
+  /* ----- your settings (synced through your journal pages, with a device copy) ----- */
+  const CK = () => "wtCfg:" + currentProfile.id;
+  let CFGROW = null;
+  async function loadCfg() {
+    let c = {};
+    try { c = JSON.parse(localStorage.getItem(CK()) || "{}"); } catch (_) {}
+    try {
+      const { data } = await db.from("journal_pages").select("*").eq("user_id", currentProfile.id).eq("layout", "weightcfg").order("created_at", { ascending: false }).limit(1);
+      if (data && data[0]) { CFGROW = data[0]; let d = data[0].data; if (typeof d === "string") { try { d = JSON.parse(d); } catch (_) { d = {}; } } c = Object.assign({}, c, d || {}); }
+    } catch (_) {}
+    return Object.assign({ unit: "lb", sex: "", hCm: 0, hMode: "ftin", goal: "", theme: "pink", mascot: "🐰", hide: false }, c);
+  }
+  async function saveCfg(c) {
+    try { localStorage.setItem(CK(), JSON.stringify(c)); } catch (_) {}
+    try {
+      if (CFGROW) await db.from("journal_pages").update({ data: c }).eq("id", CFGROW.id).eq("user_id", currentProfile.id);
+      else { const { data } = await db.from("journal_pages").insert({ user_id: currentProfile.id, layout: "weightcfg", data: c }).select().single(); if (data) CFGROW = data; }
+    } catch (_) {}
+  }
+
+  let tok = 0;
+  const btn = (() => {
+    const old = Array.from(tabs.children).find(b => b.dataset.v === "weight");
+    if (!old) throw new Error("Weight tab button not found.");
+    const b = old.cloneNode(true); old.replaceWith(b); return b;
+  })();
+  btn.addEventListener("click", () => {
+    tabs.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === btn));
+    render();
+  });
+
+  async function render() {
+    if (!currentProfile) return;
+    const my = ++tok;
+    main.textContent = "Loading...";
+    const cfg = await loadCfg();
+    const { data, error } = await db.from("journal_entries").select("id, entry_date, weight, unit, title, body").eq("user_id", currentProfile.id).gt("weight", 0).order("entry_date", { ascending: true }).order("created_at", { ascending: true }).limit(500);
+    if (my !== tok || !btn.classList.contains("on")) return;
+    if (error) { main.textContent = /relation|schema cache|permission/i.test(error.message) ? "Run the journal SQL in Supabase first ♡" : error.message; return; }
+    draw(cfg, data || []);
+  }
+
+  function draw(cfg, raw) {
+    const U = cfg.unit === "kg" ? "kg" : "lb";
+    const conv = (w, u) => (u === U ? Number(w) : (U === "kg" ? Number(w) / LB : Number(w) * LB));
+    const r1 = n => Math.round(n * 10) / 10;
+    const E = raw.map(r => ({ id: r.id, d: r.entry_date, w: r1(conv(r.weight, r.unit === "kg" ? "kg" : "lb")), title: r.title, body: r.body }));
+    const th = THEMES[cfg.theme] || THEMES.pink;
+    const hide = !!cfg.hide;
+    const V = x => hide ? "•••" : x;
+    const save = patch => { Object.assign(cfg, patch); saveCfg(cfg); draw(cfg, raw); };
+
+    main.replaceChildren();
+    const wt = mk("div", "wt");
+    wt.style.cssText = "--a:" + th.a + ";--b:" + th.b + ";--c:" + th.c + ";--ink:" + th.ink;
+    const fl = mk("div", "wt-fl");
+    [[6, 8], [80, 14], [18, 55], [88, 60], [45, 88], [10, 92], [72, 90]].forEach(([x, y], i) => { const s = mk("span", "", th.deco[i % th.deco.length]); s.style.cssText = "left:" + x + "%;top:" + y + "%;animation-delay:" + (-i * 1.1) + "s"; fl.appendChild(s); });
+    wt.appendChild(fl);
+
+    const cur = E[E.length - 1], start = E[0];
+    const g = parseFloat(cfg.goal) || 0;
+    const hm = cfg.hCm > 0 ? cfg.hCm / 100 : 0;
+    const kgOf = w => U === "kg" ? w : w / LB;
+    const bmi = cur && hm ? kgOf(cur.w) / (hm * hm) : 0;
+    const change = cur && start ? r1(cur.w - start.w) : 0;
+    const pct = g && cur && start && start.w !== g ? clamp(Math.round((start.w - cur.w) / (start.w - g) * 100), 0, 100) : 0;
+    const q = QUOTES[Math.floor(Date.now() / 864e5) % QUOTES.length];
+
+    /* hero */
+    let say;
+    if (!cur) say = "Hi! Let's start your journey. Log your first weigh-in whenever you feel ready ♡";
+    else if (g && pct >= 100) say = "You reached your goal!! I'm SO proud of you 🎉";
+    else if (change < 0 && E.length > 1) say = "You're down " + V(Math.abs(change) + " " + U) + " since you started. Proud of you ♡";
+    else say = "Numbers move up and down. You showed up, and that's what counts ♡";
+    const hero = mk("div", "wt-hero");
+    const mas = mk("div", "wt-mas", cfg.mascot || "🐰");
+    const tx = mk("div"); tx.append(mk("div", "wt-say", say), mk("div", "wt-sm", "✨ " + q));
+    hero.append(mas, tx); wt.appendChild(hero);
+
+    const hb = mk("button", "wt-hide", hide ? "show numbers" : "🙈 hide numbers"); hb.type = "button";
+    hb.addEventListener("click", () => save({ hide: !hide }));
+    const h4a = mk("h4", "", "Today's weigh-in ⚖️"); wt.append(h4a);
+    h4a.after(hb);
+    const lg = mk("div", "wt-log");
+    const inp = document.createElement("input"); inp.type = "number"; inp.step = "0.1"; inp.inputMode = "decimal"; inp.placeholder = "Weight in " + U;
+    const lb = mk("button", "", "Log ♡"); lb.type = "button"; lg.append(inp, lb); wt.appendChild(lg);
+    lb.addEventListener("click", async () => {
+      const w = parseFloat(inp.value);
+      if (!(w > 20 && w < 1000)) { ping("Type a weight first ♡"); return; }
+      lb.disabled = true;
+      const today = iso(new Date());
+      const ex = raw.slice().reverse().find(r => r.entry_date === today);
+      const val = r1(w);
+      const { error } = ex
+        ? await db.from("journal_entries").update({ weight: val, unit: U }).eq("id", ex.id).eq("user_id", currentProfile.id)
+        : await db.from("journal_entries").insert({ user_id: currentProfile.id, entry_date: today, title: "Weigh-in ⚖️", body: "", weight: val, unit: U, paper: "pink", font: "Quicksand", stickers: [], images: [] });
+      lb.disabled = false;
+      if (error) { ping(error.message); return; }
+      ping("Logged ♡ Proud of you for checking in!");
+      render();
+    });
+
+    if (cur) {
+      /* stats */
+      wt.appendChild(mk("h4", "", "Your numbers"));
+      const st = mk("div", "wt-stats");
+      const stat = (a, b) => { const d = mk("div"); d.append(mk("b", "", a), b); st.appendChild(d); };
+      stat(V(cur.w + " " + U), "current");
+      stat(V(start.w + " " + U), "start");
+      stat(V((change > 0 ? "+" : "") + change + " " + U), "change");
+      if (g) { stat(V(g + " " + U), "goal"); stat(V(r1(Math.abs(cur.w - g)) + " " + U), pct >= 100 ? "past goal 🎉" : "to go"); }
+      if (bmi) stat(V(bmi.toFixed(1)), "BMI");
+      wt.appendChild(st);
+
+      /* progress */
+      if (g && start.w !== g) {
+        wt.appendChild(mk("h4", "", "Journey to your goal 💖"));
+        const bar = mk("div", "wt-bar"), fill = mk("i"); fill.style.width = pct + "%"; bar.appendChild(fill); wt.appendChild(bar);
+        const bl = mk("div", "wt-bl"); bl.append(mk("span", "", V(start.w + " " + U)), mk("span", "", pct + "% " + (pct >= 100 ? "🎉" : pct >= 50 ? "💖" : "🌱")), mk("span", "", V(g + " " + U))); wt.appendChild(bl);
+      }
+
+      /* BMI */
+      if (bmi) {
+        wt.appendChild(mk("h4", "", "BMI 🎀"));
+        const gauge = mk("div", "wt-gauge"), pin = mk("u", "", "🎀");
+        pin.style.left = clamp((bmi - 15) / 25 * 100, 1, 99) + "%"; if (!hide) gauge.appendChild(pin);
+        wt.appendChild(gauge);
+        const gl = mk("div", "wt-gl"); ["15", "18.5", "25", "30", "40"].forEach(s => gl.appendChild(mk("span", "", s))); wt.appendChild(gl);
+        const cat = bmi < 18.5 ? "below the typical range" : bmi < 25 ? "in the typical healthy range 💚" : bmi < 30 ? "a bit above the typical range" : "above the typical range";
+        wt.appendChild(mk("div", "wt-note", hide ? "BMI hidden ♡" : "Your BMI is " + bmi.toFixed(1) + ", " + cat + "."));
+        const lo = 18.5 * hm * hm, hi = 24.9 * hm * hm;
+        const rng = U === "kg" ? [r1(lo), r1(hi)] : [Math.round(lo * LB), Math.round(hi * LB)];
+        wt.appendChild(mk("div", "wt-note", "For your height, the typical healthy range is about " + V(rng[0] + "–" + rng[1] + " " + U) + ". BMI is only a rough guide. It can't see muscle, bones or body shape, so it's one small piece of the picture ♡"));
+      } else {
+        wt.appendChild(mk("div", "wt-note", "Add your height below and I'll calculate your BMI 🎀"));
+      }
+      if (g && hm) {
+        const gb = kgOf(g) / (hm * hm);
+        if (gb < 18.5) wt.appendChild(mk("div", "wt-note care", "💛 Your goal is below the typical healthy range for your height. A doctor or dietitian can help you choose a goal that feels good and safe for your body."));
+      }
+
+      /* chart */
+      if (E.length > 1 && !hide) {
+        wt.appendChild(mk("h4", "", "My progress 📈"));
+        const ws = E.map(e => e.w).concat(g ? [g] : []);
+        const lo = Math.min(...ws), hi = Math.max(...ws), sp = hi - lo || 1;
+        const X = i => (14 + i / (E.length - 1) * 272).toFixed(1), Y = w => (96 - (w - lo) / sp * 76).toFixed(1);
+        let s = '<svg viewBox="0 0 300 120">';
+        if (g) s += '<line x1="10" x2="290" y1="' + Y(g) + '" y2="' + Y(g) + '" stroke="' + th.a + '" stroke-dasharray="5 4" stroke-width="2"/><text x="290" y="' + (Y(g) - 4) + '" font-size="9" fill="' + th.a + '" text-anchor="end">goal ♡</text>';
+        s += '<polyline fill="none" stroke="' + th.a + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + E.map((e, i) => X(i) + "," + Y(e.w)).join(" ") + '"/>';
+        E.forEach((e, i) => { s += '<circle cx="' + X(i) + '" cy="' + Y(e.w) + '" r="4" fill="#fff" stroke="' + th.a + '" stroke-width="2.5"/>'; });
+        s += '<text x="10" y="114" font-size="9" fill="#8996AA">' + E[0].d + '</text><text x="290" y="114" font-size="9" fill="#8996AA" text-anchor="end">' + E[E.length - 1].d + "</text></svg>";
+        const box = mk("div", "wt-chart"); box.innerHTML = s; wt.appendChild(box);
+      }
+
+      /* badges */
+      wt.appendChild(mk("h4", "", "Cute milestones 🏅"));
+      const prog = g && start ? Math.abs(start.w - cur.w) : 0, right = g && ((g < start.w && cur.w < start.w) || (g > start.w && cur.w > start.w));
+      const B = [["🌱 First weigh-in", E.length >= 1], ["🔥 3 check-ins", E.length >= 3], ["📅 7 check-ins", E.length >= 7], ["🌸 30 check-ins", E.length >= 30],
+        ["🏅 First " + (U === "kg" ? "2" : "5") + " " + U, !!right && prog >= (U === "kg" ? 2 : 5)], ["💖 Halfway there", pct >= 50], ["👑 Goal reached", g > 0 && pct >= 100]];
+      const bd = mk("div", "wt-badges"); B.forEach(([l, on]) => bd.appendChild(mk("span", on ? "" : "lock", l))); wt.appendChild(bd);
+    }
+
+    /* non-scale wins */
+    const wk = "wtWins:" + currentProfile.id + ":" + iso(new Date());
+    let wins = []; try { wins = JSON.parse(localStorage.getItem(wk) || "[]"); } catch (_) {}
+    const wh = mk("h4", "", "Today's wins (" + wins.length + "/" + WINS.length + ") ✨"); wt.appendChild(wh);
+    const wc = mk("div", "wt-ch");
+    WINS.forEach(([e, l]) => {
+      const b = mk("button", wins.includes(l) ? "on" : "", e + " " + l); b.type = "button";
+      b.addEventListener("click", () => {
+        wins = wins.includes(l) ? wins.filter(z => z !== l) : wins.concat(l);
+        try { localStorage.setItem(wk, JSON.stringify(wins)); } catch (_) {}
+        wh.textContent = "Today's wins (" + wins.length + "/" + WINS.length + ") ✨";
+        b.classList.toggle("on", wins.includes(l));
+        if (wins.length === WINS.length) ping("All wins today!! 🎉");
+      });
+      wc.appendChild(b);
+    });
+    wt.appendChild(wc);
+
+    /* settings */
+    const set = document.createElement("details"); set.className = "wt-set"; if (!hm || !cfg.sex) set.open = true;
+    set.appendChild(mk("summary", "", "⚙️ About me, height, goal & decor"));
+    const lab = (t, el) => { set.append(mk("label", "", t), el); };
+    const sexS = document.createElement("select");
+    [["", "Choose..."], ["female", "Female"], ["male", "Male"], ["nonbinary", "Non-binary"], ["skip", "Prefer not to say"]].forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; sexS.appendChild(o); });
+    sexS.value = cfg.sex || ""; lab("Gender", sexS);
+    const uS = document.createElement("select");
+    [["lb", "Pounds (lb)"], ["kg", "Kilograms (kg)"]].forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; uS.appendChild(o); });
+    uS.value = U; lab("Weight unit", uS);
+    const totalIn = cfg.hCm ? cfg.hCm / 2.54 : 0;
+    const mS = document.createElement("select");
+    [["ftin", "Feet & inches"], ["cm", "Centimeters"]].forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; mS.appendChild(o); });
+    mS.value = cfg.hMode === "cm" ? "cm" : "ftin"; lab("Height", mS);
+    const two = mk("div", "wt-two");
+    const ft = document.createElement("input"); ft.type = "number"; ft.inputMode = "numeric"; ft.placeholder = "ft"; ft.value = totalIn ? Math.floor(totalIn / 12) : "";
+    const inch = document.createElement("input"); inch.type = "number"; inch.inputMode = "decimal"; inch.step = "0.5"; inch.placeholder = "in"; inch.value = totalIn ? Math.round(totalIn % 12) : "";
+    const cm = document.createElement("input"); cm.type = "number"; cm.inputMode = "decimal"; cm.placeholder = "cm"; cm.value = cfg.hCm ? Math.round(cfg.hCm) : "";
+    two.append(ft, inch); set.append(two, cm);
+    const sw = () => { two.style.display = mS.value === "cm" ? "none" : ""; cm.style.display = mS.value === "cm" ? "" : "none"; }; sw(); mS.addEventListener("change", sw);
+    const gi = document.createElement("input"); gi.type = "number"; gi.step = "0.1"; gi.inputMode = "decimal"; gi.placeholder = "Goal weight (optional)"; gi.value = cfg.goal || ""; lab("Goal weight", gi);
+
+    set.appendChild(mk("label", "", "Theme"));
+    const tc = mk("div", "wt-ch");
+    Object.entries(THEMES).forEach(([k, t]) => { const b = mk("button", cfg.theme === k ? "on" : "", t.n); b.type = "button"; b.addEventListener("click", () => save({ theme: k })); tc.appendChild(b); });
+    set.appendChild(tc);
+    set.appendChild(mk("label", "", "Buddy"));
+    const mc = mk("div", "wt-ch em");
+    MASCOTS.forEach(m => { const b = mk("button", cfg.mascot === m ? "on" : "", m); b.type = "button"; b.addEventListener("click", () => save({ mascot: m })); mc.appendChild(b); });
+    set.appendChild(mc);
+
+    const sv = mk("button", "wt-btn", "Save my info ♡"); sv.type = "button"; sv.style.cssText = "width:100%;margin-top:14px";
+    sv.addEventListener("click", () => {
+      let h = 0;
+      if (mS.value === "cm") h = parseFloat(cm.value) || 0;
+      else h = ((parseFloat(ft.value) || 0) * 12 + (parseFloat(inch.value) || 0)) * 2.54;
+      if (h && (h < 90 || h > 250)) { ping("That height looks off. Please check it ♡"); return; }
+      const oldU = cfg.unit, newU = uS.value;
+      let goal = parseFloat(gi.value) || "";
+      if (goal && oldU !== newU) goal = r1(newU === "kg" ? goal / LB : goal * LB);
+      save({ sex: sexS.value, unit: newU, hMode: mS.value, hCm: Math.round(h * 10) / 10, goal });
+      ping("Saved ♡");
+    });
+    set.appendChild(sv);
+    wt.appendChild(set);
+
+    /* recent entries */
+    if (E.length) {
+      wt.appendChild(mk("h4", "", "Recent weigh-ins"));
+      E.slice(-6).reverse().forEach(e => {
+        const it = mk("div", "wt-it"), s = mk("span", "", new Date(e.d + "T00:00:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }) + " · " + V(e.w + " " + U));
+        const x = mk("button", "", "✕"); x.type = "button";
+        x.addEventListener("click", async () => {
+          if (!confirm("Remove this weigh-in?")) return;
+          const justWeigh = /Weigh-in/.test(e.title || "") && !(e.body || "").trim();
+          const { error } = justWeigh ? await db.from("journal_entries").delete().eq("id", e.id).eq("user_id", currentProfile.id)
+            : await db.from("journal_entries").update({ weight: null }).eq("id", e.id).eq("user_id", currentProfile.id);
+          if (error) { ping(error.message); return; }
+          render();
+        });
+        it.append(s, x); wt.appendChild(it);
+      });
+    }
+    wt.appendChild(mk("p", "wt-foot", "This is private, only you can see it. Your body deserves kindness, and numbers don't define you. If tracking ever feels stressful, it's okay to pause or talk to someone you trust ♡"));
+    main.appendChild(wt);
+  }
+
+  const baseShowW = showSection;
+  showSection = function (s) {
+    baseShowW(s);
+    if (s === "journal") { tok++; tabs.querySelectorAll("button").forEach((x, i) => x.classList.toggle("on", i === 0)); }
+  };
+  byId("logoutButton").addEventListener("click", () => { tok++; CFGROW = null; });
+} catch (err) {
+  console.error("Weight & BMI failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
