@@ -18895,8 +18895,426 @@ html[data-theme="dark"] #ipComposer{background:#1b2036;border-color:#2a3150}
 // =====================================================================
 // WORKOUTS TAB 💪  (premade workouts, how-to steps, times, muscles,
 // cute animated figure + guided timer)
-// Paste this whole block right ABOVE the line:  async function deleteAccount() {
-// No SQL needed. Progress is saved on this device.
+/* ---------- 1. VLOG UPLOAD BUTTON IS BACK ---------- */
+try {
+  const css = document.createElement("style");
+  css.textContent = `
+#vlogFeedSection > [data-new]{display:block!important;margin:6px 0 14px}
+#vlogFeedSection > [data-new],
+#vlogFeedSection > [data-new] button{border:0;border-radius:999px;padding:13px 22px;font-weight:800;font-size:15px;color:#34445D;background:linear-gradient(135deg,#ff9ec7,#bfc7e8);box-shadow:0 5px 0 #e9b9ce,0 8px 18px rgba(233,135,159,.3);cursor:pointer}
+#vlogFeedSection > [data-new]:active{transform:translateY(3px);box-shadow:0 2px 0 #e9b9ce}
+`;
+  document.head.appendChild(css);
+} catch (err) { console.error("Vlog button fix failed:", err); }
+
+/* ---------- 2. CUSTOMIZABLE HOME ---------- */
+try {
+  const home = byId("homeSection");
+  if (!home) throw new Error("Home section not found.");
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) {} return null; };
+
+  const THEMES = {
+    none: ["Default", ""],
+    blush: ["Blush", "linear-gradient(160deg,#fff0f6,#fdf3ff)"],
+    sky: ["Sky", "linear-gradient(160deg,#eaf4ff,#f4f0ff)"],
+    mint: ["Mint", "linear-gradient(160deg,#eefaf2,#eaf6ff)"],
+    butter: ["Butter", "linear-gradient(160deg,#fffbe8,#fff0f3)"],
+    lilac: ["Lilac", "linear-gradient(160deg,#f3edff,#ffeaf4)"],
+    night: ["Night", "linear-gradient(160deg,#1d2243,#3a2f6b)"]
+  };
+  const TILES = { blog: "✏️ Write", journal: "📓 Journal", workouts: "💪 Workouts", inspo: "✨ Inspo", vlogs: "🎬 Vlogs", inbox: "💌 Chats", chat: "💬 Chat rooms", members: "✧ Members", friends: "🐰 Friends", search: "🔍 Search", alerts: "🔔 Alerts" };
+  const AFFIRM = ["You're doing better than you think ♡", "Small steps still count ✨", "Be gentle with yourself today 🌸", "Your pace is the right pace 🐢", "You deserve soft, good things 🧸", "Today is a fresh page 📖", "Drink some water, sweet one 💧", "You make this place brighter ☀️", "Proud of you for showing up 🎀", "Rest is productive too 🌙", "You are enough, exactly as you are 🤍", "Little joys add up 🍓"];
+  const DEF = { theme: "none", greet: true, quick: true, stories: true, qotd: true, spot: true, tiles: ["blog", "journal", "workouts", "inspo", "vlogs", "inbox"], dense: false, tab: "foryou" };
+  const key = () => "homeCfg:" + (currentProfile ? currentProfile.id : "x");
+  const load = () => { try { return { ...DEF, ...JSON.parse(ls(key()) || "{}") }; } catch (_) { return { ...DEF }; } };
+  let C = { ...DEF }, tabDone = "";
+
+  const css = document.createElement("style");
+  css.textContent = `
+#homeSection{border-radius:24px;transition:background .3s}
+#homeSection.hc-night{color:#eef0ff}#homeSection.hc-night .subtitle{color:#c9ceee}
+#homeSection.hc-no-stories #storiesBar,#homeSection.hc-no-qotd .ux-qotd,#homeSection.hc-no-spot #spotBox,#homeSection.hc-no-greet #hcGreet,#homeSection.hc-no-quick #hcTiles{display:none!important}
+#homeSection.hc-dense .post-card{padding:12px;margin:8px 0}
+#hcGreet{position:relative;overflow:hidden;margin:8px 0 12px;padding:16px 18px;border-radius:24px;background:linear-gradient(135deg,#fff0f6,#eaf4ff);border:2px solid #f5c6d8;box-shadow:0 4px 0 #f5c6d8;color:#34445D;text-align:left}
+#hcGreet h3{margin:0;font-family:"DM Serif Display",serif;font-size:23px}
+#hcGreet p{margin:4px 0 0;font-size:14px;opacity:.85}
+#hcGreet .hc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#hcGreet .hc-chips span{padding:3px 12px;border-radius:999px;background:rgba(255,255,255,.8);font-size:12px;font-weight:700}
+#hcGreet .hc-d{position:absolute;font-size:22px;opacity:.5;pointer-events:none;animation:hcB 4s ease-in-out infinite}
+@keyframes hcB{50%{transform:translateY(-6px) rotate(8deg)}}
+#hcTiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 14px}
+#hcTiles button{border:0;border-radius:20px;padding:16px 4px;font-weight:700;font-size:14px;color:#34445D;box-shadow:0 4px 0 rgba(0,0,0,.08)}
+#hcTiles button:nth-child(4n+1){background:#ffe0ec}#hcTiles button:nth-child(4n+2){background:#dcebfa}#hcTiles button:nth-child(4n+3){background:#e3f7ec}#hcTiles button:nth-child(4n){background:#fff3c4}
+.hc-sheet{position:fixed;inset:0;z-index:100075;background:rgba(30,36,60,.5);display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:700px){.hc-sheet{align-items:center}}
+.hc-card{background:#fff;color:#34445D;width:min(460px,100%);max-height:90vh;overflow-y:auto;border-radius:26px 26px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.hc-card{border-radius:26px}}
+.hc-card .h{display:flex;justify-content:space-between;align-items:center;font-size:18px;margin-bottom:4px}
+.hc-card .x{border:0;background:#f0f6ff;color:#34445D;border-radius:50%;width:32px;height:32px}
+.hc-lab{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.6;margin:14px 0 6px}
+.hc-ch{display:flex;flex-wrap:wrap;gap:6px}
+.hc-ch button{border:1px solid #d7e1f0;background:#f0f6ff;color:#607493;border-radius:999px;padding:8px 13px;font-size:13px}
+.hc-ch button.on{background:#fceaf2;border-color:#e9b9ce;font-weight:700}
+.hc-card .done{width:100%;border:0;border-radius:16px;padding:14px;margin-top:16px;background:#BFC7E8;color:#34445D;font-weight:700;font-size:15px}
+html[data-theme="dark"] .hc-card{background:#1b2036;color:#e8ebf7}
+`;
+  document.head.appendChild(css);
+
+  /* greeting card + quick tiles */
+  const greet = mk("div"); greet.id = "hcGreet";
+  const tiles = mk("div"); tiles.id = "hcTiles";
+  const sub = home.querySelector(".subtitle");
+  (sub || home.firstElementChild).after(greet, tiles);
+
+  function paintGreet() {
+    if (!currentProfile) return;
+    const h = new Date().getHours();
+    const hello = h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : h < 21 ? "Good evening" : "Good night";
+    const em = h < 5 ? "🌙" : h < 12 ? "☀️" : h < 17 ? "🌷" : h < 21 ? "🌇" : "✨";
+    const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
+    greet.replaceChildren();
+    ["🎀", "✨", "🌸"].forEach((e, i) => { const d = mk("span", "hc-d", e); d.style.cssText = ["right:14px;top:8px", "right:54px;bottom:8px", "right:100px;top:14px"][i]; d.style.animationDelay = (-i * 1.2) + "s"; greet.appendChild(d); });
+    greet.append(mk("h3", "", hello + ", " + nameOfProfile(currentProfile) + " " + em), mk("p", "", AFFIRM[day % AFFIRM.length]));
+    const chips = mk("div", "hc-chips");
+    chips.appendChild(mk("span", "", new Date().toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" })));
+    const st = Number(currentProfile.login_streak) || 0; if (st > 1) chips.appendChild(mk("span", "", "🔥 " + st + "-day streak"));
+    if (currentProfile.coins != null) chips.appendChild(mk("span", "", "🪙 " + (Number(currentProfile.coins) || 0)));
+    greet.appendChild(chips);
+  }
+  function paintTiles() {
+    tiles.replaceChildren();
+    C.tiles.filter(k => TILES[k] && SECTIONS[k]).forEach(k => {
+      const b = mk("button", "", TILES[k]); b.type = "button"; b.addEventListener("click", () => showSection(k)); tiles.appendChild(b);
+    });
+  }
+  function apply() {
+    C = load();
+    Array.from(home.classList).filter(c => c.startsWith("hc-")).forEach(c => home.classList.remove(c));
+    ["stories", "qotd", "spot", "greet", "quick"].forEach(k => { if (!C[k]) home.classList.add("hc-no-" + k); });
+    if (C.dense) home.classList.add("hc-dense");
+    if (C.theme === "night") home.classList.add("hc-night");
+    home.style.background = (THEMES[C.theme] || THEMES.none)[1];
+    home.style.padding = C.theme === "none" ? "" : "16px";
+    paintGreet(); paintTiles();
+    if (tabDone !== key()) {
+      tabDone = key();
+      const b = home.querySelector('.home-tabs [data-tab="' + C.tab + '"]');
+      if (b && !b.classList.contains("active")) b.click();
+    }
+  }
+
+  function openCustomize() {
+    if (document.querySelector(".hc-sheet") || !currentProfile) return;
+    const wrap = mk("div", "hc-sheet"), card = mk("div", "hc-card"); wrap.appendChild(card);
+    const h = mk("div", "h"); h.appendChild(mk("b", "", "Customize Home ✨"));
+    const x = mk("button", "x", "✕"); x.type = "button"; h.appendChild(x); card.appendChild(h);
+    const close = () => wrap.remove(); x.onclick = close; wrap.addEventListener("click", e => { if (e.target === wrap) close(); });
+    const save = () => { ls(key(), JSON.stringify(C)); apply(); };
+    const group = (label, items, get, set) => {
+      card.appendChild(mk("div", "hc-lab", label)); const box = mk("div", "hc-ch"); card.appendChild(box);
+      const paint = () => Array.from(box.children).forEach((b, i) => b.classList.toggle("on", get(items[i][0])));
+      items.forEach(([v, l]) => { const b = mk("button", "", l); b.type = "button"; b.addEventListener("click", () => { set(v); save(); paint(); }); box.appendChild(b); });
+      paint();
+    };
+    group("Background", Object.entries(THEMES).map(([k, v]) => [k, v[0]]), v => C.theme === v, v => { C.theme = v; });
+    group("Show on Home", [["greet", "👋 Greeting"], ["quick", "⚡ Quick tiles"], ["stories", "📸 Stories"], ["qotd", "💭 Question of the day"], ["spot", "⭐ Spotlight"]], k => !!C[k], k => { C[k] = !C[k]; });
+    group("Quick tiles (tap in the order you want)", Object.keys(TILES).filter(k => SECTIONS[k]).map(k => [k, TILES[k]]), k => C.tiles.includes(k), k => { C.tiles = C.tiles.includes(k) ? C.tiles.filter(t => t !== k) : C.tiles.concat(k).slice(0, 9); });
+    group("Feed style", [["cozy", "Cozy"], ["dense", "Compact"]], v => (v === "dense") === !!C.dense, v => { C.dense = v === "dense"; });
+    group("Open Home on", [["foryou", "✨ For You"], ["following", "♡ Following"]], v => C.tab === v, v => { C.tab = v; tabDone = ""; });
+    const d = mk("button", "done", "Done ♡"); d.type = "button"; d.onclick = close; card.appendChild(d);
+    document.body.appendChild(wrap);
+  }
+  const bar = home.querySelector(".home-actions");
+  if (bar) { const b = mk("button", "small-btn", "🎨 Customize"); b.type = "button"; b.addEventListener("click", openCustomize); bar.appendChild(b); }
+
+  const baseShow = showSection;
+  showSection = function (s) { baseShow(s); if (s === "home") apply(); };
+  byId("logoutButton").addEventListener("click", () => { tabDone = ""; greet.replaceChildren(); tiles.replaceChildren(); const s = document.querySelector(".hc-sheet"); if (s) s.remove(); });
+} catch (err) { console.error("Customizable Home failed:", err); }
+
+/* ---------- 3. CUTE WEIGHT LOG (gender, height, BMI, motivation) ---------- */
+try {
+  const main = byId("jrMain"), sec = byId("journalSection"), tabs = sec && sec.querySelector(".jr-tabs");
+  if (!tabs) throw new Error("Journal tab not found.");
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
+  const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+  const r1 = n => Math.round(n * 10) / 10;
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const today = () => iso(new Date());
+  const kgOf = (v, u) => u === "kg" ? v : v * 0.45359237;
+  const fromKg = (k, u) => u === "kg" ? k : k / 0.45359237;
+  const TITLE = "⚖️ Weigh-in";
+  const MASCOTS = ["🐰", "🐱", "🐻", "🦊", "🐣"];
+  const GENDERS = [["girl", "Girl / woman"], ["boy", "Boy / man"], ["nb", "Non-binary"], ["na", "Prefer not to say"]];
+  const DEF = { gender: "", h_cm: 0, hu: "ft", unit: "lb", goal: 0, mascot: "🐰" };
+  let S = { ...DEF }, rowId = null, loaded = false, tok = 0;
+
+  const css = document.createElement("style");
+  css.textContent = `
+.wt-hero{position:relative;overflow:hidden;margin:6px 0 12px;padding:16px;border-radius:26px;background:linear-gradient(135deg,#fff0f6,#eaf4ff 60%,#f1ebff);border:2px solid #f5c6d8;box-shadow:0 5px 0 #f5c6d8;color:#34445D;text-align:left}
+.wt-mas{font-size:54px;line-height:1;display:inline-block;animation:wtHop 2.4s ease-in-out infinite}
+@keyframes wtHop{50%{transform:translateY(-8px) rotate(-5deg)}}
+.wt-hero h3{margin:6px 0 2px;font-family:"DM Serif Display",serif;font-size:21px}
+.wt-hero p{margin:0;font-size:14px;line-height:1.5}
+.wt-hero .d{position:absolute;opacity:.5;font-size:22px;pointer-events:none;animation:wtHop 4s ease-in-out infinite}
+.wt-card{margin:12px 0;padding:14px;border-radius:22px;background:#fffdfb;border:2px solid #dce7f5;box-shadow:0 4px 0 #dce7f5;color:#34445D;text-align:left}
+.wt-card h4{margin:0 0 8px;font-size:16px}
+.wt-row{display:flex;gap:8px;margin:6px 0}.wt-row>*{margin:0!important;min-width:0;flex:1}.wt-row select.u{flex:none;width:76px}
+.wt-lab{font-size:12px;font-weight:700;opacity:.65;margin:10px 0 4px}
+.wt-ch{display:flex;flex-wrap:wrap;gap:6px}
+.wt-ch button{border:1px solid #d7e1f0;background:#f0f6ff;color:#607493;border-radius:999px;padding:7px 13px;font-size:13px}.wt-ch button.on{background:#fceaf2;border-color:#e9b9ce;font-weight:700}
+.wt-ch.em button{font-size:22px;padding:4px 10px}
+.wt-go{width:100%;border:0;border-radius:16px;padding:13px;margin-top:8px;background:linear-gradient(135deg,#ff9ec7,#bfc7e8);color:#34445D;font-weight:800;font-size:15px;box-shadow:0 4px 0 #e9b9ce}
+.wt-go:active{transform:translateY(3px);box-shadow:0 1px 0 #e9b9ce}
+.wt-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.wt-stats div{background:var(--blue);border-radius:16px;padding:10px 4px;text-align:center;font-size:11px;color:#34445D}.wt-stats b{display:block;font-size:18px}
+.wt-track{position:relative;height:16px;border-radius:99px;background:#f5e5ef;margin:30px 10px 8px}
+.wt-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb3d1,#bfc7e8)}
+.wt-walk{position:absolute;top:-30px;font-size:26px;transform:translateX(-50%);transition:left .6s}
+.wt-flag{position:absolute;right:-6px;top:-30px;font-size:22px}
+.wt-pcap{text-align:center;font-size:13px;font-weight:700}
+.wt-bmi{font-size:34px;font-weight:800;text-align:center;margin:2px 0}
+.wt-cat{text-align:center;font-weight:700;margin-bottom:8px}
+.wt-meter{position:relative;height:14px;border-radius:99px;background:linear-gradient(90deg,#8fc3f0 0 14%,#a8e6cf 14% 40%,#ffe9a8 40% 60%,#ffc9a8 60% 100%);margin:16px 6px 6px}
+.wt-pin{position:absolute;top:-9px;width:6px;height:32px;margin-left:-3px;border-radius:4px;background:#34445D;box-shadow:0 0 0 2px #fff}
+.wt-scale{display:flex;justify-content:space-between;font-size:10px;opacity:.6;margin:0 6px}
+.wt-note{font-size:12px;line-height:1.5;opacity:.75;margin:8px 0 0}
+.wt-chart{background:#fff;border-radius:16px;padding:6px}
+.wt-badges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.wt-b{text-align:center;padding:10px 4px;border-radius:16px;background:#f7faff;font-size:11px;font-weight:700;opacity:.4;filter:grayscale(1)}
+.wt-b span{display:block;font-size:26px}.wt-b.on{opacity:1;filter:none;background:linear-gradient(135deg,#fff0f6,#fff9db)}
+.wt-log{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1.5px dashed #e8e0e8;font-size:14px}
+.wt-log button{border:0;background:none;color:#b8a5b0}
+.wt-conf{position:fixed;top:-30px;z-index:100090;font-size:24px;pointer-events:none;animation:wtFall linear forwards}
+@keyframes wtFall{to{transform:translateY(110vh) rotate(360deg)}}
+html[data-theme="dark"] .wt-card{background:#1b2036;color:#e8ebf7;border-color:#2a3150}
+html[data-theme="dark"] .wt-chart{background:#27324f}
+`;
+  document.head.appendChild(css);
+
+  async function loadSettings() {
+    if (loaded) return;
+    loaded = true;
+    let local = {}; try { local = JSON.parse(localStorage.getItem("wtS:" + currentProfile.id) || "{}"); } catch (_) {}
+    S = { ...DEF, ...local };
+    const { data, error } = await db.from("journal_pages").select("*").eq("user_id", currentProfile.id).eq("layout", "wt_settings").limit(1);
+    if (!error && data && data[0]) {
+      rowId = data[0].id;
+      let d = data[0].data; if (typeof d === "string") { try { d = JSON.parse(d); } catch (_) { d = {}; } }
+      S = { ...DEF, ...(d || {}) };
+    }
+  }
+  async function saveSettings() {
+    try { localStorage.setItem("wtS:" + currentProfile.id, JSON.stringify(S)); } catch (_) {}
+    const rec = { user_id: currentProfile.id, layout: "wt_settings", page_date: today(), data: S };
+    const { data, error } = rowId
+      ? await db.from("journal_pages").update(rec).eq("id", rowId).eq("user_id", currentProfile.id).select().maybeSingle()
+      : await db.from("journal_pages").insert(rec).select().maybeSingle();
+    if (!error && data) rowId = data.id;
+    return !error;
+  }
+
+  const confetti = () => {
+    for (let i = 0; i < 28; i++) {
+      const c = mk("span", "wt-conf", ["💖", "✨", "🌸", "⭐", "🎀", "🦋"][i % 6]);
+      c.style.left = Math.random() * 96 + "vw"; c.style.animationDuration = (2.4 + Math.random() * 2) + "s"; c.style.animationDelay = Math.random() * 1 + "s";
+      document.body.appendChild(c); setTimeout(() => c.remove(), 6000);
+    }
+  };
+
+  function bmiInfo(bmi) {
+    if (bmi < 18.5) return ["Below the typical range", "#8fc3f0", "A little under the typical range. If you're unsure, a doctor can help you figure out what's right for you ♡"];
+    if (bmi < 25) return ["In the typical healthy range", "#5fa38a", "You're in the typical range ✨ Keep taking care of yourself ♡"];
+    if (bmi < 30) return ["A bit above the typical range", "#e0a24a", "Small, steady habits go a long way. Be kind to yourself ♡"];
+    return ["Above the typical range", "#e9879f", "Gentle, steady changes work best. A doctor can give personal advice ♡"];
+  }
+
+  async function render() {
+    if (!currentProfile) return;
+    const my = ++tok;
+    main.replaceChildren(mk("p", "subtitle", "Loading..."));
+    await loadSettings();
+    const { data, error } = await db.from("journal_entries").select("*").eq("user_id", currentProfile.id).gt("weight", 0)
+      .order("entry_date", { ascending: true }).order("created_at", { ascending: true }).limit(600);
+    if (my !== tok || !tabs.querySelector('[data-wt].on')) return;
+    if (error) { main.textContent = /relation|schema cache|permission/i.test(error.message) ? "Run the journal SQL in Supabase first ♡" : error.message; return; }
+    const raw = data || [], byDate = new Map();
+    raw.forEach(r => byDate.set(r.entry_date, r));
+    const list = [...byDate.values()].map(r => ({ id: r.id, date: r.entry_date, row: r, v: r1(fromKg(kgOf(Number(r.weight), r.unit || "lb"), S.unit)) }));
+    const first = list[0], last = list[list.length - 1], u = S.unit;
+    const todays = byDate.get(today());
+
+    /* streak */
+    const dates = new Set(list.map(e => e.date)); let streak = 0, d = new Date(); if (!dates.has(iso(d))) d.setDate(d.getDate() - 1);
+    while (dates.has(iso(d))) { streak++; d.setDate(d.getDate() - 1); }
+
+    /* progress */
+    const goal = S.goal > 0 ? S.goal : 0;
+    const pct = first && last && goal && first.v !== goal ? clamp(Math.round((last.v - first.v) / (goal - first.v) * 100), 0, 100) : null;
+    const change = first && last ? r1(last.v - first.v) : 0;
+
+    /* motivation */
+    const msgs = [];
+    if (!list.length) msgs.push(["Welcome! ✨", "Log your first weigh-in below. Every journey starts with one little step ♡"]);
+    else {
+      if (streak >= 7) msgs.push(["" + streak + " days in a row! 🔥", "Showing up every day is the real win ♡"]);
+      else if (streak >= 2) msgs.push(["" + streak + "-day streak! 🌟", "Consistency looks so good on you ♡"]);
+      if (pct !== null && pct >= 100) msgs.push(["You reached your goal! 🎉", "Be so proud of yourself. You did that ♡"]);
+      else if (pct !== null && pct >= 50) msgs.push(["Over halfway there! ✨", "Look how far you've come, sweet one ♡"]);
+      else if (pct !== null && pct > 0) msgs.push(["You're making progress 🌱", "Slow and steady is the cutest pace ♡"]);
+      msgs.push(["Bodies change day to day 🌸", "Water, sleep and salt all play a part. Trust the long road ♡"], ["Be gentle with yourself 🧸", "The number is just one little piece of you ♡"], ["You showed up today 🎀", "That already counts as a win ♡"]);
+    }
+    const m = msgs[Math.floor(Date.now() / 864e5) % msgs.length];
+
+    main.replaceChildren();
+
+    /* hero */
+    const hero = mk("div", "wt-hero");
+    [["🎀", "right:16px;top:10px"], ["✨", "right:60px;bottom:12px"], ["🌸", "right:12px;bottom:34px"]].forEach(([e, p], i) => { const x = mk("span", "d", e); x.style.cssText = p; x.style.animationDelay = (-i * 1.3) + "s"; hero.appendChild(x); });
+    hero.append(mk("span", "wt-mas", S.mascot), mk("h3", "", m[0]), mk("p", "", m[1]));
+    main.appendChild(hero);
+
+    /* log today */
+    const log = mk("div", "wt-card"); log.appendChild(mk("h4", "", "⚖️ Daily weigh-in"));
+    const dIn = document.createElement("input"); dIn.type = "date"; dIn.max = today(); dIn.value = today();
+    const wIn = document.createElement("input"); wIn.type = "number"; wIn.step = "0.1"; wIn.inputMode = "decimal"; wIn.placeholder = "Weight";
+    const uSel = document.createElement("select"); uSel.className = "u"; ["lb", "kg"].forEach(x => { const o = document.createElement("option"); o.value = x; o.textContent = x; uSel.appendChild(o); }); uSel.value = u;
+    const fillDay = () => { const e = list.find(x => x.date === dIn.value); wIn.value = e ? e.v : ""; };
+    dIn.addEventListener("change", fillDay); fillDay();
+    const row = mk("div", "wt-row"); row.append(wIn, uSel); log.append(dIn, row);
+    const go = mk("button", "wt-go", todays ? "Update today's weigh-in ♡" : "Log my weight ♡"); go.type = "button"; log.appendChild(go);
+    go.addEventListener("click", async () => {
+      const v = parseFloat(wIn.value); if (!(v > 0 && v < 1000)) return ping("Type your weight first ♡");
+      go.disabled = true;
+      const day = dIn.value || today(), ex = raw.find(r => r.entry_date === day && r.title === TITLE);
+      const rec = { user_id: currentProfile.id, entry_date: day, title: TITLE, body: "", mood: null, weight: r1(v), unit: uSel.value, paper: "pink", font: "Quicksand", stickers: [], images: [] };
+      const { error: e } = ex ? await db.from("journal_entries").update({ weight: rec.weight, unit: rec.unit }).eq("id", ex.id).eq("user_id", currentProfile.id) : await db.from("journal_entries").insert(rec);
+      if (e) { ping(e.message); go.disabled = false; return; }
+      if (uSel.value !== S.unit) { S.unit = uSel.value; if (goal) S.goal = r1(fromKg(kgOf(goal, u), S.unit)); await saveSettings(); }
+      confetti(); ping("Logged! Proud of you ♡"); render();
+    });
+    main.appendChild(log);
+
+    /* stats + progress */
+    if (list.length) {
+      const st = mk("div", "wt-stats");
+      [[last.v + " " + u, "current"], [first.v + " " + u, "start"], [(change > 0 ? "+" : "") + change + " " + u, "change"]].forEach(([a, b]) => { const x = mk("div"); x.append(mk("b", "", a), b); st.appendChild(x); });
+      main.appendChild(st);
+      if (pct !== null) {
+        const pc = mk("div", "wt-card"); pc.appendChild(mk("h4", "", "🎯 Journey to " + goal + " " + u));
+        const track = mk("div", "wt-track"), fill = mk("div", "wt-fill"); fill.style.width = pct + "%";
+        const w = mk("span", "wt-walk", S.mascot); w.style.left = clamp(pct, 4, 96) + "%";
+        track.append(fill, w, mk("span", "wt-flag", "🏁"));
+        pc.append(track, mk("div", "wt-pcap", pct + "% there · " + (pct >= 100 ? "Goal reached! 🎉" : r1(Math.abs(last.v - goal)) + " " + u + " to go")));
+        main.appendChild(pc);
+      }
+    }
+
+    /* about you + BMI */
+    const me = mk("div", "wt-card"); me.appendChild(mk("h4", "", "💗 About you"));
+    me.appendChild(mk("div", "wt-lab", "Gender"));
+    const gc = mk("div", "wt-ch"); me.appendChild(gc);
+    GENDERS.forEach(([k, l]) => { const b = mk("button", S.gender === k ? "on" : "", l); b.type = "button"; b.addEventListener("click", () => { S.gender = k; gc.querySelectorAll("button").forEach(z => z.classList.toggle("on", z === b)); }); gc.appendChild(b); });
+    me.appendChild(mk("div", "wt-lab", "Height"));
+    const hc = mk("div", "wt-ch"); me.appendChild(hc);
+    const hrow = mk("div", "wt-row"); me.appendChild(hrow);
+    const mkIn = (ph, v) => { const i = document.createElement("input"); i.type = "number"; i.step = "any"; i.inputMode = "decimal"; i.placeholder = ph; i.value = v || ""; return i; };
+    let ftI, inI, cmI;
+    const drawH = () => {
+      hrow.replaceChildren();
+      const tot = S.h_cm / 2.54;
+      if (S.hu === "ft") { ftI = mkIn("ft", S.h_cm ? Math.floor(tot / 12) : ""); inI = mkIn("in", S.h_cm ? r1(tot % 12) : ""); hrow.append(ftI, inI); }
+      else { cmI = mkIn("cm", S.h_cm ? Math.round(S.h_cm) : ""); hrow.appendChild(cmI); }
+      hc.querySelectorAll("button").forEach((b, i) => b.classList.toggle("on", (i === 0) === (S.hu === "ft")));
+    };
+    const readH = () => { if (S.hu === "ft") { const f = parseFloat(ftI.value) || 0, i = parseFloat(inI.value) || 0; S.h_cm = f || i ? r1((f * 12 + i) * 2.54) : 0; } else S.h_cm = parseFloat(cmI.value) || 0; };
+    [["ft", "ft + in"], ["cm", "cm"]].forEach(([k, l]) => { const b = mk("button", "", l); b.type = "button"; b.addEventListener("click", () => { readH(); S.hu = k; drawH(); }); hc.appendChild(b); });
+    drawH();
+    me.appendChild(mk("div", "wt-lab", "Goal weight (" + u + ")"));
+    const gI = mkIn("Optional", S.goal || ""); me.appendChild(gI);
+    me.appendChild(mk("div", "wt-lab", "Your buddy"));
+    const mc = mk("div", "wt-ch em"); me.appendChild(mc);
+    MASCOTS.forEach(e => { const b = mk("button", S.mascot === e ? "on" : "", e); b.type = "button"; b.addEventListener("click", () => { S.mascot = e; mc.querySelectorAll("button").forEach(z => z.classList.toggle("on", z === b)); }); mc.appendChild(b); });
+    const sv = mk("button", "wt-go", "Save my info ♡"); sv.type = "button"; me.appendChild(sv);
+    sv.addEventListener("click", async () => {
+      readH(); const g = parseFloat(gI.value); S.goal = g > 0 && g < 1000 ? r1(g) : 0;
+      sv.disabled = true; const ok = await saveSettings(); sv.disabled = false;
+      ping(ok ? "Saved ♡" : "Saved on this device ♡"); render();
+    });
+    main.appendChild(me);
+
+    if (S.h_cm > 90 && S.h_cm < 250 && last) {
+      const hm = S.h_cm / 100, kg = kgOf(last.v, u), bmi = r1(kg / (hm * hm)), [cat, col, tip] = bmiInfo(bmi);
+      const bc = mk("div", "wt-card"); bc.appendChild(mk("h4", "", "🌈 Your BMI"));
+      const big = mk("div", "wt-bmi", String(bmi)); big.style.color = col;
+      const ct = mk("div", "wt-cat", cat); ct.style.color = col;
+      const meter = mk("div", "wt-meter"), pin = mk("div", "wt-pin"); pin.style.left = clamp((bmi - 15) / 25 * 100, 1, 99) + "%"; meter.appendChild(pin);
+      const sc = mk("div", "wt-scale"); ["15", "18.5", "25", "30", "40"].forEach(x => sc.appendChild(mk("span", "", x)));
+      bc.append(big, ct, meter, sc);
+      const lo = r1(fromKg(18.5 * hm * hm, u)), hi = r1(fromKg(24.9 * hm * hm, u));
+      bc.appendChild(mk("p", "wt-note", "For your height, the typical healthy range is about " + lo + "–" + hi + " " + u + ". " + tip));
+      if (goal) { const gb = kgOf(goal, u) / (hm * hm); if (gb < 18.5) bc.appendChild(mk("p", "wt-note", "💛 Your goal is below the typical healthy range for your height. Please chat with a doctor or someone you trust before aiming that low ♡")); }
+      bc.appendChild(mk("p", "wt-note", "BMI is a rough screening number for adults (18+). It uses the same formula for everyone and can't tell muscle from fat or see your whole health. It isn't a diagnosis."));
+      main.appendChild(bc);
+    } else {
+      main.appendChild(mk("p", "wt-note", "Add your height above and log a weight to see your BMI 🌈"));
+    }
+
+    /* chart */
+    if (list.length > 1) {
+      const pts = list.slice(-30), vs = pts.map(e => e.v); if (goal) vs.push(goal);
+      const lo = Math.min(...vs), hi = Math.max(...vs), sp = hi - lo || 1, X = i => 14 + i / (pts.length - 1) * 272, Y = v => 84 - (v - lo) / sp * 64;
+      const cc = mk("div", "wt-card"); cc.appendChild(mk("h4", "", "📈 My progress"));
+      const box = mk("div", "wt-chart");
+      box.innerHTML = '<svg viewBox="0 0 300 110" style="width:100%;display:block">' + (goal ? '<line x1="8" x2="292" y1="' + Y(goal) + '" y2="' + Y(goal) + '" stroke="#ff9ec7" stroke-dasharray="5 4" stroke-width="2"/><text x="292" y="' + (Y(goal) - 4) + '" font-size="9" fill="#e9879f" text-anchor="end">goal 🎀</text>' : "") +
+        '<polyline fill="none" stroke="#bfc7e8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + pts.map((e, i) => X(i) + "," + Y(e.v)).join(" ") + '"/>' +
+        pts.map((e, i) => '<circle cx="' + X(i) + '" cy="' + Y(e.v) + '" r="4" fill="#ff8fb1"/>').join("") +
+        '<text x="14" y="104" font-size="9" fill="#8996AA">' + pts[0].date + '</text><text x="286" y="104" font-size="9" fill="#8996AA" text-anchor="end">' + pts[pts.length - 1].date + "</text></svg>";
+      cc.appendChild(box); main.appendChild(cc);
+    }
+
+    /* badges */
+    const B = [["🌱", "First weigh-in", list.length >= 1], ["🔥", "3-day streak", streak >= 3], ["🌟", "7-day streak", streak >= 7], ["📅", "10 check-ins", list.length >= 10], ["✨", "Halfway", pct !== null && pct >= 50], ["🏆", "Goal reached", pct !== null && pct >= 100]];
+    const bc2 = mk("div", "wt-card"); bc2.appendChild(mk("h4", "", "🎀 My badges"));
+    const bg = mk("div", "wt-badges"); B.forEach(([e, l, on]) => { const b = mk("div", "wt-b" + (on ? " on" : "")); b.append(mk("span", "", e), l); bg.appendChild(b); });
+    bc2.appendChild(bg); main.appendChild(bc2);
+
+    /* history */
+    if (list.length) {
+      const hc2 = mk("div", "wt-card"); hc2.appendChild(mk("h4", "", "🗓 Recent weigh-ins"));
+      list.slice().reverse().slice(0, 14).forEach(e => {
+        const dd = new Date(e.date + "T00:00:00"), r = mk("div", "wt-log");
+        r.appendChild(mk("span", "", dd.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }) + " · " + e.v + " " + u));
+        const x = mk("button", "", "✕"); x.type = "button";
+        x.addEventListener("click", async () => {
+          if (!confirm("Remove this weigh-in?")) return;
+          const q = e.row.title === TITLE ? db.from("journal_entries").delete().eq("id", e.id).eq("user_id", currentProfile.id) : db.from("journal_entries").update({ weight: null }).eq("id", e.id).eq("user_id", currentProfile.id);
+          const { error: er } = await q; if (er) return ping(er.message); render();
+        });
+        r.appendChild(x); hc2.appendChild(r);
+      });
+      main.appendChild(hc2);
+    }
+    main.appendChild(mk("p", "subtitle", "Tracking should feel supportive, never stressful. It's okay to skip days or take a break ♡"));
+  }
+
+  /* swap the old Weight tab for this one */
+  const old = Array.from(tabs.children).find(b => /Weight/.test(b.textContent));
+  if (!old) throw new Error("Weight tab button not found.");
+  const btn = old.cloneNode(true); btn.setAttribute("data-wt", "1"); btn.textContent = "⚖️ Weight";
+  old.replaceWith(btn);
+  btn.addEventListener("click", () => { tabs.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === btn)); render(); });
+
+  const baseShow = showSection;
+  showSection = function (s) {
+    baseShow(s);
+    if (s === "journal") { const first = tabs.querySelector("button"); tabs.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === first)); }
+  };
+  byId("logoutButton").addEventListener("click", () => { tok++; loaded = false; rowId = null; S = { ...DEF }; });
+} catch (err) { console.error("Cute weight log failed:", err); }
+ async function deleteAccount() {
 // =====================================================================
 try {
   const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -21590,95 +22008,4 @@ try {
 `;
   document.head.appendChild(css);
 
-  const weightTabOn = () => {
-    const b = sec.querySelector('.jr-tabs button[data-v="weight"]');
-    return !!b && b.classList.contains("on");
-  };
-
-  function build() {
-    const box = mk("div");
-    box.id = "wtQuick";
-    box.appendChild(mk("b", "", "⚖️ Log my weight"));
-
-    const row = mk("div", "wq-row");
-    const date = document.createElement("input");
-    date.type = "date"; date.value = todayStr(); date.max = todayStr();
-    const w = document.createElement("input");
-    w.type = "number"; w.step = "0.1"; w.inputMode = "decimal"; w.placeholder = "Weight";
-    const unit = document.createElement("select");
-    ["lb", "kg"].forEach(u => { const o = document.createElement("option"); o.value = u; o.textContent = u; unit.appendChild(o); });
-    let saved = "lb";
-    try { saved = localStorage.getItem("wtUnit") || "lb"; } catch (_) {}
-    unit.value = saved === "kg" ? "kg" : "lb";
-    row.append(date, w, unit);
-
-    const btn = mk("button", "", "Save weight ♡");
-    btn.type = "button";
-    const note = mk("small", "", "Only you can see this. One entry per day (saving again updates that day).");
-
-    btn.addEventListener("click", async () => {
-      const v = parseFloat(w.value);
-      if (!(v > 0 && v < 1000)) { try { SF.toast("Type your weight first ♡"); } catch (_) { alert("Type your weight first ♡"); } return; }
-      if (!currentProfile) return;
-      btn.disabled = true; btn.textContent = "Saving...";
-      try {
-        const day = date.value || todayStr();
-        const val = Math.round(v * 10) / 10;
-        try { localStorage.setItem("wtUnit", unit.value); } catch (_) {}
-
-        const { data: ex, error: e1 } = await db.from("journal_entries").select("id")
-          .eq("user_id", currentProfile.id).eq("entry_date", day).not("weight", "is", null).limit(1);
-        if (e1) throw e1;
-
-        let err;
-        if (ex && ex.length) {
-          ({ error: err } = await db.from("journal_entries").update({ weight: val, unit: unit.value })
-            .eq("id", ex[0].id).eq("user_id", currentProfile.id));
-        } else {
-          ({ error: err } = await db.from("journal_entries").insert({
-            user_id: currentProfile.id, entry_date: day, title: "Weight", body: "", weight: val, unit: unit.value
-          }));
-        }
-        if (err) throw err;
-        try { SF.toast("Weight saved ♡"); } catch (_) {}
-        showSection("journal"); /* reloads the Weight tab */
-      } catch (err) {
-        try { SF.toast(err.message || String(err)); } catch (_) { alert(err.message || String(err)); }
-        btn.disabled = false; btn.textContent = "Save weight ♡";
-      }
-    });
-
-    box.append(row, btn, note);
-    return box;
-  }
-
-  function ensure() {
-    const have = document.getElementById("wtQuick");
-    if (!weightTabOn()) { if (have) have.remove(); return; }
-    if (have) { if (main.firstChild !== have) main.prepend(have); return; }
-    main.prepend(build());
-  }
-
-  new MutationObserver(ensure).observe(main, { childList: true });
-  sec.querySelectorAll(".jr-tabs button").forEach(b => b.addEventListener("click", () => setTimeout(ensure, 50)));
-} catch (err) {
-  console.error("Daily weight entry failed:", err);
-}
-async function deleteAccount() {
-  const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
-  if (typed !== "DELETE") return;
-  const { error } = await db.rpc("delete_my_account");
-  if (error) { alert(error.message); return; }
-  await db.auth.signOut();
-  location.reload();
-}
-</script>
-<button onclick="deleteAccount()" title="Delete my account"
-  style="position:fixed;left:14px;bottom:14px;width:38px;height:38px;border-radius:50%;border:1px solid #e8b4c4;background:#fff;color:#b34a6a;font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);z-index:50;opacity:.8;">
-  🗑️
-</button>
-<!-- 🎮 UNKNOWN GAME AREA -->
-<style>
-#gx,#gx-btn{--g-main:var(--pink,#ff7eb6);--g-soft:var(--pink-soft,#ffe6f1);--g-bg:var(--bg,#fff7fb);--g-text:var(--text,#4a2c3b);font-family:inherit}
-#gx-btn{position:fixed;left:14px;bottom:14px;z-index:9998;border:0;border-radius:99px;padding:12px 18px;font-weight:700;font-size:15px;background:var(--g-main);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer}
-#gx{position:fixed;inset:0;z
+  c
