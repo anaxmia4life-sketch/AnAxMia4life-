@@ -19980,6 +19980,166 @@ html[data-theme="dark"] #bgxPanel{background:#1b2036;border-color:#2a3150}
 } catch (err) {
   console.error("Post backgrounds failed:", err);
 }
+// ===== PROFILE CUSTOMIZATION: tidy tabs + no-overlap fixes =====
+try {
+  const sec = byId("profileSection");
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+
+  const css = document.createElement("style");
+  css.textContent = `
+/* ---------- edit page: tabs ---------- */
+#pcTabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:35;display:flex;gap:6px;overflow-x:auto;margin:0 0 14px;padding:8px;border-radius:18px;background:rgba(255,255,255,.94);color:#34445D;box-shadow:0 4px 16px rgba(52,68,93,.15);scrollbar-width:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#pcTabs::-webkit-scrollbar{display:none}
+#pcTabs button{flex:1 0 auto;border:0;border-radius:999px;padding:10px 14px;background:#f0f6ff;color:#34445D;font-size:14px;font-weight:600;white-space:nowrap}
+#pcTabs button.on{background:#F5E5EF;font-weight:800}
+#profileSection[data-etab] > [data-ecat]:not([data-ecat="save"]){display:none}
+#profileSection[data-etab="basics"] > [data-ecat="basics"],
+#profileSection[data-etab="look"] > [data-ecat="look"],
+#profileSection[data-etab="photos"] > [data-ecat="photos"],
+#profileSection[data-etab="more"] > [data-ecat="more"]{display:block}
+
+/* ---------- edit page: sticky save bar ---------- */
+#profileSection > .pc-save{position:sticky;bottom:10px;z-index:40;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;margin:14px 0 0;background:rgba(255,255,255,.95);color:#34445D;border:1px solid #dce7f5;box-shadow:0 -4px 20px rgba(52,68,93,.15);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.pc-save .full{margin:0;width:100%;padding:12px 8px;font-size:14px}
+.pc-save #profileMessage{grid-column:1/-1;margin:0;min-height:0}
+@media (max-width:700px){body.ux-in #profileSection > .pc-save{bottom:calc(62px + env(safe-area-inset-bottom,0px))}}
+
+/* ---------- Look & style: grouped ---------- */
+.studio-settings > h3{display:none}
+.pc-g{border:1px solid #dce7f5;border-radius:16px;background:#fff;margin:0 0 10px;overflow:hidden}
+.pc-g > summary{cursor:pointer;padding:13px 14px;font-weight:700;color:#687b9c;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.pc-g > summary::-webkit-details-marker{display:none}
+.pc-g > summary::after{content:"▾";transition:transform .2s}
+.pc-g[open] > summary::after{transform:rotate(180deg)}
+.pc-gb{padding:0 14px 14px}
+.pc-f{margin:0 0 12px;min-width:0}
+.pc-f label{margin:0 0 5px !important;font-size:13px}
+.pc-f input,.pc-f select{margin:0 !important}
+.pc-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pc-cols .pc-f{margin:0}
+.pc-cols .color-input{height:44px}
+.studio-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:start}
+.studio-preview{position:sticky;top:70px}
+@media (max-width:860px){
+  .studio-grid{grid-template-columns:minmax(0,1fr)}
+  .studio-preview{order:-1;position:static;min-height:0}
+}
+@media (max-width:650px){
+  #profileSection{padding:14px}
+  #profileSection .glass{padding:16px}
+  .studio-settings,.studio-preview{padding:14px}
+  .pc-cols{gap:6px}
+}
+
+/* ---------- profile page: stop things overlapping ---------- */
+#viewProfileSection :is(h2,h3,p,span,.bio){overflow-wrap:anywhere}
+#viewProfileSection img,#viewProfileSection video{max-width:100%}
+#viewProfileSection .ux-pet{position:static !important;display:block;margin:6px auto 0;animation:none}
+@media (prefers-reduced-motion:no-preference){#viewProfileSection .ux-pet{animation:uxHop .6s ease-in-out infinite alternate !important}}
+#viewProfileSection .view-top{overflow:visible}
+#viewProfileSection:not(.layout-mockup):not(.layout-social) .view-top:has(> #viewBanner[style*="none"]){padding-top:56px !important}
+#viewProfileSection.layout-mockup #viewBanner{min-height:150px !important}
+@media (max-width:1000px){
+  .layout-mockup .mock-cols{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:700px){
+  #viewProfileSection.layout-mockup #viewBanner{min-height:110px !important}
+  #viewProfileSection.layout-mockup #viewAvatar{position:relative !important;left:auto !important;top:auto !important;margin:-46px 0 0 16px !important;display:block}
+  #viewProfileSection.layout-mockup #viewName{position:static !important;display:block;max-width:calc(100% - 36px) !important;margin:8px 18px 0 !important;padding:6px 12px}
+  #viewProfileSection.layout-room{padding:24px 12px 30px}
+  #viewProfileSection.layout-room::before{left:-4px}
+  #viewProfileSection.layout-room::after{right:-4px}
+  .layout-room #roomFoot::before,.layout-room #roomFoot::after{display:none}
+  #viewProfileSection .glass{padding:16px}
+}
+html[data-theme="dark"] #pcTabs,html[data-theme="dark"] #profileSection > .pc-save{background:rgba(27,32,54,.95);color:#e8ebf7;border-color:#2a3150}
+html[data-theme="dark"] #pcTabs button{background:#27324f;color:#e8ebf7}
+html[data-theme="dark"] #pcTabs button.on{background:#3b2b48}
+html[data-theme="dark"] .pc-g{background:#1b2036;border-color:#2a3150}
+`;
+  document.head.appendChild(css);
+
+  /* ----- sort every edit card into a tab ----- */
+  const catOf = card => {
+    if (card.querySelector("#saveProfileButton")) return "save";
+    const h = card.querySelector(":scope > h3");
+    const t = h ? h.textContent : "";
+    if (/edit your profile/i.test(t)) return "basics";
+    if (/look/i.test(t)) return "look";
+    if (/sticker/i.test(t)) return "stickers";
+    if (/photo collage/i.test(t)) return "photos";
+    return "more";
+  };
+  const sortCards = () => {
+    Array.from(sec.children).forEach(c => {
+      if (!c.classList.contains("glass") || c.classList.contains("profile-top") || c.dataset.ecat) return;
+      const k = catOf(c);
+      c.dataset.ecat = k;
+      if (k === "save") {
+        c.classList.add("pc-save");
+        const done = byId("doneEditingButton");
+        if (done) done.textContent = "✓ SAVE & VIEW";
+      }
+    });
+  };
+  sortCards();
+  new MutationObserver(sortCards).observe(sec, { childList: true });
+
+  /* ----- tab bar ----- */
+  const TABS = [["basics", "👤 Basics"], ["look", "🎨 Look"], ["photos", "📸 Photos"], ["more", "⚙️ More"]];
+  const tabs = mk("div");
+  tabs.id = "pcTabs";
+  const btns = TABS.map(([k, label]) => {
+    const b = mk("button", "", label);
+    b.type = "button";
+    b.addEventListener("click", () => { setTab(k); tabs.scrollIntoView({ block: "start", behavior: "smooth" }); });
+    tabs.appendChild(b);
+    return [k, b];
+  });
+  function setTab(k) {
+    sec.dataset.etab = k;
+    btns.forEach(([key, b]) => b.classList.toggle("on", key === k));
+  }
+  const top = sec.querySelector(".profile-top");
+  (top || sec.firstElementChild).after(tabs);
+  setTab("basics");
+
+  /* ----- Look & style: group the long list ----- */
+  const sets = sec.querySelector(".studio-settings");
+  if (sets) {
+    const field = id => {
+      const el = byId(id);
+      if (!el) return null;
+      const lab = sets.querySelector('label[for="' + id + '"]');
+      const w = mk("div", "pc-f");
+      if (lab) w.appendChild(lab);
+      w.appendChild(el);
+      return w;
+    };
+    const group = (title, open, parts, cls) => {
+      const d = mk("details", "pc-g");
+      d.open = open;
+      d.appendChild(mk("summary", "", title));
+      const b = mk("div", "pc-gb " + (cls || ""));
+      parts.forEach(p => { if (p) b.appendChild(p); });
+      d.appendChild(b);
+      sets.appendChild(d);
+    };
+    group("✨ Theme", true, [sets.querySelector(".theme-options")]);
+    group("🧩 Layout, cursor & font", true, [field("layoutStyle"), field("cursorChoice"), field("fontFamily")]);
+    group("🖌 Colors", false, [field("bgColor"), field("accentColor"), field("textColor")], "pc-cols");
+    group("🖼 Pictures & sizes", false, [field("backgroundUpload"), field("bannerUpload"), field("bannerHeight"), field("bannerPos"), field("avatarSize"), field("collageCols")]);
+  }
+
+  /* open the edit page on Basics each time */
+  const prevShow = showSection;
+  showSection = function (s) {
+    prevShow(s);
+    if (s === "profile") setTab("basics");
+  };
+} catch (err) {
+  console.error("Profile customization cleanup failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
