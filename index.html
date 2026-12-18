@@ -21572,279 +21572,19 @@ html[data-theme="dark"] .nk-cal button.we{background:#3b2b48;color:#ff9ec7}
   console.error("Intake month calendar failed:", err);
 }
 // =====================================================================
-// UNKNOWN: VLOGGIES (camera + 15s/30s/1-5 min) + BMI GAUGE
-// =====================================================================
-
-/* ---------------------------------------------------------------
-   PART 1: VLOGGIES (the top Vloggies tab opens with your camera live)
----------------------------------------------------------------- */
-try {
-  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
-  const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
-  const LENGTHS = [[15, "15s"], [30, "30s"], [60, "1 min"], [120, "2 min"], [180, "3 min"], [240, "4 min"], [300, "5 min"]];
-  const MAX_MB = 50;
-  const fmt = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
-  const bitrate = s => s <= 30 ? 2.5e6 : s <= 60 ? 1.5e6 : s <= 120 ? 9e5 : 6e5;
-
-  const css = document.createElement("style");
-  css.textContent = `
-#vlogRecSection .vl-chips{display:flex;gap:6px;overflow-x:auto;margin:8px 0;scrollbar-width:none}
-#vlogRecSection .vl-chips::-webkit-scrollbar{display:none}
-#vlogRecSection .vl-chips button{flex:none;border:1px solid #d7e1f0;background:#f0f6ff;color:#607493;border-radius:999px;padding:8px 14px;font-size:13px}
-#vlogRecSection .vl-chips button.on{background:#fceaf2;border-color:#e9b9ce;font-weight:700}
-#vlogRecSection .vl-chips button:disabled{opacity:.45}
-.vl-stage{position:relative;width:100%;max-width:380px;aspect-ratio:9/16;max-height:62vh;margin:8px auto;border-radius:22px;overflow:hidden;background:#111;box-shadow:0 8px 22px rgba(0,0,0,.2)}
-.vl-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.vl-stage video.mirror{transform:scaleX(-1)}
-.vl-time{position:absolute;top:12px;left:12px;z-index:3;padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;font-weight:700;font-size:13px}
-.vl-main{display:flex;justify-content:center;align-items:center;gap:22px;margin:8px 0}
-.vl-main button{border:0;border-radius:999px;padding:11px 14px;background:var(--blue);color:var(--ink);font-size:15px}
-.vl-main .vl-rec{width:70px;height:70px;padding:0;border-radius:50%;background:#fff;border:6px solid #e9879f;box-shadow:0 4px 12px rgba(0,0,0,.2)}
-.vl-main .vl-rec.on{background:#e9879f;border-color:#fff;border-radius:20px}
-.vl-post{max-width:380px;margin:8px auto}
-.vl-post .row{display:flex;gap:8px;margin-top:8px}
-.vl-post .row button{flex:1;border:0;border-radius:14px;padding:13px;font-weight:700;color:var(--ink)}
-.vl-post .go{background:#BFC7E8}.vl-post .re{background:var(--pink)}
-.vl-links{display:flex;justify-content:center;gap:10px;margin-top:10px}
-.vl-links button{border:0;background:none;color:var(--muted);text-decoration:underline dotted;font-size:13px}
-#vlRecBtnFeed{display:block;width:100%;margin:0 0 12px;border:0;border-radius:16px;padding:13px;background:linear-gradient(135deg,#ff9ec7,#bfc7e8);color:#34445D;font-weight:800}
-`;
-  document.head.appendChild(css);
-
-  const sec = mk("section", "panel hidden");
-  sec.id = "vlogRecSection";
-  sec.innerHTML = `
-    <h2>NEW VLOG 🎥</h2>
-    <p class="subtitle">Pick how long, then tap the big button to record ♡</p>
-    <div class="vl-chips" data-len></div>
-    <div class="vl-stage">
-      <video data-live muted playsinline autoplay></video>
-      <video data-prev class="hidden" playsinline controls></video>
-      <div class="vl-time" data-time>Ready</div>
-    </div>
-    <div class="vl-main">
-      <button type="button" data-flip aria-label="Flip camera">🔄</button>
-      <button type="button" class="vl-rec" data-rec aria-label="Record"></button>
-      <span></span>
-    </div>
-    <div class="vl-post hidden" data-post>
-      <input data-cap maxlength="200" placeholder="Write a caption... #hashtags work ♡" autocomplete="off">
-      <div class="row"><button type="button" class="re" data-retake>↩ Retake</button><button type="button" class="go" data-go>POST VLOG ♡</button></div>
-    </div>
-    <p class="status" data-msg></p>
-    <div class="vl-links"><button type="button" data-feed>📺 Watch vloggies</button></div>`;
-  byId("membersSection").before(sec);
-  SECTIONS.vlogrec = "vlogRecSection";
-
-  const $ = s => sec.querySelector(s);
-  const live = $("[data-live]"), prev = $("[data-prev]"), timeEl = $("[data-time]");
-  const recBtn = $("[data-rec]"), flipBtn = $("[data-flip]"), postBox = $("[data-post]");
-  const say = (t, bad) => { const m = $("[data-msg]"); m.textContent = t || ""; m.style.color = bad ? "#b34c64" : "#557c66"; };
-
-  let stream = null, facing = "user", rec = null, chunks = [], len = 30, recording = false;
-  let t0 = 0, tick = 0, blob = null, url = "", mime = "", cancelled = false, busy = false;
-
-  /* length chips */
-  const lenBtns = LENGTHS.map(([s, l]) => {
-    const b = mk("button", s === len ? "on" : "", l);
-    b.type = "button";
-    b.addEventListener("click", () => {
-      if (recording) return;
-      len = s;
-      lenBtns.forEach(([v, x]) => x.classList.toggle("on", v === s));
-      say("");
-    });
-    $("[data-len]").appendChild(b);
-    return [s, b];
-  });
-  const lockChips = on => lenBtns.forEach(([, b]) => { b.disabled = on; });
-
-  async function startCam() {
-    stopCam();
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
-      say("This browser can't record video. Try Chrome or Safari ♡", true);
-      return;
-    }
-    try {
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true });
-      } catch (_) {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } });
-        say("Mic is off, so this will be video only.", true);
-      }
-      live.srcObject = stream;
-      live.classList.toggle("mirror", facing === "user");
-      await live.play().catch(() => {});
-      if (!/video only/.test($("[data-msg]").textContent)) say("");
-    } catch (err) {
-      say("Couldn't open the camera: " + (err.message || err) + ". Allow camera access in your browser ♡", true);
-    }
-  }
-  function stopCam() {
-    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-    window.__vlStream = null;
-    live.srcObject = null;
-  }
-
-  flipBtn.addEventListener("click", async () => {
-    if (recording || blob) return;
-    facing = facing === "user" ? "environment" : "user";
-    await startCam();
-  });
-
-  recBtn.addEventListener("click", () => { recording ? stopRec() : startRec(); });
-
-  function startRec() {
-    if (!stream || blob) return;
-    try {
-      const types = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
-      mime = types.find(t => MediaRecorder.isTypeSupported(t)) || "";
-      rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: bitrate(len), audioBitsPerSecond: 96000 } : undefined);
-      chunks = []; cancelled = false;
-      rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-      rec.onstop = finish;
-      rec.start(1000);
-      recording = true;
-      t0 = Date.now();
-      recBtn.classList.add("on");
-      lockChips(true);
-      flipBtn.disabled = true;
-      say("");
-      tick = setInterval(() => {
-        const s = (Date.now() - t0) / 1000;
-        timeEl.textContent = "● " + fmt(s) + " / " + fmt(len);
-        if (s >= len) stopRec();
-      }, 200);
-    } catch (err) {
-      say("Couldn't start recording: " + (err.message || err), true);
-    }
-  }
-  function stopRec() {
-    if (!recording) return;
-    recording = false;
-    clearInterval(tick);
-    recBtn.classList.remove("on");
-    try { rec.stop(); } catch (_) {}
-  }
-
-  function finish() {
-    lockChips(false);
-    flipBtn.disabled = false;
-    if (cancelled) { timeEl.textContent = "Ready"; return; }
-    const type = (rec && rec.mimeType) || mime || "video/webm";
-    blob = new Blob(chunks, { type: type.split(";")[0] });
-    chunks = [];
-    if (blob.size < 2000) { blob = null; say("That recording was too short. Try again ♡", true); timeEl.textContent = "Ready"; return; }
-    if (blob.size > MAX_MB * 1024 * 1024) {
-      blob = null;
-      say("That video is bigger than " + MAX_MB + " MB. Pick a shorter length and try again ♡", true);
-      timeEl.textContent = "Ready";
-      return;
-    }
-    url = URL.createObjectURL(blob);
-    prev.src = url;
-    prev.classList.remove("hidden");
-    live.classList.add("hidden");
-    stopCam();
-    postBox.classList.remove("hidden");
-    recBtn.style.display = "none";
-    flipBtn.style.display = "none";
-    timeEl.textContent = "Preview ✦ " + (blob.size / 1048576).toFixed(1) + " MB";
-    say("");
-  }
-
-  function resetRec(restart) {
-    if (url) URL.revokeObjectURL(url);
-    url = ""; blob = null; chunks = [];
-    prev.pause(); prev.removeAttribute("src"); prev.load();
-    prev.classList.add("hidden");
-    live.classList.remove("hidden");
-    postBox.classList.add("hidden");
-    $("[data-cap]").value = "";
-    recBtn.style.display = ""; flipBtn.style.display = "";
-    timeEl.textContent = "Ready";
-    if (restart) startCam();
-  }
-  $("[data-retake]").addEventListener("click", () => resetRec(true));
-
-  $("[data-go]").addEventListener("click", async () => {
-    if (!blob || busy || !currentProfile) return;
-    busy = true;
-    const go = $("[data-go]");
-    go.disabled = true;
-    say("Uploading your vlog... this can take a minute ⏳");
-    try {
-      const ext = /mp4/.test(blob.type) ? "mp4" : "webm";
-      const path = currentProfile.id + "/vlog-" + Date.now() + "-" + Math.floor(Math.random() * 100000) + "." + ext;
-      const up = await db.storage.from("profile-images").upload(path, blob, { contentType: blob.type, upsert: false });
-      if (up.error) throw up.error;
-      const link = db.storage.from("profile-images").getPublicUrl(path).data.publicUrl;
-      const { error } = await db.from("vlogs").insert({
-        user_id: currentProfile.id, video_url: link, caption: $("[data-cap]").value.trim().slice(0, 200) || null
-      });
-      if (error) throw error;
-      ping("Vlog posted! ♡");
-      say("");
-      resetRec(false);
-      allowFeed = true;
-      showSection("vlogs");
-    } catch (err) {
-      say(err.message || String(err), true);
-    }
-    go.disabled = false;
-    busy = false;
-  });
-
-  /* Vloggies tab -> camera. "Watch vloggies" -> the feed. */
-  let allowFeed = false;
-  $("[data-feed]").addEventListener("click", () => { allowFeed = true; showSection("vlogs"); });
-
-  const baseShow = showSection;
-  showSection = function (s) {
-    if (s === "vlogs" && !allowFeed) s = "vlogrec";
-    allowFeed = false;
-    if (s !== "vlogrec") {
-      if (recording) { cancelled = true; stopRec(); }
-      stopCam();
-    }
-    baseShow(s);
-    if (s === "vlogrec" && !blob) startCam();
-  };
-
-  /* a "Record" button on top of the feed */
-  const feedSec = byId("vlogFeedSection");
-  if (feedSec) {
-    const b = mk("button", "", "🎥 Record a vlog");
-    b.type = "button";
-    b.id = "vlRecBtnFeed";
-    b.addEventListener("click", () => showSection("vlogrec"));
-    feedSec.prepend(b);
-  }
-
-  /* stop everything when the page is hidden or you log out */
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden && !recording && !blob && !sec.classList.contains("hidden")) stopCam();
-    else if (!document.hidden && !blob && !recording && !sec.classList.contains("hidden") && !stream) startCam();
-  });
-  byId("logoutButton").addEventListener("click", () => {
-    if (recording) { cancelled = true; stopRec(); }
-    stopCam();
-    resetRec(false);
-  });
-} catch (err) {
-  console.error("Vloggies recorder failed:", err);
-}
-
-// =====================================================================
-// PART 2: BMI GAUGE inside the Journal "Weight" tab (no new tab)
+// BMI GAUGE inside the Journal "Weight" tab (no new tab)
+// Paste this whole block right ABOVE the line:  async function deleteAccount() {
+// It must come AFTER the Journal / Intake blocks. No SQL needed.
 // =====================================================================
 try {
   const sec = byId("journalSection"), main = byId("jrMain"), tabs = sec && sec.querySelector(".jr-tabs");
   if (!tabs) throw new Error("Journal tab not found. Paste this after the Journal blocks.");
 
   const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const NS = "http://www.w3.org/2000/svg";
 
-  /* ---------- the 8 official categories, lowest to highest ---------- */
+  /* ---------- the 8 official categories, lowest to highest ----------
+     lo/hi = BMI range used to place the marker, a = degrees of the arc each one gets */
   const CATS = [
     { n: "Severe Underweight",   r: "≤ 15.9",      lo: 10,   hi: 16,   a: 20, c: "#2a4fa3" },
     { n: "Moderate Underweight", r: "16.0 – 16.9", lo: 16,   hi: 17,   a: 18, c: "#3a74d9" },
@@ -21856,8 +21596,9 @@ try {
     { n: "Obese Class III",      r: "≥ 40.0",      lo: 40,   hi: 50,   a: 14, c: "#b3261e" }
   ];
   let acc = 0;
-  CATS.forEach(c => { c.s = acc; acc += c.a; });
+  CATS.forEach(c => { c.s = acc; acc += c.a; });           // start angle of each segment (0..180)
 
+  /* category from the BMI rounded to 1 decimal, so it always matches the number shown */
   const catIndex = bmi1 => {
     if (bmi1 < 16) return 0;
     if (bmi1 < 17) return 1;
@@ -21868,6 +21609,7 @@ try {
     if (bmi1 < 40) return 6;
     return 7;
   };
+  /* BMI -> angle on the arc (0 = far left, 180 = far right) */
   const angleFor = bmi => {
     if (!(bmi > 0)) return 0;
     const b = Math.min(50, Math.max(10, bmi));
@@ -21944,7 +21686,7 @@ html[data-theme="dark"] .bm-ok{background:#1f3a2b}
     s += '<text class="bm-val" x="200" y="190" font-size="44" text-anchor="middle" opacity=".7">0.0</text>';
     s += '<g class="bm-mk" style="transform:rotate(0deg)"><circle cx="' + (CX - R) + '" cy="' + CY + '" r="9" fill="' + CATS[0].c + '" stroke="#fff" stroke-width="3.5"/></g>';
     s += "</svg>";
-    wrap.innerHTML = s;
+    wrap.innerHTML = s;                                   // built only from fixed text + numbers
     const mkEl = wrap.querySelector(".bm-mk"), valEl = wrap.querySelector(".bm-val"), dot = mkEl.firstChild;
     let shown = 0, raf = 0;
     return {
@@ -22038,6 +21780,7 @@ html[data-theme="dark"] .bm-ok{background:#1f3a2b}
       name.style.color = idx >= 0 ? CATS[idx].c : "";
       hint.textContent = idx >= 0 ? "" : "Enter your height and weight to see your BMI ♡";
 
+      /* weight range that lands in BMI 18.5 – 24.9 for this height */
       let m = 0;
       if (st.metric) { const h = parseFloat(fCm.i.value); if (h >= 90 && h <= 250) m = h / 100; }
       else { const inch = (parseFloat(fFt.i.value) || 0) * 12 + (parseFloat(fIn.i.value) || 0); if (inch >= 36 && inch <= 96) m = inch * 0.0254; }
@@ -22050,6 +21793,7 @@ html[data-theme="dark"] .bm-ok{background:#1f3a2b}
       try { localStorage.setItem(KEY, JSON.stringify({ u: st.metric ? "met" : "imp", ft: fFt.i.value, inch: fIn.i.value, cm: fCm.i.value })); } catch (_) {}
     };
 
+    /* switch units and convert what's typed so the numbers stay accurate */
     const setUnit = metric => {
       if (metric === st.metric) return;
       const w = parseFloat(fW.i.value);
@@ -22071,6 +21815,7 @@ html[data-theme="dark"] .bm-ok{background:#1f3a2b}
     fFt.i.value = st.ft; fIn.i.value = st.inch; fCm.i.value = st.cm;
     paintUnits(); refresh();
 
+    /* start the weight box with your latest journal weight (in the unit you picked) */
     try {
       const { data } = await db.from("journal_entries").select("weight, unit").eq("user_id", uid).gt("weight", 0)
         .order("entry_date", { ascending: false }).order("created_at", { ascending: false }).limit(1);
@@ -22086,7 +21831,7 @@ html[data-theme="dark"] .bm-ok{background:#1f3a2b}
     return card;
   }
 
-  /* ---------- top of the Weight tab, every time it draws ---------- */
+  /* ---------- put it at the top of the Weight tab, every time it draws ---------- */
   const weightOpen = () => { const b = tabs.querySelector('button[data-v="weight"]'); return !!b && b.classList.contains("on"); };
   let building = false;
   new MutationObserver(async () => {
