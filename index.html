@@ -21571,27 +21571,637 @@ html[data-theme="dark"] .nk-cal button.we{background:#3b2b48;color:#ff9ec7}
 } catch (err) {
   console.error("Intake month calendar failed:", err);
 }
+// =====================================================================
+// UNKNOWN: VLOGGIES (camera + 15s/30s/1-5 min) + CUTE WEIGHT LOG (height, gender, BMI)
+// Paste this WHOLE block right ABOVE the line:  async function deleteAccount() {
+// (after the Journal / Intake blocks). No new SQL needed.
+// =====================================================================
+
 /* ---------------------------------------------------------------
-   PART 1: VLOGS (members can upload + watch, like, comment)
+   PART 1: VLOGGIES TAB (top button -> opens with your camera live)
 ---------------------------------------------------------------- */
 try {
   const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
   const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
-  const blocked = id => { try { return SF.BLOCKED.has(id); } catch (_) { return false; } };
-  const MAX_VIDEO = 45 * 1024 * 1024;
+  const LENGTHS = [[15, "15s"], [30, "30s"], [60, "1 min"], [120, "2 min"], [180, "3 min"], [240, "4 min"], [300, "5 min"]];
+  const MAX_MB = 50;
+  const fmt = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+  const bitrate = s => s <= 30 ? 2.5e6 : s <= 60 ? 2e6 : s <= 120 ? 1.4e6 : 1e6; // keeps 5 min under ~40 MB
+
+  const css = document.createElement("style");
+  css.textContent = `
+.vx-cam{margin:0 0 16px;padding:12px;border-radius:26px;background:linear-gradient(135deg,#fff0f6,#eaf4ff);border:2px solid #f5c6d8;box-shadow:0 5px 0 #f5c6d8;text-align:center}
+.vx-cam h3{margin:2px 0 8px;font-family:"DM Serif Display",serif;font-size:22px;color:#704C60}
+.vx-stage{position:relative;width:100%;max-width:340px;margin:0 auto;aspect-ratio:9/16;max-height:62vh;border-radius:22px;overflow:hidden;background:#222;border:4px solid #fff;box-shadow:0 0 0 3px #f5c6d8}
+.vx-stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.vx-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;color:#fff;font-size:14px;line-height:1.5;text-align:center;z-index:2}
+.vx-time{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:3;padding:3px 14px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;font-weight:700;font-size:14px;display:none}
+.vx-time.on{display:block}
+.vx-time::before{content:"● ";color:#ff5a7a}
+.vx-prog{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(255,255,255,.3);z-index:3}
+.vx-prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9ec7,#bfc7e8)}
+.vx-chips{display:flex;gap:6px;overflow-x:auto;margin:12px 0 6px;justify-content:safe center;scrollbar-width:none}
+.vx-chips::-webkit-scrollbar{display:none}
+.vx-chips button{flex:none;border:1px solid #d7e1f0;background:#fff;color:#607493;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700}
+.vx-chips button.on{background:#fceaf2;border-color:#e9879f;color:#704C60;box-shadow:0 0 0 2px #fff,0 0 0 4px #f5c6d8}
+.vx-chips button:disabled{opacity:.45}
+.vx-ctl{display:flex;align-items:center;justify-content:center;gap:22px;margin-top:8px}
+.vx-ctl .s{width:48px;height:48px;border:0;border-radius:50%;background:#fff;color:#34445D;font-size:20px;box-shadow:0 3px 8px rgba(0,0,0,.15)}
+.vx-rec{width:72px;height:72px;border-radius:50%;border:6px solid #ff9ec7;background:#fff;padding:0;position:relative;box-shadow:0 5px 14px rgba(233,135,159,.4)}
+.vx-rec::after{content:"";position:absolute;inset:8px;border-radius:50%;background:#ff5a7a;transition:all .2s}
+.vx-rec.on::after{inset:18px;border-radius:8px}
+.vx-note{font-size:12px;color:#8996AA;margin:8px 0 0}
+.vx-rev{display:none}
+.vx-rev video{display:block;width:100%;max-width:340px;max-height:56vh;margin:0 auto;border-radius:22px;background:#000;border:4px solid #fff;box-shadow:0 0 0 3px #f5c6d8}
+.vx-rev input{margin:10px auto 6px;max-width:340px}
+.vx-btnrow{display:flex;gap:8px;justify-content:center;margin-top:6px}
+.vx-btnrow button{border:0;border-radius:999px;padding:12px 22px;font-weight:700;background:#fff;color:#34445D}
+.vx-btnrow .go{background:linear-gradient(135deg,#ff9ec7,#bfc7e8)}
+.vx-feed{display:grid;gap:16px}
+.vx-card{padding:14px;border-radius:22px;background:#fffdfb;border:1px solid #eee5dc;text-align:left;color:var(--ink)}
+.vx-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.vx-head img{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid var(--pink);background:var(--blue)}
+.vx-head .m{font-size:12px;color:var(--muted)}
+.vx-card video{display:block;width:100%;max-height:70vh;border-radius:16px;background:#000}
+.vx-cap{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.vx-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.vx-acts button{border:0;border-radius:999px;padding:8px 15px;background:var(--blue);color:var(--ink)}
+.vx-acts button.on{background:var(--pink);font-weight:700}
+.vx-acts button.d{background:#fde4ea}
+.vx-cm{margin-top:10px;padding-top:8px;border-top:1px dashed #dce7f5}
+.vx-c{padding:4px 0;font-size:14px;overflow-wrap:anywhere}
+.vx-cf{display:flex;gap:6px;margin-top:6px}
+.vx-cf input{margin:0;flex:1;min-width:0}
+.vx-cf button{border:0;border-radius:12px;padding:0 14px;background:var(--blue);color:var(--ink)}
+.vx-lab{margin:16px 0 8px;font-weight:700;color:#687b9c}
+html[data-theme="dark"] .vx-card{background:#1b2036}
+html[data-theme="dark"] .vx-cam{background:linear-gradient(135deg,#2a2140,#1d2a44);border-color:#3d4776;box-shadow:0 5px 0 #3d4776}
+html[data-theme="dark"] .vx-cam h3{color:#f1d7e6}
+`;
+  document.head.appendChild(css);
+
+  /* ---------- top tab + page ---------- */
+  const oldNav = byId("vloggiesNav"); if (oldNav) oldNav.remove();
+  const nav = mk("button", "", "Vlogs 🎬"); nav.type = "button"; nav.id = "vloggiesNav";
+  byId("community").querySelector(".community-nav").prepend(nav);
+  nav.addEventListener("click", () => showSection("vlogs"));
 
   let sec = byId("vlogFeedSection");
-  let created = false;
-  if (!sec) {
-    sec = mk("section", "panel hidden");
-    sec.id = "vlogFeedSection";
-    byId("membersSection").before(sec);
-    created = true;
-  }
+  if (!sec) { sec = mk("section", "panel hidden"); sec.id = "vlogFeedSection"; byId("membersSection").before(sec); }
+  sec.replaceChildren();
   SECTIONS.vlogs = "vlogFeedSection";
 
-  if (created) {
-    sec.innerHTML = '<h2>VLOGGIES 🎀</h2><p class="subtitle">Share little video moments ♡</p>' +
-      '<button type="button" class="primary full" id="vgPost">🎬 Post a vlog</button>' +
-      '<div id="vgFeed" style="margin-top:14px">Loading...</div>';
+  sec.innerHTML = `
+    <div class="vx-cam">
+      <h3>🎥 Make a vlog</h3>
+      <div data-live>
+        <div class="vx-stage">
+          <video data-pre muted playsinline></video>
+          <div class="vx-msg" data-msg>Opening your camera...</div>
+          <div class="vx-time" data-time>0:00</div>
+          <div class="vx-prog"><i data-bar></i></div>
+        </div>
+        <div class="vx-chips" data-lens></div>
+        <div class="vx-ctl">
+          <button type="button" class="s" data-gal title="Pick from gallery">🖼</button>
+          <button type="button" class="vx-rec" data-rec aria-label="Record"></button>
+          <button type="button" class="s" data-flip title="Flip camera">🔄</button>
+        </div>
+        <input type="file" accept="video/*" class="hidden" data-file>
+        <p class="vx-note" data-note></p>
+      </div>
+      <div class="vx-rev" data-rev>
+        <video data-play controls playsinline></video>
+        <input data-cap maxlength="200" placeholder="Add a caption... ♡ #hashtags work" autocomplete="off">
+        <div class="vx-btnrow"><button type="button" data-retake>↩ Retake</button><button type="button" class="go" data-post>POST VLOG ♡</button></div>
+        <p class="status" data-pmsg></p>
+      </div>
+    </div>
+    <div class="vx-lab">Latest vlogs ♡</div>
+    <div class="vx-feed" data-feed>Loading...</div>`;
+  const $ = s => sec.querySelector(s);
+  const pre = $("[data-pre]"), msg = $("[data-msg]"), timeEl = $("[data-time]"), bar = $("[data-bar]"), recBtn = $("[data-rec]");
+
+  /* ---------- length chips ---------- */
+  let secs = 30, lenBtns = [];
+  const lens = $("[data-lens]");
+  LENGTHS.forEach(([v, l]) => {
+    const b = mk("button", v === secs ? "on" : "", l); b.type = "button";
+    b.addEventListener("click", () => { if (recording) return; secs = v; lenBtns.forEach(([x, y]) => y.classList.toggle("on", x === v)); note(); });
+    lens.appendChild(b); lenBtns.push([v, b]);
+  });
+  const note = () => { $("[data-note]").textContent = "Records up to " + (secs < 60 ? secs + " seconds" : (secs / 60) + " min") + ". Tap the red button to start, tap again to stop early."; };
+  note();
+
+  /* ---------- camera ---------- */
+  let stream = null, facing = "user", rec = null, chunks = [], recording = false, t0 = 0, tick = 0, cancelled = false, result = null;
+
+  async function startCam() {
+    if (stream || !currentProfile) return;
+    $("[data-live]").style.display = ""; $("[data-rev]").style.display = "none";
+    msg.style.display = "flex"; msg.textContent = "Opening your camera...";
+    if (!navigator.mediaDevices || !window.MediaRecorder) { msg.textContent = "Recording isn't supported in this browser. Use the 🖼 button to pick a video."; return; }
+    try {
+      try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true }); }
+      catch (_) { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } }); note(); $("[data-note]").textContent = "Mic is off, so this vlog will have no sound."; }
+      pre.srcObject = stream; pre.style.transform = facing === "user" ? "scaleX(-1)" : "";
+      await pre.play().catch(() => {});
+      msg.style.display = "none";
+    } catch (err) {
+      stream = null;
+      msg.textContent = "Camera is blocked. Allow camera + microphone for this site in your browser settings, or tap 🖼 to pick a video.";
+    }
   }
+  function stopCam() {
+    if (recording) { cancelled = true; try { rec.stop(); } catch (_) {} stopTimer(); }
+    if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    pre.srcObject = null;
+  }
+  function stopTimer() { clearInterval(tick); recording = false; recBtn.classList.remove("on"); timeEl.classList.remove("on"); bar.style.width = "0"; lenBtns.forEach(([, b]) => { b.disabled = false; }); }
+
+  $("[data-flip]").addEventListener("click", async () => { if (recording) return; facing = facing === "user" ? "environment" : "user"; stopCam(); await startCam(); });
+
+  recBtn.addEventListener("click", () => {
+    if (!stream) { startCam(); return; }
+    if (recording) { try { rec.stop(); } catch (_) {} return; }
+    const types = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+    const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || "";
+    try { rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: bitrate(secs) } : { videoBitsPerSecond: bitrate(secs) }); }
+    catch (err) { ping("Couldn't start recording: " + (err.message || err)); return; }
+    chunks = []; cancelled = false;
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = () => {
+      stopTimer();
+      if (cancelled) return;
+      const type = (rec.mimeType || "video/webm").split(";")[0];
+      const blob = new Blob(chunks, { type });
+      if (blob.size < 2000) { ping("That was too short. Try again ♡"); return; }
+      review(blob, type.includes("mp4") ? "mp4" : "webm", Math.min(secs, (Date.now() - t0) / 1000));
+    };
+    rec.start(1000);
+    recording = true; t0 = Date.now();
+    recBtn.classList.add("on"); timeEl.classList.add("on"); lenBtns.forEach(([, b]) => { b.disabled = true; });
+    tick = setInterval(() => {
+      const s = (Date.now() - t0) / 1000;
+      timeEl.textContent = fmt(s) + " / " + fmt(secs);
+      bar.style.width = Math.min(100, s / secs * 100) + "%";
+      if (s >= secs) { try { rec.stop(); } catch (_) {} }
+    }, 200);
+  });
+
+  /* ---------- gallery video ---------- */
+  $("[data-gal]").addEventListener("click", () => $("[data-file]").click());
+  $("[data-file]").addEventListener("change", e => {
+    const f = e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    if (!f.type.startsWith("video/")) { ping("Please choose a video ♡"); return; }
+    if (f.size > MAX_MB * 1048576) { ping("That video is over " + MAX_MB + " MB. Pick a shorter one ♡"); return; }
+    const u = URL.createObjectURL(f), v = document.createElement("video");
+    v.preload = "metadata";
+    v.onloadedmetadata = () => {
+      URL.revokeObjectURL(u);
+      if (v.duration > 302) { ping("Vlogs can be up to 5 minutes. That one is " + fmt(v.duration) + " ♡"); return; }
+      const ext = (f.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
+      review(f, ext, v.duration);
+    };
+    v.onerror = () => { URL.revokeObjectURL(u); review(f, (f.name.split(".").pop() || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4", 0); };
+    v.src = u;
+  });
+
+  /* ---------- review + post ---------- */
+  function review(blob, ext, dur) {
+    if (result) URL.revokeObjectURL(result.url);
+    result = { blob, ext, url: URL.createObjectURL(blob), dur };
+    stopCam();
+    $("[data-live]").style.display = "none";
+    $("[data-rev]").style.display = "block";
+    $("[data-play]").src = result.url;
+    $("[data-cap]").value = "";
+    showMessage("vxPmsg", "");
+  }
+  $("[data-pmsg]").id = "vxPmsg";
+  $("[data-retake]").addEventListener("click", () => {
+    if (result) { URL.revokeObjectURL(result.url); result = null; }
+    $("[data-play]").removeAttribute("src");
+    startCam();
+  });
+  $("[data-post]").addEventListener("click", async () => {
+    if (!result || !currentProfile) return;
+    const b = $("[data-post]");
+    if (result.blob.size > MAX_MB * 1048576) { showMessage("vxPmsg", "This vlog is " + Math.round(result.blob.size / 1048576) + " MB (limit " + MAX_MB + "). Retake with a shorter length ♡", true); return; }
+    b.disabled = true; showMessage("vxPmsg", "Uploading... this can take a minute ⏳");
+    try {
+      const path = currentProfile.id + "/vlog-" + Date.now() + "-" + Math.floor(Math.random() * 100000) + "." + result.ext;
+      const ct = result.blob.type ? result.blob.type.split(";")[0] : (result.ext === "mp4" ? "video/mp4" : "video/webm");
+      const up = await db.storage.from("profile-images").upload(path, result.blob, { contentType: ct, upsert: false });
+      if (up.error) throw up.error;
+      const url = db.storage.from("profile-images").getPublicUrl(path).data.publicUrl;
+      const { error } = await db.from("vlogs").insert({ user_id: currentProfile.id, video_url: url, caption: $("[data-cap]").value.trim().slice(0, 200) || null });
+      if (error) throw error;
+      URL.revokeObjectURL(result.url); result = null;
+      $("[data-play]").removeAttribute("src");
+      ping("Vlog posted! ♡");
+      showMessage("vxPmsg", "");
+      await startCam();
+      loadFeed();
+    } catch (err) { showMessage("vxPmsg", err.message || String(err), true); }
+    b.disabled = false;
+  });
+
+  /* ---------- feed ---------- */
+  let tok = 0;
+  async function loadFeed() {
+    if (!currentProfile) return;
+    const my = ++tok, feed = $("[data-feed]");
+    const { data, error } = await db.from("vlogs").select("*").order("created_at", { ascending: false }).limit(30);
+    if (my !== tok) return;
+    if (error) { feed.textContent = error.message; return; }
+    const rows = (data || []).filter(r => safeUrl(r.video_url));
+    if (!rows.length) { feed.textContent = "No vlogs yet. Be the first to post one ♡"; return; }
+    const ids = rows.map(r => String(r.id));
+    const [lr, cr] = await Promise.all([
+      db.from("vlog_likes").select("vlog_id, user_id").in("vlog_id", ids),
+      db.from("vlog_comments").select("vlog_id").in("vlog_id", ids)
+    ]);
+    await ensureProfiles(rows.map(r => r.user_id));
+    if (my !== tok) return;
+    const me = currentProfile.id;
+    feed.replaceChildren();
+    rows.forEach(r => {
+      const key = String(r.id), p = profileCache.get(r.user_id);
+      const likes = new Set((lr.data || []).filter(l => String(l.vlog_id) === key).map(l => l.user_id));
+      let cc = (cr.data || []).filter(c => String(c.vlog_id) === key).length, liked = likes.has(me);
+      const card = mk("article", "vx-card vl-card");
+      const head = mk("div", "vx-head vl-head");
+      const av = document.createElement("img"); av.src = safeUrl(p && p.avatar_url) || PLACEHOLDER_AVATAR; av.alt = "";
+      const who = mk("div"); who.appendChild(profileLink(r.user_id, nameOfProfile(p)));
+      who.appendChild(mk("div", "m", new Date(r.created_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })));
+      head.append(av, who); card.appendChild(head);
+      const v = document.createElement("video"); v.src = r.video_url; v.controls = true; v.playsInline = true; v.preload = "metadata"; card.appendChild(v);
+      if (r.caption) card.appendChild(mk("p", "vx-cap post-body", r.caption));
+
+      const acts = mk("div", "vx-acts"), lb = mk("button"), cb = mk("button");
+      lb.type = cb.type = "button";
+      const pl = () => { lb.className = liked ? "on" : ""; lb.textContent = (liked ? "♥ " : "♡ ") + likes.size; };
+      const pc = () => { cb.textContent = "💬 " + cc; };
+      pl(); pc(); acts.append(lb, cb);
+      if (r.user_id === me) {
+        const d = mk("button", "d", "🗑 Delete"); d.type = "button";
+        d.addEventListener("click", async () => {
+          if (!confirm("Delete this vlog? This can't be undone.")) return;
+          const { error: e } = await db.from("vlogs").delete().eq("id", r.id).eq("user_id", me);
+          if (e) { ping(e.message); return; }
+          card.remove();
+        });
+        acts.appendChild(d);
+      }
+      card.appendChild(acts);
+      lb.addEventListener("click", async () => {
+        lb.disabled = true;
+        const { error: e } = liked
+          ? await db.from("vlog_likes").delete().eq("vlog_id", key).eq("user_id", me)
+          : await db.from("vlog_likes").insert({ vlog_id: key, user_id: me });
+        lb.disabled = false;
+        if (e) { ping(e.message); return; }
+        liked = !liked; liked ? likes.add(me) : likes.delete(me); pl();
+      });
+
+      const pane = mk("div", "vx-cm hidden"), list = mk("div"), form = mk("div", "vx-cf");
+      const inp = document.createElement("input"); inp.maxLength = 300; inp.placeholder = "Say something sweet..."; inp.autocomplete = "off";
+      const send = mk("button", "", "Send ♡"); send.type = "button";
+      form.append(inp, send); pane.append(list, form); card.appendChild(pane);
+      const line = c => { const l = mk("div", "vx-c"), s = mk("strong"); s.appendChild(profileLink(c.user_id, nameOfProfile(profileCache.get(c.user_id)))); l.append(s, ": " + c.content); list.appendChild(l); };
+      let loaded = false;
+      cb.addEventListener("click", async () => {
+        pane.classList.toggle("hidden");
+        if (loaded || pane.classList.contains("hidden")) return;
+        loaded = true;
+        const { data: cs } = await db.from("vlog_comments").select("*").eq("vlog_id", key).order("created_at", { ascending: true });
+        await ensureProfiles((cs || []).map(c => c.user_id));
+        (cs || []).forEach(line);
+      });
+      const post = async () => {
+        const t = inp.value.trim(); if (!t) return;
+        send.disabled = true;
+        const { data: row, error: e } = await db.from("vlog_comments").insert({ vlog_id: key, user_id: me, content: t.slice(0, 300) }).select().single();
+        send.disabled = false;
+        if (e) { ping(e.message); return; }
+        await ensureProfiles([me]); line(row); cc++; pc(); inp.value = "";
+      };
+      send.addEventListener("click", post);
+      inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); post(); } });
+      feed.appendChild(card);
+    });
+  }
+
+  const baseShowV = showSection;
+  showSection = function (s) {
+    baseShowV(s);
+    if (s === "vlogs") { if (!result) startCam(); loadFeed(); }
+    else { stopCam(); sec.querySelectorAll(".vx-card video").forEach(v => v.pause()); }
+  };
+  byId("logoutButton").addEventListener("click", () => {
+    stopCam(); tok++;
+    if (result) { URL.revokeObjectURL(result.url); result = null; }
+    $("[data-feed]").replaceChildren();
+  });
+} catch (err) {
+  console.error("Vloggies tab failed:", err);
+}
+
+/* ---------------------------------------------------------------
+   PART 2: CUTE WEIGHT LOG (Journal -> Weight): height, gender, BMI
+   Saved weigh-ins live in your journal_entries table (private).
+   Height / gender / goal are saved on this device.
+---------------------------------------------------------------- */
+try {
+  const jsec = byId("journalSection"), main = byId("jrMain"), tabs = jsec && jsec.querySelector(".jr-tabs");
+  if (!tabs) throw new Error("Journal tab not found. Paste this after the Journal blocks.");
+  const old = Array.from(tabs.children).find(b => /Weight/.test(b.textContent));
+  if (!old) throw new Error("Weight button not found.");
+  const btn = old.cloneNode(true); old.replaceWith(btn);
+
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
+  const KG = 0.45359237, r1 = n => Math.round(n * 10) / 10, clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+  const toKg = (v, u) => u === "kg" ? v : v * KG, fromKg = (k, u) => u === "kg" ? k : k / KG;
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const DEF = { g: "", hcm: 0, unit: "lb", hu: "ftin", goalKg: 0, mascot: "🐰", hide: false };
+  const key = () => "wlCfg:" + currentProfile.id;
+  const loadCfg = () => { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(key()) || "{}")); } catch (_) { return { ...DEF }; } };
+  const saveCfg = c => { try { localStorage.setItem(key(), JSON.stringify(c)); } catch (_) {} };
+
+  const LINES = ["Tiny steps still move you forward ♡", "Be as kind to yourself as you are to your friends 🌸", "Drink some water and smile, you've got this 💧", "Your worth isn't a number ✨", "Progress isn't always a straight line 🎀", "You showed up today. That counts! 🌷", "Rest is part of the plan too 🌙", "Strong, soft and glowing, that's you 🦋", "Celebrate the small wins today 🍓", "Healthy habits, happy heart 💗", "You're doing better than you think ☁️", "Fuel your body, love your body 🍑"];
+  const MASCOTS = ["🐰", "🐻", "🐱", "🦊", "🐣", "🦄"];
+  const THEME = { f: ["#ffe0ee", "#fff3e0"], m: ["#dcebfa", "#e3f7ec"], o: ["#e8e4f5", "#ffd9e6"], "": ["#fff0f6", "#eaf4ff"] };
+
+  const css = document.createElement("style");
+  css.textContent = `
+.wl{position:relative;--a:#fff0f6;--b:#eaf4ff}
+.wl-hero{position:relative;overflow:hidden;border-radius:28px;padding:18px 14px 16px;text-align:center;background:linear-gradient(135deg,var(--a),var(--b));border:3px solid #fff;box-shadow:0 0 0 3px #f5c6d8,0 10px 24px rgba(233,135,159,.25);margin:6px 4px 16px}
+.wl-hero::before{content:"";position:absolute;top:-8px;left:50%;width:90px;height:22px;transform:translateX(-50%) rotate(-3deg);background:repeating-linear-gradient(45deg,#f4a7b9 0 7px,rgba(255,255,255,.7) 7px 14px);border-radius:4px;opacity:.9}
+.wl-fl{position:absolute;font-size:20px;opacity:.7;pointer-events:none}
+.wl-fl:nth-child(1){left:8%;top:18%}.wl-fl:nth-child(2){right:9%;top:12%}.wl-fl:nth-child(3){left:14%;bottom:12%}.wl-fl:nth-child(4){right:12%;bottom:18%}
+@media (prefers-reduced-motion:no-preference){.wl-fl{animation:wlBob 3.4s ease-in-out infinite}.wl-fl:nth-child(2n){animation-delay:-1.6s}.wl-mas{animation:wlHop 2.4s ease-in-out infinite}}
+@keyframes wlBob{50%{transform:translateY(-7px) rotate(8deg)}}
+@keyframes wlHop{0%,100%{transform:translateY(0)}40%{transform:translateY(-10px) scale(1.06)}}
+.wl-mas{font-size:64px;line-height:1.1;display:block}
+.wl-say{display:inline-block;max-width:92%;margin-top:8px;padding:10px 16px;border-radius:20px;background:#fff;color:#704C60;font-weight:700;font-size:15px;line-height:1.4;box-shadow:0 3px 0 #f5c6d8;position:relative}
+.wl-say::before{content:"";position:absolute;top:-8px;left:50%;margin-left:-8px;border:8px solid transparent;border-top:0;border-bottom-color:#fff}
+.wl-card{position:relative;margin:12px 4px;padding:14px;border-radius:24px;background:#fffdfb;border:2px solid #dce7f5;box-shadow:0 4px 0 #dce7f5;color:#34445D}
+.wl-card h4{margin:0 0 8px;display:inline-block;padding:3px 14px;border-radius:999px;background:#bfc7e8;color:#fff;font-size:14px}
+.wl-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.wl-stats div{background:#f7faff;border-radius:16px;padding:9px 4px;text-align:center;font-size:12px;color:#8996AA}
+.wl-stats b{display:block;font-size:20px;color:#34445D}
+.wl-row{display:flex;gap:8px;align-items:center}.wl-row input,.wl-row select{margin:0;min-width:0;flex:1}
+.wl-go{width:100%;border:0;border-radius:18px;padding:14px;margin-top:10px;background:linear-gradient(135deg,#ff9ec7,#bfc7e8);color:#34445D;font-weight:800;font-size:15px;box-shadow:0 4px 0 #e9b9ce}
+.wl-go:active{transform:translateY(3px);box-shadow:0 1px 0 #e9b9ce}
+.wl-sub{font-size:12px;font-weight:700;letter-spacing:.5px;opacity:.65;margin:12px 0 6px}
+.wl-gauge{position:relative;height:16px;border-radius:99px;margin:14px 6px 6px;background:linear-gradient(90deg,#a9c9e9 0 14%,#a8e6cf 14% 40%,#ffe9a8 40% 60%,#ffb3c9 60% 100%)}
+.wl-gauge i{position:absolute;top:-9px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:#fff;border:3px solid #34445D;font-style:normal;font-size:15px;line-height:24px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.wl-scale{display:flex;justify-content:space-between;font-size:10px;color:#8996AA;margin:0 2px}
+.wl-bmi{font-size:38px;font-weight:800;line-height:1}
+.wl-pill{display:inline-block;margin:6px 6px 0 0;padding:3px 12px;border-radius:999px;background:#fceaf2;font-size:12px;font-weight:700;color:#704C60}
+.wl-tip{margin:8px 0 0;padding:9px 12px;border-radius:14px;background:#fff7d9;font-size:13px;line-height:1.5}
+.wl-prog{height:16px;border-radius:99px;background:#f5e5ef;overflow:hidden;margin:6px 0}
+.wl-prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb3d1,#bfc7e8,#a9c9e9);transition:width .7s}
+.wl-badges{display:flex;flex-wrap:wrap;gap:8px}
+.wl-badges span{padding:6px 12px;border-radius:999px;background:#f7faff;font-size:13px;font-weight:700}
+.wl-badges span.off{opacity:.35;filter:grayscale(1)}
+.wl-chart svg{width:100%;display:block}
+.wl-hist{display:flex;justify-content:space-between;align-items:center;padding:8px 2px;border-bottom:1.5px dashed #e8e0e8;font-size:14px}
+.wl-hist button{border:0;background:none;color:#b8a5b0;font-size:15px}
+.wl-hide .wl-n{filter:blur(7px);user-select:none}
+.wl-set>summary{cursor:pointer;font-weight:700;color:#687b9c;padding:2px 0}
+.wl-conf{position:fixed;top:-30px;z-index:100070;font-size:24px;pointer-events:none;animation:wlFall linear forwards}
+@keyframes wlFall{to{transform:translateY(110vh) rotate(360deg)}}
+.wl-note{font-size:12px;color:#8996AA;line-height:1.5;margin:14px 6px}
+html[data-theme="dark"] .wl-card{background:#1b2036;border-color:#2a3150;box-shadow:0 4px 0 #2a3150;color:#e8ebf7}
+html[data-theme="dark"] .wl-stats div,html[data-theme="dark"] .wl-badges span{background:#27324f;color:#aab4d0}
+html[data-theme="dark"] .wl-stats b{color:#e8ebf7}
+html[data-theme="dark"] .wl-tip{background:#3a3520}
+`;
+  document.head.appendChild(css);
+
+  const confetti = () => {
+    for (let i = 0; i < 28; i++) {
+      const c = mk("span", "wl-conf", ["💖", "✨", "🌸", "⭐", "🎀", "🦋"][i % 6]);
+      c.style.left = Math.random() * 96 + "vw"; c.style.animationDuration = (2.4 + Math.random() * 2) + "s"; c.style.animationDelay = Math.random() * 0.8 + "s";
+      document.body.appendChild(c); setTimeout(() => c.remove(), 6000);
+    }
+  };
+
+  let tok = 0, rowsCache = [];
+
+  async function render(afterSave) {
+    if (!currentProfile) return;
+    const my = ++tok;
+    const { data, error } = await db.from("journal_entries").select("id, entry_date, weight, unit, created_at").eq("user_id", currentProfile.id).gt("weight", 0)
+      .order("entry_date", { ascending: true }).order("created_at", { ascending: true }).limit(600);
+    if (my !== tok || !btn.classList.contains("on")) return;
+    main.replaceChildren();
+    if (error) { main.textContent = /relation|schema cache|permission/i.test(error.message) ? "Run the journal SQL in Supabase first ♡" : error.message; return; }
+    rowsCache = data || [];
+
+    const cfg = loadCfg(), U = cfg.unit;
+    const byDay = new Map();
+    rowsCache.forEach(r => byDay.set(r.entry_date, { id: r.id, d: r.entry_date, kg: toKg(Number(r.weight), r.unit === "kg" ? "kg" : "lb") }));
+    const S = [...byDay.values()].sort((a, b) => a.d.localeCompare(b.d));
+    const cur = S.length ? S[S.length - 1].kg : 0, start = S.length ? S[0].kg : 0;
+    const show = kg => r1(fromKg(kg, U));
+    const N = t => { const s = mk("span", "wl-n", t); return s; };
+
+    const wrap = mk("div", "wl" + (cfg.hide ? " wl-hide" : ""));
+    const th = THEME[cfg.g] || THEME[""]; wrap.style.setProperty("--a", th[0]); wrap.style.setProperty("--b", th[1]);
+    main.appendChild(wrap);
+
+    /* hero with mascot + motivation */
+    const hero = mk("div", "wl-hero");
+    ["✨", "🌸", "🎀", "⭐"].forEach(e => hero.appendChild(mk("span", "wl-fl", e)));
+    hero.appendChild(mk("span", "wl-mas", cfg.mascot));
+    const dayN = Math.floor(Date.now() / 864e5);
+    let say = LINES[dayN % LINES.length];
+    if (afterSave) say = "Logged! Showing up for yourself is the real win ♡";
+    else if (S.length === 0) say = "Hi! Let's start your cozy weight diary. Add your first weigh-in below ♡";
+    hero.appendChild(mk("div", "wl-say", say));
+    wrap.appendChild(hero);
+
+    /* weigh-in card */
+    const c1 = mk("div", "wl-card"); c1.appendChild(mk("h4", "", "Today's weigh-in ⚖️"));
+    const row = mk("div", "wl-row");
+    const dIn = document.createElement("input"); dIn.type = "date"; dIn.value = iso(new Date()); dIn.max = iso(new Date());
+    const wIn = document.createElement("input"); wIn.type = "number"; wIn.step = "0.1"; wIn.inputMode = "decimal"; wIn.placeholder = "Weight (" + U + ")";
+    row.append(dIn, wIn); c1.appendChild(row);
+    const go = mk("button", "wl-go", "Save weigh-in ♡"); go.type = "button"; c1.appendChild(go);
+    go.addEventListener("click", async () => {
+      const v = parseFloat(wIn.value);
+      if (!(v > 20 && v < 1000)) { ping("Type a weight first ♡"); return; }
+      go.disabled = true;
+      const ex = rowsCache.find(r => r.entry_date === dIn.value);
+      const rec = { weight: r1(v), unit: U };
+      const q = ex ? db.from("journal_entries").update(rec).eq("id", ex.id).eq("user_id", currentProfile.id)
+        : db.from("journal_entries").insert({ user_id: currentProfile.id, entry_date: dIn.value, title: "⚖️ Weigh-in", body: "", ...rec });
+      const { error: e } = await q;
+      if (e) { ping(e.message); go.disabled = false; return; }
+      confetti(); render(true);
+    });
+    wrap.appendChild(c1);
+
+    /* BMI card */
+    const c2 = mk("div", "wl-card"); c2.appendChild(mk("h4", "", "My BMI 💙"));
+    const h = cfg.hcm / 100;
+    if (!h || !cur) {
+      c2.appendChild(mk("p", "wl-sub", !h ? "Add your height in 'My details' below to see your BMI ♡" : "Log a weight first and your BMI will appear ♡"));
+    } else {
+      const bmi = cur / (h * h);
+      const cat = bmi < 18.5 ? ["Below typical range", "🌤️"] : bmi < 25 ? ["Typical healthy range", "🌸"] : bmi < 30 ? ["Above typical range", "🍑"] : ["Well above typical range", "💗"];
+      const top = mk("div", "wl-row"); top.style.justifyContent = "space-between";
+      const big = mk("div"); const bn = N(String(r1(bmi))); bn.className += " wl-bmi"; big.appendChild(bn);
+      top.append(big, mk("span", "wl-pill", cat[1] + " " + cat[0])); c2.appendChild(top);
+      const g = mk("div", "wl-gauge"), pin = mk("i", "", cat[1]);
+      pin.style.left = (clamp(bmi, 15, 40) - 15) / 25 * 100 + "%"; g.appendChild(pin); c2.appendChild(g);
+      const sc = mk("div", "wl-scale"); ["15", "18.5", "25", "30", "40"].forEach(t => sc.appendChild(mk("span", "", t))); c2.appendChild(sc);
+      const lo = 18.5 * h * h, hi = 24.9 * h * h;
+      const rg = mk("p", "wl-sub"); rg.append("Typical healthy range for your height: "); rg.appendChild(N(show(lo) + "–" + show(hi) + " " + U)); c2.appendChild(rg);
+      c2.appendChild(mk("div", "wl-tip", "💡 BMI is only a rough guide. It can't see muscle, bone or body type, so please don't let one number define you ♡"));
+    }
+    wrap.appendChild(c2);
+
+    /* progress + stats */
+    if (S.length) {
+      const c3 = mk("div", "wl-card"); c3.appendChild(mk("h4", "", "My journey 🌈"));
+      const st = mk("div", "wl-stats");
+      const ch = r1(fromKg(cur - start, U));
+      [[show(cur) + " " + U, "now"], [show(start) + " " + U, "start"], [(ch > 0 ? "+" : "") + ch + " " + U, "change"]].forEach(([a, b]) => { const d = mk("div"); const bb = mk("b"); bb.appendChild(N(a)); d.append(bb, b); st.appendChild(d); });
+      c3.appendChild(st);
+      if (cfg.goalKg > 0) {
+        const span = start - cfg.goalKg;
+        const pct = Math.abs(span) < 0.05 ? 100 : clamp((start - cur) / span * 100, 0, 100);
+        const pg = mk("div", "wl-prog"), f = mk("i"); f.style.width = Math.round(pct) + "%"; pg.appendChild(f);
+        const left = r1(fromKg(Math.abs(cur - cfg.goalKg), U));
+        c3.append(mk("p", "wl-sub", "Goal: "), pg);
+        const gl = c3.lastChild.previousSibling; gl.appendChild(N(show(cfg.goalKg) + " " + U)); gl.append(" · " + Math.round(pct) + "% there");
+        c3.appendChild(mk("div", "wl-tip", pct >= 100 ? "🎉 You reached your goal! Be proud, then keep caring for yourself ♡" : pct >= 50 ? "✨ Past halfway! Keep being gentle with yourself." : "🌱 Every check-in is a step. You're building a habit!"));
+        if (h && cfg.goalKg < 18.5 * h * h) c3.appendChild(mk("div", "wl-tip", "💛 Your goal is below the typical healthy range for your height. It could be worth chatting with a doctor about what's right for you."));
+        void left;
+      }
+      wrap.appendChild(c3);
+
+      /* chart */
+      if (S.length > 1) {
+        const pts = S.slice(-30), vs = pts.map(p => fromKg(p.kg, U));
+        if (cfg.goalKg > 0) vs.push(fromKg(cfg.goalKg, U));
+        const lo = Math.min(...vs), hi = Math.max(...vs), sp = hi - lo || 1;
+        const X = i => 12 + (pts.length === 1 ? 0 : i / (pts.length - 1) * 276), Y = v => 96 - (v - lo) / sp * 78;
+        const line = pts.map((p, i) => X(i).toFixed(1) + "," + Y(fromKg(p.kg, U)).toFixed(1)).join(" ");
+        const gy = cfg.goalKg > 0 ? Y(fromKg(cfg.goalKg, U)).toFixed(1) : null;
+        const c4 = mk("div", "wl-card wl-chart"); c4.appendChild(mk("h4", "", "My progress 📈"));
+        const box = mk("div");
+        box.innerHTML = '<svg viewBox="0 0 300 116"><defs><linearGradient id="wlG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3d1" stop-opacity=".55"/><stop offset="1" stop-color="#ffb3d1" stop-opacity="0"/></linearGradient></defs>' +
+          '<polygon points="' + X(0).toFixed(1) + ',108 ' + line + ' ' + X(pts.length - 1).toFixed(1) + ',108" fill="url(#wlG)"/>' +
+          (gy ? '<line x1="8" x2="292" y1="' + gy + '" y2="' + gy + '" stroke="#8fc3f0" stroke-width="2" stroke-dasharray="5 5"/><text x="292" y="' + (+gy - 4) + '" font-size="9" fill="#6fa3dc" text-anchor="end">goal 🎀</text>' : "") +
+          '<polyline points="' + line + '" fill="none" stroke="#bfa4ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+          pts.map((p, i) => '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(fromKg(p.kg, U)).toFixed(1) + '" r="4" fill="#ff8fb1" stroke="#fff" stroke-width="1.5"/>').join("") +
+          '<text x="8" y="115" font-size="9" fill="#8996AA">' + pts[0].d + '</text><text x="292" y="115" font-size="9" fill="#8996AA" text-anchor="end">' + pts[pts.length - 1].d + "</text></svg>";
+        c4.appendChild(box); wrap.appendChild(c4);
+      }
+
+      /* badges (about showing up, not the scale) */
+      const days = new Set(S.map(p => p.d)); let streak = 0; const dd = new Date();
+      if (!days.has(iso(dd))) dd.setDate(dd.getDate() - 1);
+      while (days.has(iso(dd))) { streak++; dd.setDate(dd.getDate() - 1); }
+      const c5 = mk("div", "wl-card"); c5.appendChild(mk("h4", "", "Cute badges 🏅"));
+      const bd = mk("div", "wl-badges");
+      [["🌱 First check-in", S.length >= 1], ["🌸 5 check-ins", S.length >= 5], ["🎀 10 check-ins", S.length >= 10], ["💎 25 check-ins", S.length >= 25], ["🔥 3-day streak", streak >= 3], ["🌈 7-day streak", streak >= 7]]
+        .forEach(([l, on]) => bd.appendChild(mk("span", on ? "" : "off", l)));
+      c5.append(bd, mk("p", "wl-sub", streak ? "Current streak: " + streak + " day" + (streak > 1 ? "s" : "") + " 🔥" : "Weigh in today to start a streak ♡"));
+      wrap.appendChild(c5);
+
+      /* history */
+      const c6 = mk("div", "wl-card"); c6.appendChild(mk("h4", "", "Recent weigh-ins 📖"));
+      S.slice().reverse().slice(0, 12).forEach(p => {
+        const r = mk("div", "wl-hist"), d = new Date(p.d + "T00:00:00");
+        const l = mk("span", "", d.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }) + " · "); l.appendChild(N(show(p.kg) + " " + U));
+        const x = mk("button", "", "✕"); x.type = "button";
+        x.addEventListener("click", async () => {
+          if (!confirm("Remove this weigh-in?")) return;
+          const e = await db.from("journal_entries").update({ weight: null }).eq("id", p.id).eq("user_id", currentProfile.id);
+          if (e.error) ping(e.error.message); else render();
+        });
+        r.append(l, x); c6.appendChild(r);
+      });
+      wrap.appendChild(c6);
+    }
+
+    /* my details (height, gender, unit, goal, mascot) */
+    const c7 = mk("details", "wl-card wl-set"); if (!cfg.hcm) c7.open = true;
+    c7.appendChild(mk("summary", "", "⚙️ My details (height, gender, goal)"));
+    const E = { g: cfg.g, unit: cfg.unit, hu: cfg.hu, mascot: cfg.mascot };
+    const chips = (label, items, get, set) => {
+      c7.appendChild(mk("div", "wl-sub", label));
+      const box = mk("div", "jr-ch"); c7.appendChild(box);
+      const bs = items.map(([v, l]) => { const b = mk("button", "", l); b.type = "button"; b.addEventListener("click", () => { set(v); p(); }); box.appendChild(b); return [v, b]; });
+      const p = () => bs.forEach(([v, b]) => b.classList.toggle("on", get() === v)); p();
+    };
+    chips("Gender", [["f", "Female 🎀"], ["m", "Male 🧢"], ["o", "Other / skip 🌈"]], () => E.g, v => { E.g = v; });
+    chips("Weight unit", [["lb", "lb"], ["kg", "kg"]], () => E.unit, v => { E.unit = v; });
+    chips("Height unit", [["ftin", "ft + in"], ["cm", "cm"]], () => E.hu, v => { E.hu = v; fillH(); });
+    c7.appendChild(mk("div", "wl-sub", "Height"));
+    const hr = mk("div", "wl-row"); c7.appendChild(hr);
+    const ft = document.createElement("input"), inch = document.createElement("input"), cm = document.createElement("input");
+    [ft, inch, cm].forEach(i => { i.type = "number"; i.step = "0.1"; i.inputMode = "decimal"; });
+    ft.placeholder = "ft"; inch.placeholder = "in"; cm.placeholder = "cm";
+    function fillH() {
+      hr.replaceChildren();
+      if (E.hu === "cm") { cm.value = cfg.hcm ? r1(cfg.hcm) : ""; hr.appendChild(cm); }
+      else { const ti = cfg.hcm / 2.54; ft.value = cfg.hcm ? Math.floor(ti / 12) : ""; inch.value = cfg.hcm ? r1(ti % 12) : ""; hr.append(ft, inch); }
+    }
+    fillH();
+    c7.appendChild(mk("div", "wl-sub", "Goal weight (optional)"));
+    const goal = document.createElement("input"); goal.type = "number"; goal.step = "0.1"; goal.inputMode = "decimal"; goal.placeholder = "Goal"; goal.style.margin = "0";
+    goal.value = cfg.goalKg ? show(cfg.goalKg) : ""; c7.appendChild(goal);
+    chips("My buddy", MASCOTS.map(m => [m, m]), () => E.mascot, v => { E.mascot = v; });
+    const sv = mk("button", "wl-go", "Save my details ♡"); sv.type = "button"; c7.appendChild(sv);
+    sv.addEventListener("click", () => {
+      let hcm = E.hu === "cm" ? (parseFloat(cm.value) || 0) : ((parseFloat(ft.value) || 0) * 12 + (parseFloat(inch.value) || 0)) * 2.54;
+      if (hcm && (hcm < 90 || hcm > 250)) { ping("That height looks off. Please double check ♡"); return; }
+      const gv = parseFloat(goal.value), c = loadCfg();
+      Object.assign(c, { g: E.g, unit: E.unit, hu: E.hu, mascot: E.mascot, hcm: r1(hcm) });
+      c.goalKg = gv > 0 && gv < 700 ? toKg(gv, E.unit) : 0;
+      saveCfg(c); ping("Saved ♡"); render();
+    });
+    const hb = mk("button", "small-btn", cfg.hide ? "🙈 Numbers hidden (tap to show)" : "🙈 Hide numbers on screen"); hb.type = "button"; hb.style.marginTop = "10px";
+    hb.addEventListener("click", () => { const c = loadCfg(); c.hide = !c.hide; saveCfg(c); render(); });
+    c7.appendChild(hb);
+    wrap.appendChild(c7);
+
+    wrap.appendChild(mk("p", "wl-note", "This diary is private and meant to feel supportive, never stressful. Bodies change for lots of reasons. If tracking ever starts to feel heavy, it's okay to take a break or talk to someone you trust ♡"));
+  }
+
+  btn.addEventListener("click", () => {
+    tabs.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === btn));
+    render();
+  });
+  byId("logoutButton").addEventListener("click", () => { tok++; });
+} catch (err) {
+  console.error("Cute weight log failed:", err);
+}
+
+async function deleteAccount() {
+  const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
+  if (typed !== "DELETE") return;
+  const { error } = await db.rpc("delete_my_account");
+  if (error) { alert(error.message); return; }
+  await db.auth.signOut();
+  location.reload();
+}
+</script>
+<button onclick="deleteAccount()" title="Delete my account"
+  style="position:fixed;left:14px;bottom:14px;width:38px;height:38px;border-radius:50%;border:1px solid #e8b4c4;background:#fff;color:#b34a6a;font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);z-index:50;opacity:.8;">
+  🗑️
+</button>
+<!-- 🎮 UNKNOWN GAME AREA -->
+<style>
+#gx,#gx-btn{--g-main:var(--pink,#ff7eb6);--g-soft:var(--pink-soft,#ffe6f1);--g-bg:var(--bg,#fff7fb);--g-text:var(--text,#4a2c3b);font-family:inherit}
+#gx-btn{position:fixed;left:14px;bottom:14px;z-index:9998;border:0;border-radius:99px;padding:12px 18px;font-weight:700;font-size:15px;background:var(--g-main);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer}
+#gx{position:fixed;inset:0;z
