@@ -13564,8 +13564,6 @@ try {
 } catch (err) {
   console.error("Vloggies add-on failed:", err);
 }
-// ===== CLEAN VLOGGIES PAGE + SIMPLE BABY BLUE QUOTES =====
-// PASTE THIS right ABOVE the line:  async function deleteAccount() {
 try {
   const css = document.createElement("style");
   css.textContent = `
@@ -21570,6 +21568,101 @@ html[data-theme="dark"] .nk-cal button.we{background:#3b2b48;color:#ff9ec7}
   });
 } catch (err) {
   console.error("Intake month calendar failed:", err);
+}
+// ===== JOURNAL: daily weight entry in the Weight tab =====
+try {
+  const main = byId("jrMain");
+  const sec = byId("journalSection");
+  if (!main || !sec) throw new Error("Journal tab not found.");
+
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const todayStr = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+
+  const css = document.createElement("style");
+  css.textContent = `
+#wtQuick{margin:6px 0 14px;padding:14px;border-radius:22px;background:linear-gradient(135deg,#fff0f6,#eaf4ff);border:2px solid #f5c6d8;box-shadow:0 4px 0 #f5c6d8;color:#34445D}
+#wtQuick b{display:block;margin-bottom:8px;font-size:16px}
+#wtQuick .wq-row{display:flex;gap:8px;margin-bottom:8px}
+#wtQuick input,#wtQuick select{margin:0;min-width:0;flex:1}
+#wtQuick select{flex:none;width:80px}
+#wtQuick button{width:100%;border:0;border-radius:14px;padding:12px;background:#BFC7E8;color:#34445D;font-weight:700;font-size:15px}
+#wtQuick small{display:block;margin-top:6px;opacity:.65}
+`;
+  document.head.appendChild(css);
+
+  const weightTabOn = () => {
+    const b = sec.querySelector('.jr-tabs button[data-v="weight"]');
+    return !!b && b.classList.contains("on");
+  };
+
+  function build() {
+    const box = mk("div");
+    box.id = "wtQuick";
+    box.appendChild(mk("b", "", "⚖️ Log my weight"));
+
+    const row = mk("div", "wq-row");
+    const date = document.createElement("input");
+    date.type = "date"; date.value = todayStr(); date.max = todayStr();
+    const w = document.createElement("input");
+    w.type = "number"; w.step = "0.1"; w.inputMode = "decimal"; w.placeholder = "Weight";
+    const unit = document.createElement("select");
+    ["lb", "kg"].forEach(u => { const o = document.createElement("option"); o.value = u; o.textContent = u; unit.appendChild(o); });
+    let saved = "lb";
+    try { saved = localStorage.getItem("wtUnit") || "lb"; } catch (_) {}
+    unit.value = saved === "kg" ? "kg" : "lb";
+    row.append(date, w, unit);
+
+    const btn = mk("button", "", "Save weight ♡");
+    btn.type = "button";
+    const note = mk("small", "", "Only you can see this. One entry per day (saving again updates that day).");
+
+    btn.addEventListener("click", async () => {
+      const v = parseFloat(w.value);
+      if (!(v > 0 && v < 1000)) { try { SF.toast("Type your weight first ♡"); } catch (_) { alert("Type your weight first ♡"); } return; }
+      if (!currentProfile) return;
+      btn.disabled = true; btn.textContent = "Saving...";
+      try {
+        const day = date.value || todayStr();
+        const val = Math.round(v * 10) / 10;
+        try { localStorage.setItem("wtUnit", unit.value); } catch (_) {}
+
+        const { data: ex, error: e1 } = await db.from("journal_entries").select("id")
+          .eq("user_id", currentProfile.id).eq("entry_date", day).not("weight", "is", null).limit(1);
+        if (e1) throw e1;
+
+        let err;
+        if (ex && ex.length) {
+          ({ error: err } = await db.from("journal_entries").update({ weight: val, unit: unit.value })
+            .eq("id", ex[0].id).eq("user_id", currentProfile.id));
+        } else {
+          ({ error: err } = await db.from("journal_entries").insert({
+            user_id: currentProfile.id, entry_date: day, title: "Weight", body: "", weight: val, unit: unit.value
+          }));
+        }
+        if (err) throw err;
+        try { SF.toast("Weight saved ♡"); } catch (_) {}
+        showSection("journal"); /* reloads the Weight tab */
+      } catch (err) {
+        try { SF.toast(err.message || String(err)); } catch (_) { alert(err.message || String(err)); }
+        btn.disabled = false; btn.textContent = "Save weight ♡";
+      }
+    });
+
+    box.append(row, btn, note);
+    return box;
+  }
+
+  function ensure() {
+    const have = document.getElementById("wtQuick");
+    if (!weightTabOn()) { if (have) have.remove(); return; }
+    if (have) { if (main.firstChild !== have) main.prepend(have); return; }
+    main.prepend(build());
+  }
+
+  new MutationObserver(ensure).observe(main, { childList: true });
+  sec.querySelectorAll(".jr-tabs button").forEach(b => b.addEventListener("click", () => setTimeout(ensure, 50)));
+} catch (err) {
+  console.error("Daily weight entry failed:", err);
 }
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
