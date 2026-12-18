@@ -13564,6 +13564,7 @@ try {
 } catch (err) {
   console.error("Vloggies add-on failed:", err);
 }
+// ===== CLEAN VLOGGIES PAGE + SIMPLE BABY BLUE QUOTES =====
 // PASTE THIS right ABOVE the line:  async function deleteAccount() {
 try {
   const css = document.createElement("style");
@@ -21570,19 +21571,21 @@ html[data-theme="dark"] .nk-cal button.we{background:#3b2b48;color:#ff9ec7}
 } catch (err) {
   console.error("Intake month calendar failed:", err);
 }
-// ===== JOURNAL: daily weight entry in the Weight tab =====
-try {
-  const sec = byId("journalSection"), main = byId("jrMain"), tabs = sec && sec.querySelector(".jr-tabs");
-  if (!tabs) throw new Error("Journal tab not found.");
-  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
-  const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
-  const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-
-  const css = document.createElement("style");
-  css.textContent = `
-#wtQuick{margin:6px 0 14px;padding:14px;border-radius:22px;background:linear-gradient(135deg,#fff0f6,#eaf4ff);border:2px solid #f5c6d8;color:#34445D}
-#wtQuick b{display:block;margin-bottom:8px;font-size:16px}
-#wtQuick .r{display:flex;gap:8px;flex-wrap:wrap}
-#wtQuick input,#wtQuick select{margin:0;min-width:0;flex:1}
-#wtQuick input[type=date]{flex:1 1 100%}
-#wtQuick button{flex:1 1 100%;border:
+async function deleteAccount() {
+  const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
+  if (typed !== "DELETE") return;
+  const { error } = await db.rpc("delete_my_account");
+  if (error) { alert(error.message); return; }
+  await db.auth.signOut();
+  location.reload();
+}
+</script>
+<button onclick="deleteAccount()" title="Delete my account"
+  style="position:fixed;left:14px;bottom:14px;width:38px;height:38px;border-radius:50%;border:1px solid #e8b4c4;background:#fff;color:#b34a6a;font-size:16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12);z-index:50;opacity:.8;">
+  🗑️
+</button>
+<!-- 🎮 UNKNOWN GAME AREA -->
+<style>
+#gx,#gx-btn{--g-main:var(--pink,#ff7eb6);--g-soft:var(--pink-soft,#ffe6f1);--g-bg:var(--bg,#fff7fb);--g-text:var(--text,#4a2c3b);font-family:inherit}
+#gx-btn{position:fixed;left:14px;bottom:14px;z-index:9998;border:0;border-radius:99px;padding:12px 18px;font-weight:700;font-size:15px;background:var(--g-main);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer}
+#gx{position:fixed;inset:0;z
