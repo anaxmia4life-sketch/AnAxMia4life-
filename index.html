@@ -21698,10 +21698,7 @@ try {
   const fmtShort = d => SH[d.getDay()] + " · " + MS[d.getMonth()] + " " + d.getDate() + (we(d) ? " 🌸" : "");
 
   setInterval(() => {
-    document.querySelectorAll(".jr-ed .tp:not([data-dt])").forEach(decorate);
-
-    /* page list + journal cards: iso dates become weekdays */
-      }, 1000);
+        }, 1000);
 } catch (err) { console.error(err); }
 // ===== JOURNAL: Goals tab (BMI, motivation, customizable, any goal weight) =====
 // Paste right ABOVE the line:  async function deleteAccount() {
@@ -21868,12 +21865,16 @@ try {
     main.appendChild(st);
   }
 
-  const btn = mk("button", "", "💙 Goals"); btn.type = "button";
+  /* take over the existing Weight tab (no new tab) */
+  const old = tabs.querySelector('[data-v="weight"]');
+  if (!old) throw new Error("Weight tab not found.");
+  const btn = old.cloneNode(true);
+  old.replaceWith(btn);
   btn.addEventListener("click", () => { tabs.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === btn)); render(); });
-  tabs.appendChild(btn);
 } catch (err) {
   console.error("Journal goals tab failed:", err);
 }
+
 </script>
 </body>
 </html>
