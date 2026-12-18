@@ -9,9 +9,191 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&family=DM+Serif+Display&family=Quicksand:wght@400;500;600;700&family=Sacramento&display=swap" rel="stylesheet">
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+</style> src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 
 <style>
+/* UNKNOWN ♡ WINTER WEIGHT JOURNAL */
+.uw-weight {
+  color: #34445d;
+  font-family: Quicksand, sans-serif;
+  padding: 12px;
+}
+.uw-heading {
+  text-align: center;
+  padding: 25px 12px;
+  border-radius: 24px;
+  background: linear-gradient(135deg,#dcebfa,#f5e5ef,#fafcff);
+  border: 1px solid #e4e9f4;
+  margin-bottom: 16px;
+}
+.uw-eyebrow {
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #8996aa;
+}
+.uw-heading h2 {
+  font-family: "DM Serif Display", Georgia, serif;
+  font-size: 27px;
+  margin: 10px 0 5px;
+}
+.uw-heading p,.uw-small {
+  font-size: 12px;
+  color: #8996aa;
+}
+.uw-decor {
+  font-size: 19px;
+  margin-top: 12px;
+}
+.uw-settings,.uw-bmi-card {
+  background: #fffaff;
+  border: 1px solid #e8e4f5;
+  border-radius: 19px;
+  padding: 16px;
+  margin: 13px 0;
+}
+.uw-settings label,.uw-bmi-card label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.uw-weight select,.uw-weight input {
+  box-sizing: border-box;
+  border: 1px solid #dce6f4;
+  background: white;
+  color: #34445d;
+  border-radius: 12px;
+  padding: 11px;
+  font: inherit;
+  max-width: 100%;
+}
+.uw-weight select {
+  width: 100%;
+}
+.uw-height-fields {
+  margin-top: 14px;
+}
+#uwHeightInputs {
+  display: flex;
+  gap: 9px;
+}
+#uwHeightInputs input {
+  width: 50%;
+  min-width: 0;
+}
+.uw-section-title {
+  font-family: "DM Serif Display", Georgia, serif;
+  font-size: 20px;
+  margin: 22px 3px 12px;
+}
+.uw-stats {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 8px;
+}
+.uw-stat {
+  text-align: center;
+  background: #f5f7fd;
+  border: 1px solid #e5e9f5;
+  border-radius: 16px;
+  padding: 14px 5px;
+  min-width: 0;
+}
+.uw-stat strong {
+  display: block;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.uw-stat span {
+  display: block;
+  font-size: 10px;
+  color: #8996aa;
+  margin-top: 6px;
+}
+.uw-bmi-result {
+  text-align: center;
+  background: #f2f5fc;
+  border-radius: 16px;
+  padding: 18px 8px;
+  margin: 16px 0;
+  font-size: 12px;
+  color: #65738e;
+}
+.uw-bmi-number {
+  display: block;
+  font-family: "DM Serif Display",Georgia,serif;
+  font-size: 36px;
+  color: #7585b4;
+}
+.uw-bmi-caption {
+  display: block;
+  font-size: 11px;
+}
+.uw-gauge-bar {
+  height: 13px;
+  border-radius: 20px;
+  background: linear-gradient(90deg,#c9d8f4 0 25%,#c9e6dc 25% 50%,#f5e4b8 50% 75%,#e9c5d5 75%);
+}
+.uw-gauge-labels {
+  display: grid;
+  grid-template-columns: repeat(4,1fr);
+  gap: 3px;
+  font-size: 8px;
+  text-align: center;
+  color: #8996aa;
+  margin-top: 7px;
+}
+.uw-chart {
+  background: #fffaff;
+  border: 1px solid #e8e4f5;
+  border-radius: 18px;
+  padding: 12px;
+}
+.uw-chart svg {
+  display: block;
+  width: 100%;
+}
+.uw-chart-dates {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  color: #8996aa;
+}
+.uw-history-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: #f7f8fd;
+  border: 1px solid #e9edf6;
+  border-radius: 13px;
+  padding: 13px;
+  margin: 7px 0;
+  font-size: 12px;
+}
+.uw-history-item strong {
+  color: #7c89b5;
+}
+.uw-empty {
+  padding: 18px;
+  text-align: center;
+  color: #8996aa;
+  background: #f7f8fd;
+  border-radius: 15px;
+  font-size: 12px;
+}
+.uw-scrapbook .uw-stat {
+  background: #fff4f8;
+  border-style: dashed;
+}
+.uw-simple .uw-stat {
+  background: #fafcff;
+  border-radius: 8px;
+}
+@media(max-width:420px) {
+  .uw-stats { grid-template-columns: 1fr; }
+}
+
 :root {
   --blue: #DCEBFA; --pink: #F5E5EF; --cream: #FAFCFF; --yellow: #E8E4F5;
   --ink: #34445D; --muted: #8996AA; --silver: #C8CED8; --purple: #BFC7E8;
@@ -21256,23 +21438,265 @@ try {
     });
   }
 
-  function paintWeight() {
-    const w = rows.filter(r => r.weight > 0).sort((a, b) => a.entry_date.localeCompare(b.entry_date));
-    const unit = (w[w.length - 1] || {}).unit || "lb";
-    if (!w.length) { main.appendChild(mk("p", "subtitle", "Add a weight on any journal page and it shows up here ⚖️ Only you can see it ♡")); return; }
-    const first = Number(w[0].weight), last = Number(w[w.length - 1].weight), ch = Math.round((last - first) * 10) / 10;
-    const st = mk("div", "jr-stats");
-    [[last + " " + unit, "current"], [first + " " + unit, "start"], [(ch > 0 ? "+" : "") + ch + " " + unit, "change"]].forEach(([a, b]) => { const d = mk("div"); d.append(mk("b", "", a), b); st.appendChild(d); });
-    main.appendChild(st);
-    if (w.length > 1) {
-      const vs = w.map(r => Number(r.weight)), lo = Math.min(...vs), hi = Math.max(...vs), sp = hi - lo || 1;
-      const pts = w.map((r, i) => [(10 + i / (w.length - 1) * 280).toFixed(1), (80 - (r.weight - lo) / sp * 62).toFixed(1)]);
-      const box = mk("div", "jr-chart");
-      box.innerHTML = '<svg viewBox="0 0 300 100" style="width:100%;display:block"><polyline fill="none" stroke="#bfc7e8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + pts.map(p => p.join(",")).join(" ") + '"/>' + pts.map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" fill="#ff8fb1"/>').join("") + '<text x="10" y="96" font-size="9" fill="#8996AA">' + w[0].entry_date + '</text><text x="290" y="96" font-size="9" fill="#8996AA" text-anchor="end">' + w[w.length - 1].entry_date + "</text></svg>";
-      main.appendChild(box);
+  
+function paintWeight() {
+  const w = rows
+    .filter(r => Number(r.weight) > 0)
+    .sort((a, b) => a.entry_date.localeCompare(b.entry_date));
+
+  const unit = (w[w.length - 1] || {}).unit || "lb";
+  const storageKey = "unknown_weight_journal_settings";
+
+  let settings = {};
+  try {
+    settings = JSON.parse(localStorage.getItem(storageKey) || "{}");
+  } catch (e) {}
+
+  const saveSettings = () => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(settings));
+    } catch (e) {}
+  };
+
+  const wrap = mk("div", "uw-weight");
+  const heading = mk("div", "uw-heading");
+  heading.innerHTML = `
+    <div class="uw-eyebrow">♡ YOUR PRIVATE WELLNESS SPACE ♡</div>
+    <h2>My little weight journal</h2>
+    <p>A gentle place to keep track of your entries ✨</p>
+    <div class="uw-decor">🐰　🎀　☁️　🪽</div>
+  `;
+  wrap.appendChild(heading);
+
+  const card = (className) => {
+    const el = mk("div", className);
+    wrap.appendChild(el);
+    return el;
+  };
+
+  const layoutCard = card("uw-settings");
+  layoutCard.innerHTML = `
+    <label>♡ Journal layout</label>
+    <select id="uwLayout">
+      <option value="soft">Soft & dreamy</option>
+      <option value="simple">Simple & minimal</option>
+      <option value="scrapbook">Cute scrapbook</option>
+    </select>
+  `;
+
+  const layoutSelect = layoutCard.querySelector("#uwLayout");
+  layoutSelect.value = settings.layout || "soft";
+  layoutSelect.addEventListener("change", () => {
+    settings.layout = layoutSelect.value;
+    saveSettings();
+    renderLayout();
+  });
+
+  const content = mk("div", "uw-content");
+  wrap.appendChild(content);
+
+  function renderLayout() {
+    content.className = "uw-content uw-" + (settings.layout || "soft");
+    content.replaceChildren();
+
+    const title = mk("div", "uw-section-title", "♡ Your overview");
+    content.appendChild(title);
+
+    if (w.length) {
+      const stats = mk("div", "uw-stats");
+      const first = Number(w[0].weight);
+      const last = Number(w[w.length - 1].weight);
+      const change = Math.round((last - first) * 10) / 10;
+
+      [
+        [last + " " + unit, "Latest entry"],
+        [first + " " + unit, "First entry"],
+        [(change > 0 ? "+" : "") + change + " " + unit, "Overall change"]
+      ].forEach(([value, label]) => {
+        const box = mk("div", "uw-stat");
+        box.append(mk("strong", "", value), mk("span", "", label));
+        stats.appendChild(box);
+      });
+
+      content.appendChild(stats);
+    } else {
+      content.appendChild(mk("p", "uw-empty",
+        "Your little journal is waiting ♡ Add a weight to a journal entry and it will appear here."));
     }
-    w.slice().reverse().slice(0, 20).forEach(r => main.appendChild(mk("div", "jr-chip", pretty(r.entry_date) + " · " + r.weight + " " + (r.unit || "lb"))));
+
+    // HEIGHT AND BMI SETTINGS
+    const bmiCard = mk("section", "uw-bmi-card");
+    bmiCard.innerHTML = `
+      <div class="uw-card-heading">🎀 My height & BMI</div>
+      <p class="uw-small">Your height is saved privately on this device.</p>
+      <label for="uwHeightUnit">Height unit</label>
+      <select id="uwHeightUnit">
+        <option value="ft">Feet & inches</option>
+        <option value="cm">Centimeters</option>
+      </select>
+      <div class="uw-height-fields">
+        <label id="uwHeightLabel">Height</label>
+        <div id="uwHeightInputs"></div>
+      </div>
+      <div class="uw-bmi-result" id="uwBmiResult">
+        Add your height and a weight entry to calculate BMI ♡
+      </div>
+      <div class="uw-gauge" aria-label="BMI reference scale">
+        <div class="uw-gauge-bar"></div>
+        <div class="uw-gauge-labels">
+          <span>Under 18.5</span>
+          <span>18.5–24.9</span>
+          <span>25–29.9</span>
+          <span>30+</span>
+        </div>
+      </div>
+      <p class="uw-small">BMI is a general screening measure, not a diagnosis. It does not measure health on its own.</p>
+    `;
+    content.appendChild(bmiCard);
+
+    const heightUnit = bmiCard.querySelector("#uwHeightUnit");
+    const heightInputs = bmiCard.querySelector("#uwHeightInputs");
+    const result = bmiCard.querySelector("#uwBmiResult");
+
+    heightUnit.value = settings.heightUnit || "ft";
+
+    function drawHeightInputs() {
+      heightInputs.replaceChildren();
+
+      if (heightUnit.value === "ft") {
+        const feet = mk("input");
+        feet.type = "number";
+        feet.min = "0";
+        feet.max = "8";
+        feet.placeholder = "Feet";
+        feet.value = settings.feet ?? "";
+
+        const inches = mk("input");
+        inches.type = "number";
+        inches.min = "0";
+        inches.max = "11";
+        inches.placeholder = "Inches";
+        inches.value = settings.inches ?? "";
+
+        heightInputs.append(feet, inches);
+
+        feet.addEventListener("input", () => {
+          settings.feet = feet.value;
+          saveSettings();
+          updateBMI();
+        });
+        inches.addEventListener("input", () => {
+          settings.inches = inches.value;
+          saveSettings();
+          updateBMI();
+        });
+      } else {
+        const cm = mk("input");
+        cm.type = "number";
+        cm.min = "1";
+        cm.max = "250";
+        cm.placeholder = "Height in cm";
+        cm.value = settings.cm ?? "";
+        heightInputs.appendChild(cm);
+
+        cm.addEventListener("input", () => {
+          settings.cm = cm.value;
+          saveSettings();
+          updateBMI();
+        });
+      }
+
+      updateBMI();
+    }
+
+    function updateBMI() {
+      let meters = 0;
+
+      if (heightUnit.value === "ft") {
+        const ft = Number(settings.feet || 0);
+        const inches = Number(settings.inches || 0);
+        meters = (ft * 12 + inches) * 0.0254;
+      } else {
+        meters = Number(settings.cm || 0) / 100;
+      }
+
+      const weight = w.length ? Number(w[w.length - 1].weight) : 0;
+      const kg = unit === "lb" ? weight * 0.45359237 : weight;
+
+      if (!(meters > 0) || !(kg > 0)) {
+        result.textContent = "Add your height and a weight entry to calculate BMI ♡";
+        return;
+      }
+
+      const bmi = kg / (meters * meters);
+      result.innerHTML = `
+        <span class="uw-bmi-number">${bmi.toFixed(1)}</span>
+        <span class="uw-bmi-caption">Your calculated BMI</span>
+      `;
+    }
+
+    heightUnit.addEventListener("change", () => {
+      settings.heightUnit = heightUnit.value;
+      saveSettings();
+      drawHeightInputs();
+    });
+
+    drawHeightInputs();
+
+    // WEIGHT HISTORY GRAPH
+    const chartTitle = mk("div", "uw-section-title", "♡ My weight history");
+    content.appendChild(chartTitle);
+
+    if (w.length > 1) {
+      const values = w.map(r => Number(r.weight));
+      const low = Math.min(...values);
+      const high = Math.max(...values);
+      const spread = high - low || 1;
+
+      const points = w.map((r, i) => [
+        (12 + i / (w.length - 1) * 276).toFixed(1),
+        (76 - (Number(r.weight) - low) / spread * 55).toFixed(1)
+      ]);
+
+      const chart = mk("div", "uw-chart");
+      chart.innerHTML = `
+        <svg viewBox="0 0 300 100" role="img" aria-label="Weight history line chart">
+          <path d="M10 85 H290" stroke="#dce6f4" stroke-width="1"/>
+          <polyline fill="none" stroke="#aebbe3" stroke-width="3"
+            stroke-linecap="round" stroke-linejoin="round"
+            points="${points.map(p => p.join(",")).join(" ")}"/>
+          ${points.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="#e9a9c5"/>`).join("")}
+        </svg>
+        <div class="uw-chart-dates">
+          <span>${w[0].entry_date}</span>
+          <span>${w[w.length - 1].entry_date}</span>
+        </div>
+      `;
+      content.appendChild(chart);
+    } else if (w.length === 1) {
+      content.appendChild(mk("p", "uw-empty", "Your next entry will appear on your graph ♡"));
+    }
+
+    const historyTitle = mk("div", "uw-section-title", "🎀 Recent entries");
+    content.appendChild(historyTitle);
+
+    if (!w.length) {
+      content.appendChild(mk("p", "uw-empty", "No entries yet."));
+    }
+
+    w.slice().reverse().slice(0, 20).forEach(r => {
+      const item = mk("div", "uw-history-item");
+      item.append(
+        mk("span", "", "♡ " + pretty(r.entry_date)),
+        mk("strong", "", r.weight + " " + (r.unit || "lb"))
+      );
+      content.appendChild(item);
+    });
   }
+
+  renderLayout();
+  main.appendChild(wrap);
+}
 
   /* ---------- the page editor ---------- */
   function paperStyle(p, font) {
