@@ -21007,6 +21007,459 @@ html[data-theme="dark"] .nk-cal button.we{background:#3b2b48;color:#ff9ec7}
 } catch (err) {
   console.error("Intake month calendar failed:", err);
 }
+// =====================================================================
+// JOURNAL > WEIGHT TAB UPGRADE ♡
+// Customizable themes, cute characters, frames, layouts, chart styles
+// and an optional BMI card (age + height + weight).
+//
+// Paste right AFTER the "INTAKE: month calendar" block and BEFORE the
+// "HIDE ALL VLOGS" block. No SQL needed (it uses your journal_entries table).
+// Your look/age/height settings are saved on this device, only you see them.
+// =====================================================================
+try {
+  const sec = byId("journalSection"), main = byId("jrMain");
+  const tabs = sec && sec.querySelector(".jr-tabs");
+  const wBtn = tabs && tabs.querySelector('[data-v="weight"]');
+  if (!sec || !main || !wBtn) throw new Error("Paste this after the Journal blocks.");
+
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
+  const LB = 0.45359237, WT = "Weigh-in ⚖️";
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const r1 = v => Math.round(v * 10) / 10;
+
+  /* ---------------- options ---------------- */
+  const THEMES = {
+    strawberry: ["Strawberry milk", "#fff5f8", "#7a3a55", "#f4a9c0", "#ffd6e4", "#ffffff"],
+    blueberry: ["Blueberry", "#f1f7ff", "#34506f", "#8fb8e6", "#d5e6fa", "#ffffff"],
+    matcha: ["Matcha", "#f3faf4", "#3f5f48", "#9fd1b0", "#d8efdf", "#ffffff"],
+    lavender: ["Lavender", "#f6f2ff", "#51436e", "#b9a4ff", "#e3d8ff", "#ffffff"],
+    peach: ["Peach", "#fff6ee", "#7a533a", "#f5b48a", "#ffe0cb", "#ffffff"],
+    midnight: ["Midnight", "#1d2243", "#eef0ff", "#8d9bff", "#3a416e", "#272d55"]
+  };
+  const FRAMES = [["none", "None"], ["dots", "Dotty"], ["lace", "Lace"], ["bow", "Bow 🎀"], ["polaroid", "Polaroid"], ["pixel", "Pixel"], ["scallop", "Scallop"]];
+  const LAYOUTS = [["cards", "Cozy cards"], ["hero", "Big number"], ["diary", "Diary"], ["dash", "Dashboard"]];
+  const CHARTS = [["line", "Line"], ["dots", "Dots"], ["bars", "Bars"]];
+
+  const face = y => `<circle cx="39" cy="${y}" r="3.6" fill="#4a3b4f"/><circle cx="61" cy="${y}" r="3.6" fill="#4a3b4f"/><path d="M45 ${y + 7} Q50 ${y + 13} 55 ${y + 7}" stroke="#4a3b4f" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="30" cy="${y + 7}" rx="5" ry="3" fill="#ff9fb8" opacity=".7"/><ellipse cx="70" cy="${y + 7}" rx="5" ry="3" fill="#ff9fb8" opacity=".7"/>`;
+  const CHARS = {
+    bunny: ["Bunny", `<ellipse cx="36" cy="26" rx="9" ry="22" fill="#f3e9ff"/><ellipse cx="64" cy="26" rx="9" ry="22" fill="#f3e9ff"/><ellipse cx="36" cy="28" rx="4.5" ry="15" fill="#ffc4dc"/><ellipse cx="64" cy="28" rx="4.5" ry="15" fill="#ffc4dc"/><circle cx="50" cy="60" r="31" fill="#f3e9ff"/>${face(60)}`],
+    cat: ["Kitty", `<path d="M20 48 L24 14 L46 32Z M80 48 L76 14 L54 32Z" fill="#ffd2a8"/><circle cx="50" cy="58" r="33" fill="#ffd2a8"/>${face(58)}<path d="M14 58 L28 60 M14 68 L28 64 M86 58 L72 60 M86 68 L72 64" stroke="#4a3b4f" stroke-width="2" stroke-linecap="round"/>`],
+    bear: ["Bear", `<circle cx="24" cy="30" r="12" fill="#e9c28c"/><circle cx="76" cy="30" r="12" fill="#e9c28c"/><circle cx="24" cy="30" r="6" fill="#ffc9de"/><circle cx="76" cy="30" r="6" fill="#ffc9de"/><circle cx="50" cy="56" r="33" fill="#e9c28c"/><ellipse cx="50" cy="66" rx="13" ry="10" fill="#fff3e0"/>${face(54)}<ellipse cx="50" cy="62" rx="4" ry="3" fill="#4a3b4f"/>`],
+    ghost: ["Ghosty", `<path d="M18 90 V46 C18 8 82 8 82 46 V90 L70 80 L60 90 L50 80 L40 90 L30 80Z" fill="#f1ecff"/>${face(48)}`],
+    cloud: ["Cloudy", `<g fill="#cfe6ff"><circle cx="32" cy="58" r="20"/><circle cx="56" cy="46" r="24"/><circle cx="74" cy="60" r="18"/><rect x="28" y="58" width="48" height="20" rx="10"/></g>${face(58)}`],
+    frog: ["Froggy", `<circle cx="30" cy="30" r="14" fill="#8fd18f"/><circle cx="70" cy="30" r="14" fill="#8fd18f"/><ellipse cx="50" cy="62" rx="38" ry="30" fill="#8fd18f"/><circle cx="30" cy="30" r="7" fill="#fff"/><circle cx="70" cy="30" r="7" fill="#fff"/><circle cx="31" cy="31" r="3.4" fill="#4a3b4f"/><circle cx="69" cy="31" r="3.4" fill="#4a3b4f"/><path d="M34 62 Q50 76 66 62" stroke="#3d6b3d" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="24" cy="62" rx="6" ry="4" fill="#ff9fb8" opacity=".7"/><ellipse cx="76" cy="62" rx="6" ry="4" fill="#ff9fb8" opacity=".7"/>`],
+    chick: ["Chickie", `<circle cx="50" cy="56" r="34" fill="#ffe27a"/><path d="M50 22 Q46 10 40 12 M50 22 Q54 8 60 10" stroke="#ffd95a" stroke-width="4" fill="none" stroke-linecap="round"/>${face(54)}<path d="M44 62 L56 62 L50 70Z" fill="#ffb347"/>`],
+    berry: ["Berry", `<path d="M50 92 C20 72 12 40 24 32 C38 24 62 24 76 32 C88 40 80 72 50 92Z" fill="#ff6b8b"/><path d="M26 30 L50 18 L74 30 L62 34 L50 26 L38 34Z" fill="#6cc47c"/><g fill="#ffe9a8"><ellipse cx="34" cy="44" rx="2.2" ry="3.6"/><ellipse cx="66" cy="44" rx="2.2" ry="3.6"/><ellipse cx="50" cy="78" rx="2.2" ry="3.6"/></g>${face(56)}`]
+  };
+  const ACCS = {
+    none: ["None", ""],
+    bow: ["Bow", `<g transform="translate(68 24)"><path d="M0 0L-13 -9Q-17 0 -13 9Z" fill="#ff7bad"/><path d="M0 0L13 -9Q17 0 13 9Z" fill="#ff7bad"/><circle r="4.2" fill="#ff4f93"/></g>`],
+    flowers: ["Flowers", `<g><circle cx="32" cy="30" r="5" fill="#ffb3d1"/><circle cx="32" cy="30" r="2" fill="#ffd95a"/><circle cx="50" cy="24" r="5" fill="#fff"/><circle cx="50" cy="24" r="2" fill="#ffd95a"/><circle cx="68" cy="30" r="5" fill="#c9b6ff"/><circle cx="68" cy="30" r="2" fill="#ffd95a"/></g>`],
+    scarf: ["Scarf", `<path d="M24 82 Q50 94 76 82 L76 90 Q50 102 24 90Z" fill="#ff8fa8"/><rect x="62" y="86" width="9" height="13" rx="3" fill="#ff7b9c"/>`],
+    hat: ["Party hat", `<path d="M40 26 L50 2 L60 26Z" fill="#bfc7e8"/><circle cx="50" cy="3" r="3.6" fill="#ffd95a"/><path d="M43 18 H57 M46 11 H54" stroke="#fff" stroke-width="2"/>`]
+  };
+  const svgChar = (c, a, size) => `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true">${(CHARS[c] || CHARS.bunny)[1]}${(ACCS[a] || ACCS.none)[1]}</svg>`;
+  const MSGS = ["Hi! I'm so glad you're here ♡", "Be gentle with yourself today.", "Numbers are just info. You're so much more ♡", "Water, a snack and a little stretch sound lovely.", "You showed up for yourself. That counts!", "Every day is a fresh page ♡", "I believe in you, always."];
+
+  /* ---------------- settings (saved on this device) ---------------- */
+  const D = { theme: "strawberry", char: "bunny", acc: "bow", frame: "dots", layout: "cards", chart: "line", unit: "lb", hUnit: "ft", hcm: 0, age: 0, goal: 0, hide: false, bmi: true, title: "My weight diary", buddy: "Mochi" };
+  let S = { ...D }, sUid = null, open = false, msgI = 0;
+  const key = () => "wtPro:" + currentProfile.id;
+  const loadS = () => {
+    if (sUid === currentProfile.id) return;
+    sUid = currentProfile.id;
+    let j = {};
+    try { j = JSON.parse(localStorage.getItem(key()) || "{}"); } catch (_) {}
+    S = { ...D };
+    Object.keys(D).forEach(k => { if (j[k] !== undefined && typeof j[k] === typeof D[k]) S[k] = j[k]; });
+    if (!THEMES[S.theme]) S.theme = D.theme;
+    if (!CHARS[S.char]) S.char = D.char;
+    if (!ACCS[S.acc]) S.acc = D.acc;
+    ["frame", "layout", "chart"].forEach(k => { const list = k === "frame" ? FRAMES : k === "layout" ? LAYOUTS : CHARTS; if (!list.some(x => x[0] === S[k])) S[k] = D[k]; });
+    S.title = String(S.title).slice(0, 30); S.buddy = String(S.buddy).slice(0, 14);
+    if (S.unit !== "kg") S.unit = "lb";
+    if (S.hUnit !== "cm") S.hUnit = "ft";
+  };
+  const saveS = () => { try { localStorage.setItem(key(), JSON.stringify(S)); } catch (_) {} };
+
+  /* ---------------- styles ---------------- */
+  const css = document.createElement("style");
+  css.textContent = `
+#wtPro{position:relative;display:flex;flex-direction:column;gap:14px;padding:16px 12px 18px;border-radius:28px;color:var(--wink);background-color:var(--wbg);
+ background-image:radial-gradient(color-mix(in srgb,var(--wac) 40%,transparent) 1.2px,transparent 1.8px);background-size:20px 20px;font-family:"Quicksand",sans-serif;text-align:left}
+#wtPro *{box-sizing:border-box}
+#wtPro button{font-family:inherit}
+.wt-top{display:flex;align-items:center;justify-content:space-between;gap:8px;order:-1}
+.wt-top h3{margin:0;font-family:"DM Serif Display",serif;font-size:22px;color:var(--wink);overflow-wrap:anywhere}
+.wt-ic{flex:none;width:38px;height:38px;border-radius:50%;border:2px solid var(--wac);background:var(--wbx);color:var(--wink);font-size:17px}
+.wt-card{position:relative;background:var(--wbx);border:3px solid var(--wac);border-radius:24px;padding:14px;box-shadow:0 5px 0 var(--wac2)}
+.wt-h{display:inline-block;margin:0 0 10px;padding:3px 14px;border-radius:999px;background:var(--wac);color:#fff;font-size:12px;font-weight:800;letter-spacing:.5px}
+.wt-sub{font-size:12px;opacity:.7;margin:6px 0 0;line-height:1.45}
+
+/* frames */
+.wtf-dots .wt-card{border-style:dotted;border-width:4px;border-radius:28px}
+.wtf-lace .wt-card{border-style:double;border-width:6px;box-shadow:0 0 0 2px var(--wbx),0 0 0 4px var(--wac2)}
+.wtf-bow .wt-card{margin-top:8px}
+.wtf-bow .wt-card::before{content:"🎀";position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:24px;background:transparent}
+.wtf-polaroid .wt-card{border:10px solid #fff;border-bottom-width:26px;border-radius:4px;box-shadow:0 8px 18px rgba(0,0,0,.2);color:#34445D}
+.wtf-polaroid .wt-card:nth-child(odd){transform:rotate(-.6deg)}.wtf-polaroid .wt-card:nth-child(even){transform:rotate(.6deg)}
+.wtf-pixel .wt-card{border-radius:0;border-width:4px;box-shadow:5px 5px 0 var(--wac)}
+.wtf-scallop .wt-card{border:0;border-radius:20px;padding:18px 16px;background:radial-gradient(circle at 10px 0,transparent 8px,var(--wbx) 8.5px) 0 0/20px 100% no-repeat,var(--wbx);
+ outline:3px dashed var(--wac);outline-offset:-8px;box-shadow:0 5px 0 var(--wac2)}
+
+/* layouts */
+.wtl-cards .wt-mascot{order:1}.wtl-cards .wt-stats{order:2}.wtl-cards .wt-log{order:3}.wtl-cards .wt-bmi{order:4}.wtl-cards .wt-chartc{order:5}.wtl-cards .wt-hist{order:6}
+.wtl-hero .wt-mascot{order:1;text-align:center;flex-direction:column}.wtl-hero .wt-log{order:2}.wtl-hero .wt-stats{order:3}.wtl-hero .wt-chartc{order:4}.wtl-hero .wt-bmi{order:5}.wtl-hero .wt-hist{order:6}
+.wtl-hero .wt-big{font-size:58px}.wtl-hero .wt-bubble{margin:4px auto 0}
+.wtl-diary .wt-log{order:1}.wtl-diary .wt-mascot{order:2}.wtl-diary .wt-chartc{order:3}.wtl-diary .wt-hist{order:4}.wtl-diary .wt-stats{order:5}.wtl-diary .wt-bmi{order:6}
+.wtl-diary .wt-card{border-radius:10px 26px 10px 26px}
+.wtl-dash{display:grid;grid-template-columns:1fr}
+@media(min-width:760px){.wtl-dash{grid-template-columns:1fr 1fr;align-items:start}.wtl-dash .wt-top,.wtl-dash .wt-mascot,.wtl-dash .wt-set{grid-column:1/-1}}
+.wtl-dash .wt-mascot{order:1}.wtl-dash .wt-stats{order:2}.wtl-dash .wt-chartc{order:3}.wtl-dash .wt-bmi{order:4}.wtl-dash .wt-log{order:5}.wtl-dash .wt-hist{order:6}
+.wt-set{order:9}
+
+/* mascot */
+.wt-mascot{display:flex;align-items:center;gap:12px}
+.wt-pet{flex:none;border:0;background:none;padding:0;cursor:pointer;line-height:0}
+.wt-pet svg{filter:drop-shadow(0 4px 5px rgba(0,0,0,.18))}
+@media(prefers-reduced-motion:no-preference){.wt-pet svg{animation:wtBob 3.2s ease-in-out infinite}.wt-pet.hop svg{animation:wtHop .5s ease}}
+@keyframes wtBob{50%{transform:translateY(-5px) rotate(2deg)}}@keyframes wtHop{40%{transform:translateY(-16px) scale(1.06)}}
+.wt-who{min-width:0;flex:1}
+.wt-name{font-weight:800;font-size:13px;opacity:.75}
+.wt-bubble{position:relative;display:inline-block;margin-top:4px;padding:9px 14px;border-radius:18px;background:var(--wac2);color:var(--wink);font-size:14px;line-height:1.4;font-weight:600}
+.wt-big{font-family:"DM Serif Display",serif;font-size:36px;line-height:1.1;margin-top:6px}
+.wt-big small{font-size:16px;opacity:.7;margin-left:4px;font-family:"Quicksand",sans-serif}
+
+/* stats + log */
+.wt-sg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.wt-sg div{background:var(--wac2);border-radius:16px;padding:10px 4px;text-align:center;font-size:12px}
+.wt-sg b{display:block;font-size:19px;margin-bottom:1px}
+.wt-prog{margin-top:10px}.wt-prog .bar{height:12px;border-radius:99px;background:var(--wac2);overflow:hidden}.wt-prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--wac),var(--wac2))}
+.wt-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.wt-row input,.wt-row select,.wt-in{margin:0!important;min-width:0;flex:1;padding:11px 12px;border-radius:14px;border:2px solid var(--wac2);background:var(--wbx);color:var(--wink);font:inherit}
+.wt-row input.sm{max-width:92px;flex:none}
+.wt-go{flex:none;border:0;border-radius:14px;padding:11px 18px;background:var(--wac);color:#fff;font-weight:800}
+.wt-go:disabled{opacity:.6}
+
+/* BMI */
+.wt-bmi-n{font-family:"DM Serif Display",serif;font-size:34px;line-height:1}
+.wt-bmi-c{display:inline-block;margin-left:8px;padding:3px 12px;border-radius:999px;background:var(--wac2);font-size:13px;font-weight:700;vertical-align:middle}
+.wt-scale{position:relative;display:flex;height:14px;border-radius:99px;overflow:hidden;margin:16px 0 4px}
+.wt-scale span{height:100%}
+.wt-mark{position:absolute;top:-9px;width:0;height:0;margin-left:-7px;border:7px solid transparent;border-top:9px solid var(--wink)}
+.wt-lbl{display:flex;justify-content:space-between;font-size:10px;opacity:.6}
+
+/* chart + history */
+.wt-chart svg{display:block;width:100%;height:auto}
+.wt-hi{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 4px;border-bottom:2px dotted var(--wac2);font-size:14px}
+.wt-hi:last-child{border-bottom:0}
+.wt-hi small{opacity:.65;margin-left:6px}
+.wt-hi button{border:0;background:none;color:var(--wink);opacity:.5;font-size:15px}
+.wt-empty{padding:14px 4px;text-align:center;opacity:.75;font-size:14px;line-height:1.5}
+
+/* customize */
+.wt-set>summary{cursor:pointer;list-style:none;padding:13px 16px;border-radius:999px;border:3px solid var(--wac);background:var(--wbx);font-weight:800;text-align:center;color:var(--wink)}
+.wt-set>summary::-webkit-details-marker{display:none}
+.wt-set[open]>summary{margin-bottom:12px}
+.wt-set .wt-card{margin-bottom:10px}
+.wt-lab{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;opacity:.65;margin:12px 0 6px}
+.wt-lab:first-child{margin-top:0}
+.wt-ch{display:flex;flex-wrap:wrap;gap:6px}
+.wt-ch button{border:2px solid var(--wac2);background:var(--wbx);color:var(--wink);border-radius:999px;padding:8px 13px;font-size:13px}
+.wt-ch button.on{background:var(--wac);border-color:var(--wac);color:#fff;font-weight:800}
+.wt-ch .sw{display:inline-flex;align-items:center;gap:6px}.wt-ch .sw i{width:14px;height:14px;border-radius:50%;display:block;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.wt-chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.wt-chars button{border:2px solid var(--wac2);background:var(--wbx);border-radius:18px;padding:6px 2px;color:var(--wink);font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px}
+.wt-chars button.on{border-color:var(--wac);box-shadow:0 0 0 3px var(--wac2)}
+.wt-note{margin:10px 4px 0;font-size:12px;opacity:.7;line-height:1.5;text-align:center}
+`;
+  document.head.appendChild(css);
+
+  /* ---------------- data ---------------- */
+  const root = mk("div"); root.id = "wtPro";
+  let cache = { uid: null, rows: [], at: 0 }, busy = false;
+
+  const toKg = (w, u) => u === "kg" ? Number(w) : Number(w) * LB;
+  const disp = kg => S.unit === "kg" ? kg : kg / LB;
+  const points = () => {
+    const by = new Map();
+    cache.rows.forEach(r => { if (Number(r.weight) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(r.entry_date)) { const p = by.get(r.entry_date); if (!p || String(r.created_at) > String(p.created_at)) by.set(r.entry_date, r); } });
+    return [...by.values()].sort((a, b) => a.entry_date.localeCompare(b.entry_date)).map(r => ({ d: r.entry_date, v: r1(disp(toKg(r.weight, r.unit))) })).slice(-80);
+  };
+  async function fetchRows() {
+    if (!currentProfile || busy) return;
+    busy = true;
+    try {
+      const uid = currentProfile.id;
+      const { data, error } = await db.from("journal_entries").select("id, entry_date, title, body, weight, unit, images, created_at").eq("user_id", uid).gt("weight", 0).order("entry_date", { ascending: false }).limit(500);
+      if (error) { root.replaceChildren(mk("p", "wt-empty", /relation|schema cache|permission/i.test(error.message) ? "Run the journal SQL in Supabase first ♡" : error.message)); return; }
+      cache = { uid, rows: data || [], at: Date.now() };
+    } finally { busy = false; }
+    if (active()) draw();
+  }
+
+  async function logWeight(date, val) {
+    const kg = S.unit === "kg" ? val : val * LB;
+    const ex = cache.rows.find(r => r.entry_date === date);
+    const w = r1(val);
+    const res = ex
+      ? await db.from("journal_entries").update({ weight: w, unit: S.unit }).eq("id", ex.id).eq("user_id", currentProfile.id)
+      : await db.from("journal_entries").insert({ user_id: currentProfile.id, entry_date: date, title: WT, body: "", mood: null, weight: w, unit: S.unit, paper: "cream", font: "Quicksand", stickers: [], images: [] });
+    if (res.error) throw res.error;
+    await fetchRows();
+  }
+  async function removeDay(date) {
+    for (const r of cache.rows.filter(x => x.entry_date === date)) {
+      const imgs = typeof r.images === "string" ? (() => { try { return JSON.parse(r.images); } catch (_) { return []; } })() : (r.images || []);
+      const plain = (r.title || "") === WT && !(r.body || "").trim() && !(imgs && imgs.length);
+      const q = plain ? db.from("journal_entries").delete().eq("id", r.id).eq("user_id", currentProfile.id)
+        : db.from("journal_entries").update({ weight: null }).eq("id", r.id).eq("user_id", currentProfile.id);
+      const { error } = await q; if (error) throw error;
+    }
+    await fetchRows();
+  }
+
+  /* ---------------- pieces ---------------- */
+  const hidden = () => S.hide;
+  const N = v => hidden() ? "••" : String(v);
+  const card = (cls, title) => { const c = mk("section", "wt-card wt-sec " + cls); if (title) c.appendChild(mk("div", "wt-h", title)); return c; };
+  const pretty = d => new Date(d + "T00:00:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+
+  const chips = (box, items, get, set, sw) => {
+    const bs = items.map(([v, l, c]) => {
+      const b = mk("button", sw ? "sw" : ""); b.type = "button";
+      if (sw) { const i = mk("i"); i.style.background = c; b.append(i, l); } else b.textContent = l;
+      b.addEventListener("click", () => { set(v); saveS(); draw(); });
+      box.appendChild(b); return [v, b];
+    });
+    bs.forEach(([v, b]) => b.classList.toggle("on", get() === v));
+  };
+
+  function mascotCard(pts) {
+    const c = card("wt-mascot");
+    const pet = mk("button", "wt-pet"); pet.type = "button"; pet.title = "Tap me ♡"; pet.innerHTML = svgChar(S.char, S.acc, 96);
+    const who = mk("div", "wt-who");
+    who.appendChild(mk("div", "wt-name", (S.buddy || "Buddy") + " ♡"));
+    const today = iso(new Date());
+    const last = pts[pts.length - 1];
+    const text = !pts.length ? "Hi! Log your first weigh-in whenever you feel ready ♡" : last.d === today && msgI === 0 ? "You showed up today. That's what matters ♡" : MSGS[msgI % MSGS.length];
+    const bub = mk("div", "wt-bubble", text);
+    who.appendChild(bub);
+    if (pts.length) { const b = mk("div", "wt-big"); b.append(N(last.v), mk("small", "", S.unit)); who.appendChild(b); }
+    pet.addEventListener("click", () => { msgI++; bub.textContent = MSGS[msgI % MSGS.length]; pet.classList.remove("hop"); void pet.offsetWidth; pet.classList.add("hop"); });
+    c.append(pet, who);
+    return c;
+  }
+
+  function statsCard(pts) {
+    const c = card("wt-stats", "THE NUMBERS");
+    if (!pts.length) { c.appendChild(mk("div", "wt-empty", "Nothing logged yet. No pressure, add a number when you like ♡")); return c; }
+    const first = pts[0].v, last = pts[pts.length - 1].v, ch = r1(last - first);
+    const g = mk("div", "wt-sg");
+    [[last, "current"], [first, "start"], [(ch > 0 ? "+" : "") + ch, "change"]].forEach(([a, b]) => { const d = mk("div"); d.append(mk("b", "", N(a) + (hidden() ? "" : " " + S.unit)), b); g.appendChild(d); });
+    c.appendChild(g);
+    if (S.goal > 0 && first !== S.goal) {
+      const pct = Math.max(0, Math.min(100, Math.round((first - last) / (first - S.goal) * 100)));
+      const p = mk("div", "wt-prog"); const bar = mk("div", "bar"), f = mk("i"); f.style.width = (hidden() ? 0 : pct) + "%"; bar.appendChild(f);
+      p.append(mk("div", "wt-sub", hidden() ? "Goal set ♡" : "Your own goal: " + S.goal + " " + S.unit + " · " + pct + "%"), bar); c.appendChild(p);
+    }
+    return c;
+  }
+
+  function logCard() {
+    const c = card("wt-log", "LOG A WEIGH-IN");
+    const row = mk("div", "wt-row");
+    const d = document.createElement("input"); d.type = "date"; d.value = iso(new Date()); d.max = iso(new Date());
+    const w = document.createElement("input"); w.type = "number"; w.step = "0.1"; w.inputMode = "decimal"; w.placeholder = "Weight (" + S.unit + ")"; w.className = "sm";
+    w.style.maxWidth = "130px";
+    const go = mk("button", "wt-go", "Log ♡"); go.type = "button";
+    const save = async () => {
+      const v = parseFloat(w.value);
+      if (!(v > 0 && v < 1000)) { ping("Type a weight first ♡"); w.focus(); return; }
+      go.disabled = true;
+      try { await logWeight(d.value || iso(new Date()), v); ping("Logged ♡"); }
+      catch (e) { ping(e.message || String(e)); }
+      go.disabled = false;
+    };
+    go.addEventListener("click", save);
+    w.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); save(); } });
+    row.append(d, w, go); c.appendChild(row);
+    c.appendChild(mk("p", "wt-sub", "Private. Logged weights also appear on your journal pages ♡"));
+    return c;
+  }
+
+  function bmiCard(pts) {
+    if (!S.bmi) return null;
+    const c = card("wt-bmi", "BMI (OPTIONAL)");
+    const row = mk("div", "wt-row");
+    const age = document.createElement("input"); age.type = "number"; age.inputMode = "numeric"; age.placeholder = "Age"; age.className = "sm"; age.value = S.age || "";
+    age.addEventListener("change", () => { const n = parseInt(age.value, 10); S.age = n >= 5 && n <= 120 ? n : 0; saveS(); draw(); });
+    row.appendChild(age);
+    if (S.hUnit === "cm") {
+      const h = document.createElement("input"); h.type = "number"; h.inputMode = "decimal"; h.placeholder = "Height (cm)"; h.value = S.hcm ? Math.round(S.hcm) : "";
+      h.addEventListener("change", () => { const n = parseFloat(h.value); S.hcm = n >= 90 && n <= 250 ? n : 0; saveS(); draw(); });
+      row.appendChild(h);
+    } else {
+      const tot = S.hcm ? Math.round(S.hcm / 2.54) : 0;
+      const ft = document.createElement("input"), inch = document.createElement("input");
+      [ft, inch].forEach(i => { i.type = "number"; i.inputMode = "numeric"; i.className = "sm"; });
+      ft.placeholder = "ft"; inch.placeholder = "in"; ft.value = tot ? Math.floor(tot / 12) : ""; inch.value = tot ? tot % 12 : "";
+      const upd = () => { const f = parseInt(ft.value, 10) || 0, i = parseInt(inch.value, 10) || 0, cm = (f * 12 + i) * 2.54; S.hcm = cm >= 90 && cm <= 250 ? cm : 0; saveS(); draw(); };
+      ft.addEventListener("change", upd); inch.addEventListener("change", upd);
+      row.append(ft, inch);
+    }
+    c.appendChild(row);
+    const last = pts[pts.length - 1];
+    if (!S.hcm || !S.age) { c.appendChild(mk("p", "wt-empty", "Add your age and height to see your BMI ♡")); return c; }
+    if (!last) { c.appendChild(mk("p", "wt-empty", "Log a weigh-in and your BMI shows up here ♡")); return c; }
+    const kg = S.unit === "kg" ? last.v : last.v * LB, m = S.hcm / 100, bmi = r1(kg / (m * m));
+    const top = mk("div", "wt-bmi-top"); top.style.marginTop = "12px";
+    const cat = bmi < 18.5 ? "Below typical range" : bmi < 25 ? "Typical range" : bmi < 30 ? "Above typical range" : "Well above typical range";
+    top.append(Object.assign(mk("span", "wt-bmi-n", hidden() ? "••" : String(bmi))), S.age >= 18 ? mk("span", "wt-bmi-c", hidden() ? "••" : cat) : "");
+    c.appendChild(top);
+    if (!hidden()) {
+      const sc = mk("div", "wt-scale"); [[3.5, "#bcd4ee"], [6.5, "#bfe3cf"], [5, "#fff0a8"], [10, "#f5c6d8"]].forEach(([w, col]) => { const s = mk("span"); s.style.flex = w; s.style.background = col; sc.appendChild(s); });
+      const mark = mk("i", "wt-mark"); mark.style.left = Math.max(1, Math.min(99, (bmi - 15) / 25 * 100)) + "%"; sc.appendChild(mark);
+      const lb = mk("div", "wt-lbl"); ["15", "18.5", "25", "30", "40"].forEach(x => lb.appendChild(mk("span", "", x)));
+      c.append(sc, lb);
+    }
+    c.appendChild(mk("p", "wt-sub", S.age < 18 ? "BMI is read differently for under 18s. A doctor can help you understand it ♡" : "BMI is only a rough guide. It can't see muscle, bones, age or your whole story. If you have questions about your health, a doctor can give personal advice ♡"));
+    return c;
+  }
+
+  function chartCard(pts) {
+    const c = card("wt-chartc", "MY JOURNEY");
+    if (!pts.length) { c.appendChild(mk("div", "wt-empty", "Your chart will bloom here ♡")); return c; }
+    const W = 320, H = 150, px = 16, py = 20, vs = pts.map(p => p.v);
+    let lo = Math.min(...vs), hi = Math.max(...vs);
+    if (S.goal > 0) { lo = Math.min(lo, S.goal); hi = Math.max(hi, S.goal); }
+    const pad = (hi - lo) * .18 || 1; lo -= pad; hi += pad;
+    const t0 = Date.parse(pts[0].d), t1 = Date.parse(pts[pts.length - 1].d);
+    const X = i => pts.length === 1 ? W / 2 : px + (t1 === t0 ? i / (pts.length - 1) : (Date.parse(pts[i].d) - t0) / (t1 - t0)) * (W - px * 2);
+    const Y = v => H - py - (v - lo) / (hi - lo) * (H - py * 2);
+    let s = `<svg viewBox="0 0 ${W} ${H + 14}"><defs><linearGradient id="wtg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--wac)" stop-opacity=".45"/><stop offset="1" stop-color="var(--wac)" stop-opacity="0"/></linearGradient></defs>`;
+    for (let i = 0; i < 4; i++) { const y = py + i * (H - py * 2) / 3; s += `<line x1="${px}" x2="${W - px}" y1="${y}" y2="${y}" style="stroke:var(--wac2)" stroke-width="1.5" stroke-dasharray="3 5"/>`; }
+    if (S.goal > 0 && !hidden()) s += `<line x1="${px}" x2="${W - px}" y1="${Y(S.goal)}" y2="${Y(S.goal)}" style="stroke:var(--wac)" stroke-width="2" stroke-dasharray="7 5"/><text x="${W - px}" y="${Y(S.goal) - 4}" font-size="9" text-anchor="end" style="fill:var(--wink)">goal 🎀</text>`;
+    const P = pts.map((p, i) => [X(i), Y(p.v)]);
+    if (S.chart === "bars") {
+      const bw = Math.min(26, (W - px * 2) / pts.length * .62);
+      P.forEach(([x, y]) => { s += `<rect x="${x - bw / 2}" y="${y}" width="${bw}" height="${H - py - y}" rx="${Math.min(8, bw / 2)}" style="fill:var(--wac)"/>`; });
+    } else {
+      if (S.chart === "line" && P.length > 1) {
+        const path = P.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
+        s += `<path d="${path} L${P[P.length - 1][0]} ${H - py} L${P[0][0]} ${H - py}Z" fill="url(#wtg)"/><path d="${path}" fill="none" style="stroke:var(--wac)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+      }
+      P.forEach(([x, y], i) => { s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i === P.length - 1 ? 6 : 4.2}" style="fill:${i === P.length - 1 ? "#ff8fb1" : "var(--wbx)"};stroke:var(--wac)" stroke-width="2.5"/>`; });
+    }
+    s += `<text x="${px}" y="${H + 10}" font-size="10" style="fill:var(--wink)" opacity=".7">${pts[0].d}</text><text x="${W - px}" y="${H + 10}" font-size="10" text-anchor="end" style="fill:var(--wink)" opacity=".7">${pts[pts.length - 1].d}</text>`;
+    if (!hidden() && pts.length > 1) s += `<text x="${px}" y="12" font-size="10" style="fill:var(--wink)" opacity=".6">${r1(Math.max(...vs))}</text><text x="${px}" y="${H - py + 14}" font-size="10" style="fill:var(--wink)" opacity=".6">${r1(Math.min(...vs))}</text>`;
+    const box = mk("div", "wt-chart"); box.innerHTML = s + "</svg>"; c.appendChild(box);
+    return c;
+  }
+
+  function histCard(pts) {
+    const c = card("wt-hist", "RECENT DAYS");
+    if (!pts.length) { c.appendChild(mk("div", "wt-empty", "Nothing here yet ♡")); return c; }
+    pts.slice().reverse().slice(0, 14).forEach(p => {
+      const i = pts.indexOf(p), prev = pts[i - 1];
+      const row = mk("div", "wt-hi"), l = mk("span", "", pretty(p.d));
+      l.appendChild(mk("small", "", prev ? ((p.v - prev.v) > 0 ? "+" : "") + (hidden() ? "••" : r1(p.v - prev.v)) : "first"));
+      const x = mk("button", "", "✕"); x.type = "button"; x.title = "Remove this weigh-in";
+      x.addEventListener("click", async () => { if (!confirm("Remove this weigh-in?")) return; try { await removeDay(p.d); } catch (e) { ping(e.message || String(e)); } });
+      const r = mk("span"); r.append(mk("b", "", hidden() ? "••" : p.v + " " + S.unit), x);
+      row.append(l, r); c.appendChild(row);
+    });
+    return c;
+  }
+
+  function settingsPanel() {
+    const det = document.createElement("details"); det.className = "wt-set wt-sec"; det.open = open;
+    det.addEventListener("toggle", () => { open = det.open; });
+    det.appendChild(mk("summary", "", "✨ Customize my page"));
+    const sect = (title, fn) => { const c = card("", title); fn(c); det.appendChild(c); };
+
+    sect("LOOK", c => {
+      c.appendChild(mk("div", "wt-lab", "Color theme")); const a = mk("div", "wt-ch"); c.appendChild(a);
+      chips(a, Object.entries(THEMES).map(([k, v]) => [k, v[0], v[3]]), () => S.theme, v => { S.theme = v; }, true);
+      c.appendChild(mk("div", "wt-lab", "Frame")); const b = mk("div", "wt-ch"); c.appendChild(b);
+      chips(b, FRAMES, () => S.frame, v => { S.frame = v; });
+      c.appendChild(mk("div", "wt-lab", "Layout")); const d = mk("div", "wt-ch"); c.appendChild(d);
+      chips(d, LAYOUTS, () => S.layout, v => { S.layout = v; });
+      c.appendChild(mk("div", "wt-lab", "Chart style")); const e = mk("div", "wt-ch"); c.appendChild(e);
+      chips(e, CHARTS, () => S.chart, v => { S.chart = v; });
+    });
+
+    sect("MY BUDDY", c => {
+      c.appendChild(mk("div", "wt-lab", "Pick a character")); const g = mk("div", "wt-chars"); c.appendChild(g);
+      Object.entries(CHARS).forEach(([k, v]) => {
+        const b = mk("button", S.char === k ? "on" : ""); b.type = "button"; b.innerHTML = svgChar(k, "none", 44); b.appendChild(mk("span", "", v[0]));
+        b.addEventListener("click", () => { S.char = k; saveS(); draw(); }); g.appendChild(b);
+      });
+      c.appendChild(mk("div", "wt-lab", "Accessory")); const a = mk("div", "wt-ch"); c.appendChild(a);
+      chips(a, Object.entries(ACCS).map(([k, v]) => [k, v[0]]), () => S.acc, v => { S.acc = v; });
+      c.appendChild(mk("div", "wt-lab", "Names")); 
+      const r = mk("div", "wt-row");
+      const t = document.createElement("input"); t.maxLength = 30; t.placeholder = "Page title"; t.value = S.title;
+      const n = document.createElement("input"); n.maxLength = 14; n.placeholder = "Buddy's name"; n.value = S.buddy;
+      t.addEventListener("change", () => { S.title = t.value.trim().slice(0, 30) || D.title; saveS(); draw(); });
+      n.addEventListener("change", () => { S.buddy = n.value.trim().slice(0, 14) || D.buddy; saveS(); draw(); });
+      r.append(t, n); c.appendChild(r);
+    });
+
+    sect("MY INFO", c => {
+      c.appendChild(mk("div", "wt-lab", "Weight unit")); const a = mk("div", "wt-ch"); c.appendChild(a);
+      chips(a, [["lb", "Pounds (lb)"], ["kg", "Kilograms (kg)"]], () => S.unit, v => { S.unit = v; if (S.goal > 0) S.goal = r1(v === "kg" ? S.goal * LB : S.goal / LB); });
+      c.appendChild(mk("div", "wt-lab", "Height unit")); const h = mk("div", "wt-ch"); c.appendChild(h);
+      chips(h, [["ft", "Feet + inches"], ["cm", "Centimeters"]], () => S.hUnit, v => { S.hUnit = v; });
+      c.appendChild(mk("div", "wt-lab", "Show BMI card")); const b = mk("div", "wt-ch"); c.appendChild(b);
+      chips(b, [[true, "Show"], [false, "Hide"]], () => S.bmi, v => { S.bmi = v; });
+      c.appendChild(mk("div", "wt-lab", "Optional goal (just for you)"));
+      const g = document.createElement("input"); g.type = "number"; g.step = "0.1"; g.inputMode = "decimal"; g.className = "wt-in"; g.placeholder = "Goal weight (" + S.unit + ")"; g.value = S.goal || "";
+      g.addEventListener("change", () => { const n = parseFloat(g.value); S.goal = n > 0 && n < 1000 ? r1(n) : 0; saveS(); draw(); });
+      c.appendChild(g);
+    });
+    return det;
+  }
+
+  /* ---------------- draw ---------------- */
+  function draw() {
+    if (!currentProfile) return;
+    loadS();
+    const t = THEMES[S.theme];
+    root.className = "wtl-" + S.layout + " wtf-" + S.frame;
+    root.style.cssText = `--wbg:${t[1]};--wink:${t[2]};--wac:${t[3]};--wac2:${t[4]};--wbx:${t[5]}`;
+    const pts = points();
+    root.replaceChildren();
+
+    const top = mk("div", "wt-top");
+    top.appendChild(mk("h3", "", "⚖️ " + S.title));
+    const eye = mk("button", "wt-ic", S.hide ? "🙈" : "👁"); eye.type = "button"; eye.title = S.hide ? "Show my numbers" : "Hide my numbers";
+    eye.addEventListener("click", () => { S.hide = !S.hide; saveS(); draw(); });
+    top.appendChild(eye);
+    root.appendChild(top);
+
+    [mascotCard(pts), statsCard(pts), logCard(), bmiCard(pts), chartCard(pts), histCard(pts)].forEach(x => { if (x) root.appendChild(x); });
+    root.appendChild(settingsPanel());
+    root.appendChild(mk("p", "wt-note", "Numbers are just information, never a score. Be kind to yourself. If tracking ever feels stressful, it's okay to pause or talk to someone you trust ♡"));
+  }
+
+  /* ---------------- take over the Weight tab ---------------- */
+  const active = () => !!currentProfile && wBtn.classList.contains("on") && !sec.classList.contains("hidden");
+  function takeOver() {
+    if (!active() || main.firstElementChild === root && main.childElementCount === 1) return;
+    main.replaceChildren(root);
+    if (cache.uid === currentProfile.id) { draw(); if (Date.now() - cache.at > 15000) fetchRows(); }
+    else { root.replaceChildren(mk("p", "wt-empty", "Loading your page ♡")); fetchRows(); }
+  }
+  new MutationObserver(takeOver).observe(main, { childList: true });
+  setInterval(takeOver, 600);
+  wBtn.addEventListener("click", () => setTimeout(takeOver, 0));
+
+  byId("logoutButton").addEventListener("click", () => { cache = { uid: null, rows: [], at: 0 }; sUid = null; root.replaceChildren(); });
+} catch (err) {
+  console.error("Weight tab upgrade failed:", err);
+}
 // ===== HIDE ALL VLOGS =====
 try {
   const css = document.createElement("style");
