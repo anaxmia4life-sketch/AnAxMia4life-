@@ -20498,6 +20498,75 @@ ${SB} .sk-bh{color:#fff;text-shadow:1px 1px 0 var(--accent)}
 } catch (err) {
   console.error("Profile skins v2 failed:", err);
 }
+// ===== LOOK & STYLE: one merged, responsive picker =====
+try {
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  const prof = byId("profileSection");
+  const layoutSel = byId("layoutStyle");
+
+  const css = document.createElement("style");
+  css.textContent = `
+#profileSection .studio-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))!important;align-items:start}
+#profileSection .studio-preview{position:sticky;top:12px;align-self:start}
+#profileSection .studio-settings .ps-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(min(100%,142px),1fr));gap:10px;margin:6px 0 4px}
+#profileSection .ps-grid .theme-choice{display:flex;align-items:center;gap:9px;width:100%;min-width:0;margin:0;padding:10px 12px;font-size:14px;line-height:1.2;text-align:left;white-space:normal;border-radius:16px}
+#profileSection .ps-grid .theme-choice.on{background:#fceaf2;border-color:#e9879f;box-shadow:0 0 0 2px #fff,0 0 0 4px #e9b9ce}
+.ps-sw{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #c6d5ea}
+.ps-sub{display:block;margin:16px 0 4px!important;font-size:12px!important;letter-spacing:1px;text-transform:uppercase;opacity:.65}
+.ps-sub small{text-transform:none;letter-spacing:0;font-weight:600}
+#psLayoutMore{margin-top:18px;border:1px dashed #cbd8eb;border-radius:14px;padding:0 12px 4px}
+#psLayoutMore>summary{cursor:pointer;padding:11px 0;font-weight:700;color:#687b9c;font-size:14px}
+#psLayoutMore p{margin:0 0 4px;font-size:12px;color:var(--muted)}
+html[data-theme="dark"] #profileSection .ps-grid .theme-choice.on{background:#3b2b48}
+`;
+  document.head.appendChild(css);
+
+  const head = prof.querySelector(".studio-settings > h3");
+  if (head) head.textContent = "Pick your look ♡";
+
+  const boxes = Array.from(prof.querySelectorAll(".studio-settings .theme-options"));
+  if (boxes.length < 2) throw new Error("Skins block not found.");
+  const [skins, themes] = boxes;
+  boxes.forEach(b => b.classList.add("ps-grid"));
+
+  const skinLabel = skins.previousElementSibling;
+  if (skinLabel && skinLabel.tagName === "LABEL") {
+    skinLabel.className = "ps-sub";
+    skinLabel.replaceChildren("Full skins ✦ ", Object.assign(mk("small"), { textContent: "(layout + colors + font)" }));
+  }
+  const themeLabel = mk("label", "ps-sub");
+  themeLabel.append("Color themes 🎨 ", Object.assign(mk("small"), { textContent: "(colors only)" }));
+  themes.before(themeLabel);
+
+  /* little color swatches */
+  const SW = {
+    "Dollcore Lace": ["#fbeef5", "#e3b8d0"], "Silver Glass": ["#dfe5ee", "#aebbd1"], "Pink Windows": ["#ffe9f3", "#ff8fc0"],
+    "Black Star": ["#0a0610", "#ff2fa8"], "Midnight Glass": ["#252a40", "#8a7fc4"], "Coquette Dream": ["#fff0f5", "#f2b8cf"], "Mint Cottage": ["#eaf6ee", "#9fd1b0"]
+  };
+  const all = Array.from(prof.querySelectorAll(".ps-grid .theme-choice"));
+  all.forEach(b => {
+    let c = b.dataset.bg ? [b.dataset.bg, b.dataset.accent] : null;
+    if (!c) { const k = Object.keys(SW).find(n => b.textContent.includes(n)); if (k) c = SW[k]; }
+    if (!c) return;
+    const sw = mk("span", "ps-sw");
+    sw.style.background = "linear-gradient(135deg," + c[0] + " 50%," + c[1] + " 50%)";
+    b.prepend(sw);
+  });
+
+  /* highlight the one you tapped */
+  all.forEach(b => b.addEventListener("click", () => all.forEach(o => o.classList.toggle("on", o === b))));
+  layoutSel.addEventListener("change", e => { if (e.isTrusted) all.forEach(o => o.classList.remove("on")); });
+
+  /* the old layout dropdown now lives in an advanced box */
+  const lab = prof.querySelector('label[for="layoutStyle"]');
+  const det = document.createElement("details");
+  det.id = "psLayoutMore";
+  det.appendChild(mk("summary", "", "Layout only (advanced)"));
+  det.appendChild(mk("p", "", "Skins already pick this for you. Use it to change just the layout."));
+  if (lab) { lab.before(det); det.append(lab, layoutSel); }
+} catch (err) {
+  console.error("Merged picker failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
