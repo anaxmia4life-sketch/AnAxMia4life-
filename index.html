@@ -21571,6 +21571,415 @@ html[data-theme="dark"] .nk-cal button.we{background:#3b2b48;color:#ff9ec7}
 } catch (err) {
   console.error("Intake month calendar failed:", err);
 }
+// ===== JOURNAL STUDIO: custom pages, photo boxes, calendars, cute colors =====
+try {
+  const sec = byId("journalSection"), main = byId("jrMain"), tabs = sec && sec.querySelector(".jr-tabs");
+  if (!tabs) throw new Error("Journal tab not found. Paste the journal blocks first.");
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
+  const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const todayStr = () => iso(new Date());
+  const PH = 133.33, HEX = /^#[0-9a-f]{6}$/i;
+  const MO = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  const RB = ["#f08fb0","#ff9ec7","#ffb98a","#f0c24f","#8fd1ab","#8fc3f0","#b9a4ff"]; // by day index (0 = Sun)
+  const MARKS = ["","💗","⭐","🌸","✅","🎀"];
+  const FONTS = [["Quicksand","Cute"],["Caveat","Hand"],["Sacramento","Script"],["Pacifico","Bubbly"],["Lora","Classic"],["DM Serif Display","Serif"],["Courier New","Type"]];
+  const SHAPES = [["rounded","Rounded"],["square","Square"],["circle","Circle"],["pill","Pill"],["arch","Arch"],["heart","Heart ♡"],["cloud","Cloud ☁️"]];
+  const RAD = { rounded: "6cqw", square: "1cqw", circle: "50%", pill: "999px", arch: "50% 50% 3cqw 3cqw / 45% 45% 3cqw 3cqw", heart: "0", cloud: "0" };
+  const FILL = ["#ffffff","#fff0f6","#ffd9e6","#ffc9de","#fff3c4","#ffe0b8","#d9f0ff","#bfe3ff","#e3d8ff","#d4efe0","#34445D","transparent"];
+  const LINE = ["#ff8fb1","#f4a7b9","#f0c24f","#e07a3f","#8fb8e6","#b9a4ff","#8fd1ab","#8a5a5a","#34445D","none"];
+  const INK = ["#34445D","#c0408a","#6b6260","#ffffff","#e07a3f","#5a8fd6","#7a5ad6","#3d8f66"];
+  const ACC = ["#ff8fb1","#f0c24f","#8fb8e6","#b9a4ff","#8fd1ab","#e07a3f","#34445D"];
+  const BGS = ["#fffdf7","#fff0f6","linear-gradient(160deg,#ffd9e6,#e3d8ff)","linear-gradient(160deg,#ffe6f1,#d9f0ff)","linear-gradient(160deg,#ffe9d2,#ffd9e6)","#fff6cf","linear-gradient(160deg,#e3f7ec,#d9f0ff)","#f1ebff","#e6f2ff","linear-gradient(160deg,#1d2243,#3a2f6b)"];
+  const EMOJI = ["🎀","🌸","⭐","🦋","🐰","🍓","☁️","💖","🧸","🌙","🍪","✨","🌷","💌","🪽","🍀"];
+  const FOK = new Set(FONTS.map(f => f[0])), SHOK = new Set(SHAPES.map(s => s[0])), BGV = new Set(BGS);
+  const HEART = "M20 34 C4 22 2 11 11 7 C16 5 19 8 20 11 C21 8 24 5 29 7 C38 11 36 22 20 34Z";
+  const CHK = "repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/10px 10px";
+  const gl = "rgba(130,150,190,.25)";
+  const PATC = {
+    dots: [["radial-gradient(rgba(255,255,255,.95) 1.6px,transparent 2.2px)", "22px 22px"]],
+    gingham: [["linear-gradient(90deg,rgba(255,130,180,.2) 50%,transparent 0)", "30px 30px"], ["linear-gradient(rgba(255,130,180,.2) 50%,transparent 0)", "30px 30px"]],
+    grid: [["linear-gradient(" + gl + " 1px,transparent 1px)", "24px 24px"], ["linear-gradient(90deg," + gl + " 1px,transparent 1px)", "24px 24px"]],
+    lines: [["repeating-linear-gradient(transparent 0 27px,rgba(130,150,190,.3) 27px 28px)", "auto"]],
+    hearts: [['url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><path d="' + HEART + '" fill="#ffb3d1" opacity=".5"/></svg>') + '")', "40px 40px"]]
+  };
+  const PATS = [["none","None"],["dots","Dots"],["gingham","Gingham"],["grid","Grid"],["lines","Lines"],["hearts","Hearts"]];
+
+  const css = document.createElement("style");
+  css.textContent = `
+.jr-tabs{flex-wrap:wrap}.jr-tabs button{flex:1 1 30%}
+.js-pg{position:relative;width:100%;aspect-ratio:3/4;container-type:inline-size;overflow:hidden;border-radius:18px;box-shadow:0 8px 22px rgba(0,0,0,.14);border:1px solid rgba(0,0,0,.08)}
+.js-it{position:absolute;box-sizing:border-box;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.js-it.sel{outline:2px dashed #8295b8;outline-offset:1cqw;z-index:50}
+.js-in{position:absolute;inset:0;box-sizing:border-box;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.js-in img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.js-bt{position:relative;width:100%;padding:1cqw;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.2}
+.js-ph{position:absolute;opacity:.35;font-size:6cqw}
+.js-tx{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.25}
+.js-sk{line-height:1}
+.js-hd{position:absolute;right:-4cqw;bottom:-4cqw;width:8cqw;height:8cqw;border-radius:50%;background:#fff;border:.8cqw solid #8295b8;box-sizing:border-box;cursor:nwse-resize;touch-action:none;z-index:3}
+.js-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:10cqw;font-size:4cqw;color:#8996AA;pointer-events:none}
+.js-calw{container-type:inline-size}
+.js-cal{border-radius:5cqw;padding:3cqw;background:rgba(255,255,255,.9);border:.8cqw solid var(--cc);box-shadow:0 .8cqw 0 var(--cc);color:#34445D}
+.js-ch{text-align:center;font-weight:800;font-size:7cqw;color:var(--cc);margin-bottom:2cqw;font-family:"DM Serif Display",serif}
+.js-cg{display:grid;grid-template-columns:repeat(7,1fr);gap:1cqw}
+.js-dh{text-align:center;font-size:3.2cqw;font-weight:800;color:#fff;border-radius:2cqw;padding:.8cqw 0}
+.js-dc{position:relative;aspect-ratio:1;border-radius:2cqw;background:rgba(255,255,255,.75);border:.3cqw solid rgba(0,0,0,.07);font-size:3.8cqw;font-weight:700;padding:.6cqw 1cqw;box-sizing:border-box;cursor:pointer}
+.js-dc.e{background:none;border:0;cursor:default}
+.js-dc.we{background:#fff0f6;color:#e9879f}
+.js-dc.td{outline:.7cqw dashed var(--cc)}
+.js-dc .m{position:absolute;left:0;right:0;bottom:.5cqw;text-align:center;font-size:5.6cqw;line-height:1}
+.js-sw{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.js-sw button{width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #c6d5ea;padding:0;font-size:12px;color:#8996AA}
+.js-sw button.on{box-shadow:0 0 0 3px #34445D}
+.js-sw input[type=color]{width:34px;height:30px;padding:0;margin:0;border:0;background:none}
+.js-tbx{margin:10px 0 6px}
+.js-tbx button{font-weight:700}
+.js-panel textarea{margin:0;min-height:60px}
+.js-bg{margin:14px 0;border:2px solid #dce7f5;border-radius:16px;padding:0 12px 12px}
+.js-bg>summary{cursor:pointer;padding:12px 0;font-weight:700;color:#687b9c}
+`;
+  document.head.appendChild(css);
+  const defs = document.createElement("div");
+  defs.innerHTML = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><clipPath id="jsHeart" clipPathUnits="objectBoundingBox"><path d="M0.5,0.95 C0.1,0.65 0,0.4 0,0.28 C0,0.1 0.14,0 0.28,0 C0.4,0 0.47,0.07 0.5,0.14 C0.53,0.07 0.6,0 0.72,0 C0.86,0 1,0.1 1,0.28 C1,0.4 0.9,0.65 0.5,0.95Z"/></clipPath><clipPath id="jsCloud" clipPathUnits="objectBoundingBox"><path d="M0.25,0.85 C0.08,0.85 0.02,0.6 0.18,0.52 C0.12,0.3 0.35,0.2 0.45,0.35 C0.5,0.15 0.8,0.2 0.8,0.42 C0.98,0.4 1,0.7 0.85,0.85Z"/></clipPath></defs></svg>';
+  document.body.appendChild(defs.firstChild);
+
+  /* ---------- cleaning saved data ---------- */
+  const okc = (v, d) => (HEX.test(v) || v === "transparent" || v === "none") ? v : d;
+  function cleanBg(b) {
+    b = b || {};
+    return { c: (BGV.has(b.c) || HEX.test(b.c)) ? b.c : "#fffdf7", pat: PATC[b.pat] ? b.pat : "none", img: safeUrl(b.img) || "", fit: b.fit === "stretch" ? "stretch" : "cover" };
+  }
+  function cleanItem(i) {
+    if (!i || typeof i !== "object") return null;
+    const o = { t: i.t, x: clamp(+i.x || 0, -10, 100), y: clamp(+i.y || 0, -10, PH), w: clamp(+i.w || 20, 5, 120), h: clamp(+i.h || 20, 4, 150), r: clamp(+i.r || 0, -180, 180) };
+    const txtProps = () => ({ tc: okc(i.tc, "#34445D"), font: FOK.has(i.font) ? i.font : "Quicksand", fs: clamp(+i.fs || 4, 2, 14) });
+    if (i.t === "box") Object.assign(o, txtProps(), { shape: SHOK.has(i.shape) ? i.shape : "rounded", fill: okc(i.fill, "#ffffff"), bd: okc(i.bd, "#ff8fb1"), bw: clamp(+i.bw || 0, 0, 4), img: safeUrl(i.img) || "", text: String(i.text || "").slice(0, 400) });
+    else if (i.t === "txt") Object.assign(o, txtProps(), { s: String(i.s || "").slice(0, 600), al: i.al === "center" ? "center" : "left" });
+    else if (i.t === "stk") { o.e = String(i.e || "").slice(0, 8); if (!o.e) return null; }
+    else if (i.t === "cal") {
+      o.cy = clamp(+i.cy || new Date().getFullYear(), 1900, 2200); o.cm = clamp(+i.cm || 0, 0, 11); o.ws = i.ws === 0 ? 0 : 1; o.rb = i.rb !== false; o.c = okc(i.c, "#ff8fb1"); o.mk = {};
+      if (i.mk && typeof i.mk === "object") Object.keys(i.mk).slice(0, 31).forEach(k => { if (/^\d{1,2}$/.test(k) && MARKS.includes(i.mk[k])) o.mk[k] = i.mk[k]; });
+    } else return null;
+    return o;
+  }
+
+  /* ---------- starters ---------- */
+  const bx = (x, y, w, h, o) => ({ t: "box", x, y, w, h, r: 0, shape: "rounded", fill: "#ffffff", bd: "#ff8fb1", bw: 1.2, img: "", text: "", tc: "#34445D", font: "Quicksand", fs: 4.5, ...o });
+  const nowD = () => new Date();
+  const STARTERS = [
+    { n: "Blank page", e: "📄", c: "#fffdf7", make: () => ({ bg: { c: "#fffdf7", pat: "none", img: "", fit: "cover" }, items: [] }) },
+    { n: "Upload my template", e: "🖼️", c: "#e3d8ff", make: () => ({ bg: { c: "#fff0f6", pat: "none", img: "", fit: "cover" }, items: [bx(10, 20, 80, 45, { fill: "transparent", bd: "none", bw: 0 })] }) },
+    { n: "Kawaii boxes", e: "🐱", c: "#ffe6ef", make: () => { const B = "#9b6b5e"; return { bg: { c: "#ffe6ef", pat: "dots", img: "", fit: "cover" }, items: [
+      bx(4, 4, 58, 36, { bd: B, bw: 1.4, text: "title here ♡", fs: 5 }), bx(66, 4, 30, 14, { fill: "#fff3c4", bd: B, bw: 1.4 }),
+      bx(66, 21, 14, 14, { shape: "square", fill: "#fff8d6", bd: B, bw: 1.4 }), bx(82, 21, 14, 19, { shape: "pill", fill: "#d9f0ff", bd: B, bw: 1.4 }),
+      bx(4, 46, 62, 34, { fill: "#fff8d6", bd: B, bw: 1.4 }), bx(70, 44, 12, 36, { fill: "#d9f0ff", bd: B, bw: 1.4 }), bx(84, 44, 12, 36, { fill: "#ffd9e6", bd: B, bw: 1.4 }),
+      bx(4, 86, 92, 38, { fill: "#fff", bd: B, bw: 1.4, text: "today ♡" })] }; } },
+    { n: "Sleepy bear", e: "🧸", c: "#ffe6f1", make: () => { const P = "#ff8fb1", Bl = "#8fb8e6"; return { bg: { c: "linear-gradient(160deg,#ffe6f1,#d9f0ff)", pat: "none", img: "", fit: "cover" }, items: [
+      bx(6, 4, 38, 22, { bd: P, bw: 1.2 }), bx(48, 4, 44, 22, { fill: "#f4faff", bd: Bl, bw: 1.2 }),
+      bx(6, 30, 88, 20, { fill: "#ffe0ec", bd: P, bw: 2, text: "✧ my sleepy diary ✧", fs: 6 }),
+      bx(6, 54, 28, 22, { bd: P }), bx(37, 54, 29, 22, { bd: Bl, fill: "#f4faff" }), bx(69, 54, 25, 22, { bd: P, fill: "#fff0f6" }),
+      bx(6, 80, 54, 46, { bd: P }), bx(64, 80, 30, 46, { fill: "#fffdf2", bd: Bl })] }; } },
+    { n: "Polaroid scrapbook", e: "📸", c: "#ffe9d2", make: () => { const p = (x, y, r) => bx(x, y, 40, 46, { shape: "square", bd: "#e8e0e8", bw: 1, r }); return { bg: { c: "linear-gradient(160deg,#ffe9d2,#ffd9e6)", pat: "gingham", img: "", fit: "cover" }, items: [
+      { t: "txt", x: 10, y: 6, w: 80, s: "memories ♡", fs: 9, tc: "#c0408a", font: "Pacifico", al: "center", r: -2 }, p(6, 22, -4), p(52, 30, 3), p(24, 78, 2),
+      { t: "stk", e: "🎀", x: 4, y: 18, w: 14, r: -15 }, { t: "stk", e: "✨", x: 80, y: 90, w: 14, r: 0 }] }; } },
+    { n: "Month calendar", e: "📅", c: "#d9f0ff", make: () => { const d = nowD(); return { bg: { c: "linear-gradient(160deg,#ffe6f1,#d9f0ff)", pat: "dots", img: "", fit: "cover" }, items: [
+      { t: "txt", x: 10, y: 3, w: 80, s: "my month ♡", fs: 8, tc: "#c0408a", font: "Pacifico", al: "center", r: 0 },
+      { t: "cal", x: 6, y: 14, w: 88, h: 20, r: 0, cy: d.getFullYear(), cm: d.getMonth(), ws: 1, rb: true, c: "#ff8fb1", mk: {} },
+      bx(6, 112, 88, 16, { bd: "#8fb8e6", text: "notes ♡" })] }; } }
+  ];
+
+  /* ---------- drawing items ---------- */
+  function applyBg(el, bg) {
+    const L = [], S = [], R = [];
+    (PATC[bg.pat] || []).forEach(([a, b]) => { L.push(a); S.push(b); R.push("repeat"); });
+    if (bg.img) { L.push('url("' + bg.img + '")'); S.push(bg.fit === "stretch" ? "100% 100%" : "cover"); R.push("no-repeat"); }
+    if (bg.c.startsWith("linear")) { L.push(bg.c); S.push("100% 100%"); R.push("no-repeat"); el.style.backgroundColor = "#fff"; } else el.style.backgroundColor = bg.c;
+    el.style.backgroundImage = L.join(","); el.style.backgroundSize = S.join(","); el.style.backgroundRepeat = R.join(","); el.style.backgroundPosition = "center";
+  }
+  function calBody(it) {
+    const root = mk("div", "js-cal"); root.style.setProperty("--cc", it.c);
+    root.appendChild(mk("div", "js-ch", MO[it.cm] + " " + it.cy));
+    const g = mk("div", "js-cg");
+    (it.ws === 1 ? [1,2,3,4,5,6,0] : [0,1,2,3,4,5,6]).forEach(d => { const h = mk("div", "js-dh", DOW[d]); h.style.background = it.rb ? RB[d] : it.c; g.appendChild(h); });
+    const lead = (new Date(it.cy, it.cm, 1).getDay() - it.ws + 7) % 7, n = new Date(it.cy, it.cm + 1, 0).getDate(), now = new Date();
+    for (let i = 0; i < lead; i++) g.appendChild(mk("div", "js-dc e"));
+    for (let d = 1; d <= n; d++) {
+      const wd = new Date(it.cy, it.cm, d).getDay();
+      const c = mk("div", "js-dc" + (wd === 0 || wd === 6 ? " we" : "") + (d === now.getDate() && it.cm === now.getMonth() && it.cy === now.getFullYear() ? " td" : ""));
+      c.dataset.d = d; c.appendChild(mk("span", "n", String(d)));
+      if (it.mk[d]) c.appendChild(mk("span", "m", it.mk[d]));
+      g.appendChild(c);
+    }
+    root.appendChild(g);
+    return root;
+  }
+  function build(it) {
+    let el;
+    if (it.t === "box") {
+      el = mk("div", "js-it");
+      const inn = mk("div", "js-in");
+      inn.style.background = it.fill;
+      inn.style.border = it.bw && it.bd !== "none" ? it.bw + "cqw solid " + it.bd : "0";
+      inn.style.borderRadius = RAD[it.shape] || "0";
+      if (it.shape === "heart") inn.style.clipPath = "url(#jsHeart)";
+      if (it.shape === "cloud") inn.style.clipPath = "url(#jsCloud)";
+      if (it.img) { const im = document.createElement("img"); im.src = it.img; im.alt = ""; inn.appendChild(im); }
+      else if (!it.text) inn.appendChild(mk("div", "js-ph", "📷"));
+      const bt = mk("div", "js-bt", it.text);
+      bt.style.color = it.tc; bt.style.fontFamily = '"' + it.font + '",sans-serif'; bt.style.fontSize = it.fs + "cqw";
+      inn.appendChild(bt); el.appendChild(inn);
+    } else if (it.t === "txt") {
+      el = mk("div", "js-it js-tx", it.s);
+      el.style.color = it.tc; el.style.fontFamily = '"' + it.font + '",sans-serif'; el.style.fontSize = it.fs + "cqw"; el.style.textAlign = it.al;
+    } else if (it.t === "stk") el = mk("div", "js-it js-sk", it.e);
+    else { el = mk("div", "js-it js-calw"); el.appendChild(calBody(it)); }
+    return el;
+  }
+  function place(it, el) {
+    el.style.left = it.x + "cqw"; el.style.top = it.y + "cqw"; el.style.width = it.w + "cqw";
+    if (it.t === "box") el.style.height = it.h + "cqw";
+    if (it.t === "stk") el.style.fontSize = (it.w * 0.85) + "cqw";
+    el.style.transform = it.r ? "rotate(" + it.r + "deg)" : "";
+  }
+
+  /* ---------- the editor ---------- */
+  function openStudio(start, row) {
+    if (document.querySelector(".jr-ed")) return;
+    let E, sel = null, T = null;
+    if (row) {
+      let D = row.data; if (typeof D === "string") { try { D = JSON.parse(D); } catch (_) { D = {}; } } D = D || {};
+      E = { name: String(D.name || "").slice(0, 40), bg: cleanBg(D.bg), items: (Array.isArray(D.items) ? D.items : []).slice(0, 40).map(cleanItem).filter(Boolean), date: row.page_date };
+    } else { const s = start.make(); E = { name: "", bg: s.bg, items: s.items, date: todayStr() }; }
+
+    const wrap = mk("div", "jr-ed"), bar = mk("div", "jr-bar");
+    const xb = mk("button", "", "✕ Close"), sv = mk("button", "save", "Save ♡"); xb.type = sv.type = "button"; bar.append(xb, sv);
+    const nm = document.createElement("input"); nm.maxLength = 40; nm.placeholder = "Page name ♡"; nm.value = E.name; nm.style.margin = "0 0 8px";
+    nm.addEventListener("input", () => { E.name = nm.value; });
+    const pg = mk("div", "js-pg");
+    const tbx = mk("div", "jr-ch js-tbx"), emo = mk("div", "jr-ch em");
+    const ctr = mk("div", "js-panel");
+    const det = document.createElement("details"); det.className = "js-bg"; det.appendChild(mk("summary", "", "🎨 Page background"));
+    const bgIn = mk("div"); det.appendChild(bgIn);
+    const picI = document.createElement("input"); picI.type = "file"; picI.accept = "image/*"; picI.className = "hidden";
+    const bgI = document.createElement("input"); bgI.type = "file"; bgI.accept = "image/*"; bgI.className = "hidden";
+    wrap.append(bar, nm, pg, tbx, emo, ctr, det, picI, bgI);
+    document.body.appendChild(wrap);
+
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const addItem = it => { if (E.items.length >= 40) return ping("That's the most one page can hold ♡"); E.items.push(it); sel = it; draw(); };
+    [["📦 Photo box", () => addItem(bx(rnd(15, 40), rnd(20, 60), 40, 30, {}))],
+     ["✏️ Text", () => addItem({ t: "txt", x: 10, y: rnd(15, 70), w: 60, s: "Write here ♡", fs: 5, tc: "#34445D", font: "Quicksand", al: "left", r: 0 })],
+     ["📅 Calendar", () => { const d = nowD(); addItem({ t: "cal", x: 6, y: 12, w: 88, h: 20, r: 0, cy: d.getFullYear(), cm: d.getMonth(), ws: 1, rb: true, c: "#ff8fb1", mk: {} }); }]]
+      .forEach(([l, fn]) => { const b = mk("button", "", l); b.type = "button"; b.addEventListener("click", fn); tbx.appendChild(b); });
+    EMOJI.forEach(e => { const b = mk("button", "", e); b.type = "button"; b.addEventListener("click", () => addItem({ t: "stk", e, x: rnd(10, 70), y: rnd(10, 100), w: 14, r: 0 })); emo.appendChild(b); });
+
+    /* helpers that write into the current target T */
+    const lab = t => T.appendChild(mk("div", "jr-lab", t));
+    const chips = (items, get, set) => {
+      const box = mk("div", "jr-ch"); T.appendChild(box);
+      items.forEach(([v, l]) => { const b = mk("button", get() === v ? "on" : "", l); b.type = "button"; b.addEventListener("click", () => { set(v); draw(); }); box.appendChild(b); });
+    };
+    const sw = (list, get, set) => {
+      const box = mk("div", "js-sw"); T.appendChild(box);
+      list.forEach(c => {
+        const none = c === "transparent" || c === "none";
+        const b = mk("button", get() === c ? "on" : "", none ? "∅" : ""); b.type = "button"; b.style.background = none ? CHK : c;
+        b.addEventListener("click", () => { set(c); draw(); }); box.appendChild(b);
+      });
+      const ci = document.createElement("input"); ci.type = "color"; ci.value = HEX.test(get()) ? get() : "#ffffff";
+      ci.addEventListener("change", () => { set(ci.value); draw(); }); box.appendChild(ci);
+    };
+    const btns = list => { const box = mk("div", "jr-ch"); T.appendChild(box); list.forEach(([l, fn]) => { const b = mk("button", "", l); b.type = "button"; b.addEventListener("click", () => { fn(); draw(); }); box.appendChild(b); }); };
+    const area = (get, set, live) => {
+      const ta = document.createElement("textarea"); ta.maxLength = 600; ta.value = get();
+      ta.addEventListener("input", () => { set(ta.value); live(ta.value); }); T.appendChild(ta);
+    };
+
+    function panel() {
+      T = ctr; ctr.replaceChildren();
+      const it = sel && E.items.includes(sel) ? sel : null;
+      if (!it) { ctr.appendChild(mk("p", "subtitle", "Tap something on the page to edit it. Drag to move it and drag the ● corner to resize ♡")); return; }
+      const isTxt = it.t === "box" || it.t === "txt";
+      if (it.t === "box") {
+        lab("Photo");
+        btns([["📷 Choose photo", () => { picI.click(); }], ["✕ Remove photo", () => { it.img = ""; delete it.file; }]]);
+        lab("Words (optional)");
+        area(() => it.text, v => { it.text = v; }, v => { const b = it.el.querySelector(".js-bt"); if (b) b.textContent = v; });
+        lab("Shape"); chips(SHAPES, () => it.shape, v => { it.shape = v; });
+        lab("Fill color"); sw(FILL, () => it.fill, v => { it.fill = v; });
+        lab("Border color"); sw(LINE, () => it.bd, v => { it.bd = v; });
+        lab("Border"); chips([[0, "None"], [0.6, "Thin"], [1.2, "Medium"], [2, "Thick"]], () => it.bw, v => { it.bw = v; });
+      }
+      if (it.t === "txt") {
+        lab("Words");
+        area(() => it.s, v => { it.s = v; }, v => { it.el.firstChild.nodeType === 3 ? (it.el.firstChild.nodeValue = v) : (it.el.textContent = v); });
+        lab("Align"); chips([["left", "Left"], ["center", "Center"]], () => it.al, v => { it.al = v; });
+      }
+      if (isTxt) {
+        lab("Text color"); sw(INK, () => it.tc, v => { it.tc = v; });
+        lab("Font"); chips(FONTS, () => it.font, v => { it.font = v; });
+        lab("Text size"); btns([["➖", () => { it.fs = clamp(it.fs - 0.5, 2, 14); }], ["➕", () => { it.fs = clamp(it.fs + 0.5, 2, 14); }]]);
+      }
+      if (it.t === "cal") {
+        lab("Month & year");
+        const row = mk("div", "jr-row"), s = document.createElement("select");
+        MO.forEach((m, i) => { const o = document.createElement("option"); o.value = i; o.textContent = m; s.appendChild(o); }); s.value = it.cm;
+        const y = document.createElement("input"); y.type = "number"; y.value = it.cy; y.min = 1900; y.max = 2200;
+        s.addEventListener("change", () => { it.cm = +s.value; draw(); });
+        y.addEventListener("change", () => { it.cy = clamp(+y.value || it.cy, 1900, 2200); draw(); });
+        row.append(s, y); ctr.appendChild(row);
+        lab("Week starts on"); chips([[1, "Monday"], [0, "Sunday"]], () => it.ws, v => { it.ws = v; });
+        lab("Day colors"); chips([[true, "🌈 Rainbow days"], [false, "One color"]], () => it.rb, v => { it.rb = v; });
+        lab("Calendar color"); sw(ACC, () => it.c, v => { it.c = v; });
+        ctr.appendChild(mk("p", "subtitle", "Tap a day on the calendar to add a sticker 💗⭐🌸✅🎀 (tap again to change it)."));
+      }
+      lab("Arrange");
+      const grow = f => () => { it.w = clamp(it.w * f, 6, 120); if (it.t === "box") it.h = clamp(it.h * f, 5, 150); };
+      btns([["↺", () => { it.r = clamp(it.r - 5, -180, 180); }], ["↻", () => { it.r = clamp(it.r + 5, -180, 180); }], ["➖ Smaller", grow(0.9)], ["➕ Bigger", grow(1.1)],
+        ["⬆ Front", () => { E.items = E.items.filter(i => i !== it).concat(it); }],
+        ["⧉ Copy", () => { if (E.items.length >= 40) return; const c = JSON.parse(JSON.stringify(it, (k, v) => (k === "el" || k === "file" || k === "moved") ? undefined : v)); c.x = clamp(c.x + 4, -10, 100); c.y = clamp(c.y + 4, -10, PH); E.items.push(c); sel = c; }],
+        ["🗑 Delete", () => { E.items = E.items.filter(i => i !== it); sel = null; }]]);
+    }
+
+    function bgPaint() {
+      T = bgIn; bgIn.replaceChildren();
+      lab("Color"); sw(BGS, () => E.bg.c, v => { E.bg.c = v; });
+      lab("Pattern"); chips(PATS, () => E.bg.pat, v => { E.bg.pat = v; });
+      lab("Your own picture (like a template sheet)");
+      btns([["🖼️ Upload a picture", () => { bgI.click(); }], ["✕ Remove picture", () => { E.bg.img = ""; delete E.bg.file; }]]);
+      chips([["cover", "Fill page"], ["stretch", "Stretch to fit"]], () => E.bg.fit, v => { E.bg.fit = v; });
+    }
+
+    function handle(it) {
+      const h = mk("div", "js-hd");
+      h.addEventListener("pointerdown", e => {
+        e.preventDefault(); e.stopPropagation();
+        const r = pg.getBoundingClientRect(), k = 100 / r.width, sx = e.clientX, sy = e.clientY, ow = it.w, oh = it.h;
+        h.setPointerCapture(e.pointerId);
+        const mv = m => { it.w = clamp(ow + (m.clientX - sx) * k, 6, 120); if (it.t === "box") it.h = clamp(oh + (m.clientY - sy) * k, 5, 150); place(it, it.el); };
+        const up = () => { h.removeEventListener("pointermove", mv); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up); };
+        h.addEventListener("pointermove", mv); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
+      });
+      return h;
+    }
+    function select(it) {
+      sel = it;
+      E.items.forEach(i => { if (i.el) { i.el.classList.toggle("sel", i === it); const h = i.el.querySelector(":scope > .js-hd"); if (h) h.remove(); } });
+      it.el.appendChild(handle(it));
+      panel();
+    }
+    function wire(it, el) {
+      el.addEventListener("pointerdown", e => {
+        if (e.target.closest(".js-hd")) return;
+        e.preventDefault();
+        if (sel !== it) select(it);
+        const r = pg.getBoundingClientRect(), k = 100 / r.width, sx = e.clientX, sy = e.clientY, ox = it.x, oy = it.y;
+        let moved = false;
+        el.setPointerCapture(e.pointerId);
+        const mv = m => {
+          const dx = m.clientX - sx, dy = m.clientY - sy;
+          if (!moved && Math.hypot(dx, dy) < 4) return;
+          moved = true; it.x = clamp(ox + dx * k, -10, 100); it.y = clamp(oy + dy * k, -10, PH); place(it, el);
+        };
+        const up = u => {
+          el.removeEventListener("pointermove", mv); el.removeEventListener("pointerup", up); el.removeEventListener("pointercancel", up);
+          if (!moved && it.t === "cal" && u.type === "pointerup") {
+            const t = document.elementFromPoint(u.clientX, u.clientY), cell = t && t.closest && t.closest(".js-dc[data-d]");
+            if (cell && el.contains(cell)) {
+              const d = cell.dataset.d, cur = MARKS.indexOf(it.mk[d] || ""), nx = MARKS[(cur + 1) % MARKS.length];
+              if (nx) it.mk[d] = nx; else delete it.mk[d];
+              el.replaceChildren(calBody(it)); if (sel === it) el.appendChild(handle(it));
+            }
+          }
+        };
+        el.addEventListener("pointermove", mv); el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+      });
+    }
+    function draw() {
+      applyBg(pg, E.bg);
+      pg.replaceChildren();
+      if (!E.items.length) pg.appendChild(mk("div", "js-empty", "Add a photo box, text, calendar or stickers ♡ or upload a template picture as the background"));
+      E.items.forEach(it => {
+        const el = build(it); it.el = el; place(it, el);
+        if (it === sel) { el.classList.add("sel"); el.appendChild(handle(it)); }
+        wire(it, el); pg.appendChild(el);
+      });
+      panel(); bgPaint();
+    }
+    pg.addEventListener("pointerdown", e => { if (e.target === pg || e.target.classList.contains("js-empty")) { sel = null; draw(); } });
+
+    picI.addEventListener("change", e => {
+      const f = e.target.files[0]; e.target.value = "";
+      if (!f || !f.type.startsWith("image/") || !sel || sel.t !== "box") return;
+      sel.file = f; sel.img = URL.createObjectURL(f); draw();
+    });
+    bgI.addEventListener("change", e => {
+      const f = e.target.files[0]; e.target.value = "";
+      if (!f || !f.type.startsWith("image/")) return;
+      E.bg.file = f; E.bg.img = URL.createObjectURL(f); draw();
+    });
+
+    const closeAll = () => { E.items.forEach(i => { if (i.file && i.img) URL.revokeObjectURL(i.img); }); if (E.bg.file && E.bg.img) URL.revokeObjectURL(E.bg.img); wrap.remove(); };
+    xb.addEventListener("click", () => { if (confirm("Close without saving?")) closeAll(); });
+    if (row) {
+      const del = mk("button", "small-btn", "🗑 Delete this page"); del.type = "button"; del.style.cssText = "margin-top:16px;background:#fde4ea";
+      del.addEventListener("click", async () => {
+        if (!confirm("Delete this page? This can't be undone.")) return;
+        const { error } = await db.from("journal_pages").delete().eq("id", row.id).eq("user_id", currentProfile.id);
+        if (error) return ping(error.message);
+        closeAll(); studio();
+      });
+      wrap.appendChild(del);
+    }
+    sv.addEventListener("click", async () => {
+      sv.disabled = true; sv.textContent = "Saving...";
+      try {
+        const uid = currentProfile.id;
+        if (E.bg.file) { E.bg.img = await uploadImage(E.bg.file, uid, "journal"); delete E.bg.file; }
+        for (const it of E.items) if (it.file) { it.img = await uploadImage(it.file, uid, "journal"); delete it.file; }
+        const data = JSON.parse(JSON.stringify({ v: 3, name: E.name.trim(), bg: E.bg, items: E.items }, (k, v) => (k === "el" || k === "moved") ? undefined : v));
+        const rec = { user_id: uid, layout: "custom", page_date: E.date || todayStr(), data };
+        const { error } = row ? await db.from("journal_pages").update(rec).eq("id", row.id).eq("user_id", uid) : await db.from("journal_pages").insert(rec);
+        if (error) throw error;
+        closeAll(); ping("Page saved ♡"); studio();
+      } catch (err) { ping(err.message || String(err)); sv.disabled = false; sv.textContent = "Save ♡"; }
+    });
+    draw();
+  }
+
+  /* ---------- the Studio tab ---------- */
+  async function studio() {
+    if (!currentProfile) return;
+    main.replaceChildren(mk("p", "subtitle", "Make your own page ♡ Upload a template picture, add photo boxes, calendars, stickers and cute colors. Only you can see these."));
+    const g = mk("div", "tp-grid");
+    STARTERS.forEach(s => {
+      const b = mk("button", "tp-pick", s.e + " " + s.n); b.type = "button";
+      Object.assign(b.style, { background: s.c, color: "#34445D", borderColor: "#fff" });
+      b.addEventListener("click", () => openStudio(s, null)); g.appendChild(b);
+    });
+    const list = mk("div", "", "Loading...");
+    main.append(g, mk("div", "jr-lab", "My studio pages"), list);
+    const { data, error } = await db.from("journal_pages").select("*").eq("user_id", currentProfile.id).eq("layout", "custom").order("created_at", { ascending: false }).limit(100);
+    list.replaceChildren();
+    if (error) { list.textContent = /relation|schema cache|permission/i.test(error.message) ? "Run the layouts SQL in Supabase first ♡" : error.message; return; }
+    if (!(data || []).length) list.textContent = "No studio pages yet ♡";
+    (data || []).forEach(r => {
+      let D = r.data; if (typeof D === "string") { try { D = JSON.parse(D); } catch (_) { D = {}; } }
+      const b = mk("button", "jr-card"); b.type = "button";
+      const d = mk("div"); d.append(mk("small", "", r.page_date), mk("b", "", "🌈 " + ((D && D.name) || "Untitled page"))); b.appendChild(d);
+      b.addEventListener("click", () => openStudio(null, r)); list.appendChild(b);
+    });
+  }
+
+  const tab = mk("button", "", "🌈 Studio"); tab.type = "button";
+  tab.addEventListener("click", () => { tabs.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === tab)); studio(); });
+  tabs.appendChild(tab);
+} catch (err) {
+  console.error("Journal Studio failed:", err);
+}
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
   if (typed !== "DELETE") return;
@@ -21588,148 +21997,4 @@ async function deleteAccount() {
 <style>
 #gx,#gx-btn{--g-main:var(--pink,#ff7eb6);--g-soft:var(--pink-soft,#ffe6f1);--g-bg:var(--bg,#fff7fb);--g-text:var(--text,#4a2c3b);font-family:inherit}
 #gx-btn{position:fixed;left:14px;bottom:14px;z-index:9998;border:0;border-radius:99px;padding:12px 18px;font-weight:700;font-size:15px;background:var(--g-main);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer}
-#gx{position:fixed;inset:0;z-index:9999;background:var(--g-bg);color:var(--g-text);display:flex;flex-direction:column}
-#gx[hidden]{display:none}
-.gx-top{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--g-soft);font-size:17px}
-.gx-top button{border:0;background:#fff;border-radius:50%;width:36px;height:36px;font-size:16px;cursor:pointer}
-#gx-body{flex:1;overflow:auto;padding:14px;max-width:640px;width:100%;margin:0 auto;box-sizing:border-box;text-align:center}
-.gx-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.gx-card{background:#fff;border-radius:20px;padding:16px 10px;box-shadow:0 4px 14px rgba(0,0,0,.08);border:2px solid var(--g-soft);cursor:pointer}
-.gx-card .e{font-size:42px}.gx-card small{display:block;opacity:.65;margin-top:4px}
-.gx-b{border:0;border-radius:14px;padding:11px 16px;margin:5px;font-weight:700;font-size:15px;background:var(--g-main);color:#fff;cursor:pointer}
-.gx-b.alt{background:var(--g-soft);color:var(--g-text)}
-#gx input{border:2px solid var(--g-soft);border-radius:12px;padding:10px;font-size:15px;margin:5px;max-width:100%;box-sizing:border-box;background:#fff;color:var(--g-text)}
-.gx-bar{height:14px;background:var(--g-soft);border-radius:9px;overflow:hidden;margin:10px 0}
-.gx-bar i{display:block;height:100%;width:0;background:var(--g-main)}
-.gx-ing{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0}
-.gx-ing button{border:2px solid var(--g-soft);background:#fff;border-radius:14px;padding:10px 12px;font-size:15px;cursor:pointer}
-.gx-ing button:disabled{opacity:.3}
-.gx-stage{position:relative;width:260px;height:260px;margin:10px auto;border-radius:50%;background:var(--g-soft);touch-action:manipulation;user-select:none;overflow:hidden}
-.gx-bake{position:relative;height:30px;background:var(--g-soft);border-radius:15px;margin:16px 0}
-.gx-zone{position:absolute;left:40%;width:20%;top:0;bottom:0;background:#9be7b0;border-radius:15px}
-.gx-mk{position:absolute;top:-4px;width:8px;height:38px;background:var(--g-text);border-radius:4px}
-.gx-ord{font-size:38px;margin:8px 0}
-.gx-wc{display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;margin:10px 0}
-.gx-w{display:flex;gap:3px}
-.gx-w i{width:22px;height:22px;border-radius:6px;background:var(--g-soft);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:14px}
-.gx-w i.on{background:var(--g-main);color:#fff}
-.gx-cur{font-size:30px;font-weight:800;letter-spacing:4px;min-height:44px}
-#gx canvas{width:100%;border-radius:16px;background:#fff;border:3px solid var(--g-soft);touch-action:none;box-sizing:border-box}
-.gx-tools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
-.gx-tools button{min-width:34px;height:34px;border-radius:50%;border:2px solid var(--g-soft);background:#fff;cursor:pointer}
-.gx-chip{display:inline-block;background:var(--g-soft);border-radius:99px;padding:5px 10px;margin:3px;font-size:13px}
-.gx-chip.d{background:var(--g-main);color:#fff}
-.gx-info{display:flex;justify-content:space-between;font-weight:700}
-.gx-hint{margin:6px 0;font-size:17px}
-.gx-log{text-align:left;font-size:14px;max-height:110px;overflow:auto;margin:6px 0}
-.gx-toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--g-text);color:#fff;padding:9px 16px;border-radius:99px;font-size:14px;z-index:10000}
-</style>
-<script>
-(function(){
-// If your Supabase client has an unusual name, add above this script:  const GX_SB = yourClientName;
-const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const rnd=a=>a[Math.floor(Math.random()*a.length)];
-const getSB=()=>[()=>GX_SB,()=>sb,()=>supabaseClient,()=>_supabase,()=>db,()=>supabase].map(f=>{try{return f()}catch(e){}}).find(x=>x&&x.channel)||null;
-const h=html=>{const d=document.createElement('div');d.innerHTML=html;return d.firstElementChild};
-const root=h('<div id="gx" hidden><div class="gx-top"><button id="gx-back">←</button><b id="gx-title">Games ♡</b><button id="gx-x">✕</button></div><div id="gx-body"></div></div>');
-const btn=h('<button id="gx-btn">🎮 Games</button>');
-document.body.append(root,btn);
-let stop=null;
-const title=t=>{$('#gx-title').textContent=t;$('#gx-back').style.visibility=t==='Games ♡'?'hidden':'visible'};
-const toast=t=>{const d=h('<div class="gx-toast"></div>');d.textContent=t;root.append(d);setTimeout(()=>d.remove(),1500)};
-btn.onclick=()=>{root.hidden=false;lobby()};
-$('#gx-x').onclick=()=>{stop&&stop();stop=null;root.hidden=true};
-$('#gx-back').onclick=()=>lobby();
-
-const G=[['🧁','Baking','solo',baking],['🍳','Kitchen Rush','solo · timed',cooking],['🎨','Draw & Guess','solo or with friends',drawGame],['🔤','Word Cross','solo · 5 levels',wordCross]];
-window.GX_GAMES=G;window.GX={$,$$,esc,rnd,title,toast,getSB,setStop:f=>{stop=f}};
-function lobby(){stop&&stop();stop=null;title('Games ♡');
- $('#gx-body').innerHTML=`<div class="gx-grid">${G.map((g,i)=>`<div class="gx-card" data-g="${i}"><div class="e">${g[0]}</div><b>${g[1]}</b><small>${g[2]}</small></div>`).join('')}</div><p style="opacity:.6;font-size:13px">more games coming soon ♡</p>`;
- $$('[data-g]').forEach(c=>c.onclick=()=>G[c.dataset.g][3]())}
-
-/* ---------- 🧁 BAKING ---------- */
-function baking(){
- title('Baking 🧁');const B=$('#gx-body');
- const need={'🌾 Flour':3,'🍬 Sugar':2,'🥚 Egg':1,'🧈 Butter':2},k=Object.keys(need),sc={};let have={};
- function s1(){have={};k.forEach(i=>have[i]=0);
-  B.innerHTML=`<h3>Step 1 · Measure</h3><p>Recipe: ${k.map(i=>need[i]+' × '+i).join(' · ')}</p><div class="gx-ing">${k.map(i=>`<button data-i="${i}">${i} <b>0</b></button>`).join('')}</div><button class="gx-b" id="nx">Next ➜</button>`;
-  $$('[data-i]',B).forEach(b=>b.onclick=()=>{have[b.dataset.i]++;$('b',b).textContent=have[b.dataset.i]});
-  $('#nx').onclick=()=>{const miss=k.reduce((a,i)=>a+Math.abs(have[i]-need[i]),0);sc.m=Math.max(0,100-miss*20);toast(miss?'Not exact, but let\'s go 😅':'Perfect measuring ✨');s2()}}
- function s2(){let n=0;
-  B.innerHTML=`<h3>Step 2 · Mix</h3><p>Tap the bowl fast!</p><div class="gx-stage" id="bw" style="font-size:110px;line-height:260px;cursor:pointer">🥣</div><div class="gx-bar"><i id="pg"></i></div>`;
-  $('#bw').onclick=e=>{n++;e.currentTarget.style.transform=`rotate(${n*25}deg)`;$('#pg').style.width=Math.min(100,n*6)+'%';if(n>=17){sc.x=100;s3()}}}
- function s3(){
-  B.innerHTML=`<h3>Step 3 · Bake</h3><p>Tap when it's golden!</p><div class="gx-bake"><div class="gx-zone"></div><div class="gx-mk" id="mk"></div></div><div style="font-size:60px">🔥</div><button class="gx-b" id="tk">Take it out!</button>`;
-  let p=0,dir=1,raf;const mk=$('#mk');
-  const loop=()=>{p+=dir*1.1;if(p>=100||p<=0)dir*=-1;mk.style.left=p+'%';raf=requestAnimationFrame(loop)};loop();
-  stop=()=>cancelAnimationFrame(raf);
-  $('#tk').onclick=()=>{stop();stop=null;sc.b=Math.max(0,Math.round(100-Math.abs(p-50)*3));toast(sc.b>80?'Golden! 🍯':'Hmm… ok!');s4()}}
- function s4(){
-  const cols=['#ff9ec7','#fff3b0','#a8e6cf','#cdb4ff','#8b5a3c'],tops=['🍓','🌸','⭐','🍒','💖','🌈'];let top='🍓';
-  B.innerHTML=`<h3>Step 4 · Decorate</h3><div class="gx-ing">${cols.map(c=>`<button data-c="${c}" style="background:${c};width:42px;height:42px"></button>`).join('')}</div><div class="gx-stage" id="st" style="cursor:pointer"><div style="position:absolute;left:50px;top:140px;width:160px;height:90px;background:#e8b27d;clip-path:polygon(0 0,100% 0,85% 100%,15% 100%)"></div><div id="fr" style="position:absolute;left:40px;top:50px;width:180px;height:110px;border-radius:50% 50% 35% 35%;background:${cols[0]}"></div></div><p>Pick a topping, tap the cupcake!</p><div class="gx-ing">${tops.map(t=>`<button data-t="${t}">${t}</button>`).join('')}</div><button class="gx-b" id="dn">Done ✔</button>`;
-  $$('[data-c]',B).forEach(b=>b.onclick=()=>$('#fr').style.background=b.dataset.c);
-  $$('[data-t]',B).forEach(b=>b.onclick=()=>top=b.dataset.t);
-  $('#st').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),s=document.createElement('span');s.textContent=top;s.style.cssText=`position:absolute;font-size:26px;left:${e.clientX-r.left-13}px;top:${e.clientY-r.top-15}px;pointer-events:none`;e.currentTarget.append(s)};
-  $('#dn').onclick=()=>{const sc2=Math.round((sc.m+sc.x+sc.b)/3),st=sc2>=85?3:sc2>=60?2:1,cake=$('#st').outerHTML;
-   B.innerHTML=`${cake}<h2>${'⭐'.repeat(st)}</h2><p>Score ${sc2}/100</p><button class="gx-b" id="ag">Bake again</button>`;$('#ag').onclick=baking}}
- s1()}
-
-/* ---------- 🍳 KITCHEN RUSH ---------- */
-function cooking(){
- title('Kitchen Rush 🍳');const B=$('#gx-body'),I=['🍞','🥬','🍅','🧀','🥩','🥓','🥒','🍳'];
- B.innerHTML=`<p>Tap the ingredients in the right order!<br>60 seconds ⏰ (wrong tap = −2s)</p><button class="gx-b" id="go">Start</button>`;
- $('#go').onclick=()=>{let pts=0,left=60,ord,pos;
-  B.innerHTML=`<div>⏰ <b id="tl">60</b> · ⭐ <b id="pt">0</b></div><div id="cu" style="font-size:50px"></div><div id="od" class="gx-ord"></div><div class="gx-ing">${I.map(i=>`<button data-i="${i}" style="font-size:34px">${i}</button>`).join('')}</div>`;
-  const show=()=>{$('#od').innerHTML=ord.map((x,i)=>`<span style="opacity:${i<pos?.25:1}">${x}</span>`).join('')};
-  const newOrder=()=>{ord=Array.from({length:3+Math.floor(Math.random()*3)},()=>rnd(I));pos=0;$('#cu').textContent=rnd(['🧑','👩','👧','🧒','🐱','🐰','🐻']);show()};
-  $$('[data-i]',B).forEach(b=>b.onclick=()=>{
-   if(b.dataset.i===ord[pos]){pos++;if(pos>=ord.length){pts+=10*ord.length;$('#pt').textContent=pts;newOrder()}else show()}
-   else{left=Math.max(0,left-2);b.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],200)}});
-  newOrder();
-  const end=()=>{const best=Math.max(pts,+localStorage.gxcb||0);localStorage.gxcb=best;
-   B.innerHTML=`<h2>Time's up! 🍽️</h2><p>Score ${pts} · Best ${best}</p><button class="gx-b" id="ag">Play again</button>`;$('#ag').onclick=cooking};
-  const t=setInterval(()=>{left--;$('#tl').textContent=left;if(left<=0){clearInterval(t);stop=null;end()}},1000);
-  stop=()=>clearInterval(t)}}
-
-/* ---------- 🔤 WORD CROSS ---------- */
-const LV=[
-{l:'HEART',w:'HEART EARTH HATER RATE HEAR HARE HEAT TEAR EAT ART RAT ATE EAR HAT TEA'},
-{l:'PLANET',w:'PLANET PLATE PANEL PLANT PLEAT PLAN PANT LANE LATE PALE NEAT TEAL LEAP PEN PET ANT EAT NET'},
-{l:'GARDEN',w:'GARDEN DANGER GANDER GRADE GRAND RAGED DEAR DARE READ GEAR RAGE EARN NEAR AGED RAN END RED AGE'},
-{l:'BAKERY',w:'BAKERY BAKER BRAKE BREAK BAKE BEAK BEAR BARE YEAR RAKE KEY BYE BAY RAY ARK ARE BAR'},
-{l:'STREAM',w:'STREAM MASTER STEAM TEAMS MATES MEAT TEAM STAR ARTS SEAT EAST TRAM ARMS SEA SET ART RAT'}];
-function wordCross(){
- title('Word Cross 🔤');const B=$('#gx-body');let li=Math.min(+localStorage.gxwl||0,LV.length-1);
- function lvl(){
-  const L=LV[li],ws=L.w.split(' ').sort((a,b)=>a.length-b.length||a.localeCompare(b));
-  let found=new Set(),cur=[],ls=[...L.l].map(c=>({c})).sort(()=>Math.random()-.5);
-  const paint=()=>{
-   B.innerHTML=`<p>Level ${li+1} · found ${found.size}/${ws.length}</p><div class="gx-wc">${ws.map(w=>`<div class="gx-w">${[...w].map(c=>`<i class="${found.has(w)?'on':''}">${found.has(w)?c:''}</i>`).join('')}</div>`).join('')}</div><div class="gx-cur">${cur.map(x=>ls[x].c).join('')||'&nbsp;'}</div><div class="gx-ing">${ls.map((x,i)=>`<button data-k="${i}" ${cur.includes(i)?'disabled':''} style="font-size:24px;width:52px;height:52px">${x.c}</button>`).join('')}</div><button class="gx-b alt" id="sh">🔀</button><button class="gx-b alt" id="dl">⌫</button><button class="gx-b" id="ok">Submit</button>`;
-   $$('[data-k]',B).forEach(b=>b.onclick=()=>{cur.push(+b.dataset.k);paint()});
-   $('#sh').onclick=()=>{ls.sort(()=>Math.random()-.5);cur=[];paint()};
-   $('#dl').onclick=()=>{cur.pop();paint()};
-   $('#ok').onclick=()=>{const w=cur.map(x=>ls[x].c).join('');cur=[];
-    if(found.has(w))toast('Already found 🙂');else if(ws.includes(w)){found.add(w);toast('✨ Nice!')}else if(w)toast('Not in this puzzle');
-    if(found.size===ws.length){localStorage.gxwl=Math.min(li+1,LV.length-1);done()}else paint()}};
-  const done=()=>{const last=li>=LV.length-1;
-   B.innerHTML=`<h2>${last?'All levels done! 🎉':'Level complete! 🎉'}</h2><p>${last?'More levels coming soon ♡':''}</p><button class="gx-b" id="nl">${last?'Play level 1 again':'Next level ➜'}</button>`;
-   $('#nl').onclick=()=>{li=last?0:li+1;lvl()}};
-  paint()}
- lvl()}
-
-/* ---------- 🎨 DRAW & GUESS ---------- */
-const WORDS='cat,bunny,cake,pizza,rainbow,flower,house,sun,moon,star,fish,heart,tree,car,apple,ice cream,butterfly,cupcake,dog,pancake,umbrella,robot,ghost,strawberry,snowman,balloon,guitar,castle,cloud,crown,candy,mushroom,penguin,teddy bear,donut'.split(',');
-function mkCanvas(box,o){
- box.innerHTML=`<canvas width="600" height="450"></canvas><div class="gx-tools">${['#4a2c3b','#ff4d6d','#ff9f1c','#ffd93d','#4cc9a0','#4d96ff','#b983ff','#ffffff'].map(c=>`<button data-c="${c}" style="background:${c}"></button>`).join('')}<button data-w="3">·</button><button data-w="7">●</button><button data-w="16">⬤</button><button id="cl">🗑</button>${o.save?'<button id="sv">💾</button>':''}</div>`;
- const cv=$('canvas',box),cx=cv.getContext('2d'),tl=$('.gx-tools',box);let col='#4a2c3b',w=5,down=false,buf=[],last=null,tm;
- cx.lineCap=cx.lineJoin='round';
- const line=(c,wd,a,b)=>{cx.strokeStyle=c;cx.lineWidth=wd;cx.beginPath();cx.moveTo(a[0]*600,a[1]*450);cx.lineTo(b[0]*600,b[1]*450);cx.stroke()};
- const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
- const flush=()=>{if(buf.length>1&&o.onSeg)o.onSeg({c:col,w,p:buf});buf=buf.slice(-1)};
- const api={can:!!o.can,
-  setCan(v){api.can=v;tl.style.display=v?'flex':'none'},
-  seg(m){for(let i=1;i<m.p.length;i++)line(m.c,m.w,m.p[i-1],m.p[i])},
-  clear(){cx.fillStyle='#fff';cx.fillRect(0,0,600,450)}};
- cv.onpointerdown=e=>{if(!api.can)return;down=true;cv.setPointerCapture(e.pointerId);last=pos(e);buf=[last];line(col,w,last,last);tm=setInterval(flush,60)};
- cv.onpointermove=e=>{if(!down)return;const p=pos(e);line(col,w,last,p);
+#gx{position:fixed;inset:0;z
