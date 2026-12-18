@@ -13087,15 +13087,6 @@ body::after { bottom: auto !important; top: calc(100vh - 46px) !important; trans
 } catch (err) {
   console.error("Quotes / fonts / likes add-on failed:", err);
 }
-// ===== VLOGGIES: cute like + comment buttons, creator replies, vlog alerts, "Vloggies" top button =====
-// PASTE THIS right ABOVE the line:  async function deleteAccount() {
-try {
-  const mk = (tag, cls, txt) => {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (txt !== undefined) e.textContent = txt;
-    return e;
-  };
   const when = iso => iso ? new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
 
   /* ---------- cute icons ---------- */
@@ -13564,16 +13555,6 @@ try {
 } catch (err) {
   console.error("Vloggies add-on failed:", err);
 }
-// ===== CLEAN VLOGGIES PAGE + SIMPLE BABY BLUE QUOTES =====
-// PASTE THIS right ABOVE the line:  async function deleteAccount() {
-try {
-  const css = document.createElement("style");
-  css.textContent = `
-/* ---------- Vloggies page: only the vlogs, nothing else ---------- */
-#vlogFeedSection > h2,
-#vlogFeedSection > .subtitle,
-#vlogFeedSection > [data-new] { display: none !important; }
-#vlogFeedSection { padding-top: 10px; }
 
 /* ---------- Quotes: simple, baby blue on white ---------- */
 .qb, .qb[data-th] {
@@ -13974,7 +13955,8 @@ try {
     out.textContent = "Searching...";
     const isTag = q.startsWith("#");
     const cols = "id, username, display_name, avatar_url, headline";
-    const [mr, pr, vr] = await Promise.all([
+    const [mr, pr]
+     = await Promise.all([
       isTag
         ? db.from("profiles").select(cols).or("bio.ilike.*" + c + "*,interests.ilike.*" + c + "*").limit(12)
         : db.from("profiles").select(cols).or("username.ilike.*" + c + "*,display_name.ilike.*" + c + "*,headline.ilike.*" + c + "*").limit(12),
@@ -14316,7 +14298,6 @@ try {
 // =====================================================================
 
 /* ---------- shared bits ---------- */
-const SF = {
   BLOCKED: new Set(),
   mk(tag, cls, txt) {
     const e = document.createElement(tag);
@@ -14776,7 +14757,7 @@ try {
     out.textContent = "Searching...";
     const isTag = q.startsWith("#");
     const cols = "id, username, display_name, avatar_url, headline";
-    const [mr, pr, vr] = await Promise.all([
+    const [mr, pr] = await Promise.all([
       isTag
         ? db.from("profiles").select(cols).or("bio.ilike.*" + c + "*,interests.ilike.*" + c + "*").limit(12)
         : db.from("profiles").select(cols).or("username.ilike.*" + c + "*,display_name.ilike.*" + c + "*,headline.ilike.*" + c + "*").limit(12),
@@ -15395,61 +15376,6 @@ html body #toolsDock button#gx-btn#gx-btn{font-size:0 !important;display:flex !i
     return r;
   };
 
-  /* ===== 3. flash for vlogs ===== */
-  const md = navigator.mediaDevices;
-  if (md && md.getUserMedia) {
-    const orig = md.getUserMedia.bind(md);
-    md.getUserMedia = async c => {
-      const s = await orig(c);
-      if (c && c.video) window.__vlStream = s;
-      return s;
-    };
-  }
-  let flashOn = false, lastStream = null;
-  const ringOff = () => document.querySelectorAll(".vl-ring").forEach(r => r.remove());
-
-  setInterval(() => {
-    const row = document.querySelector("#vlogRecSection .vl-main");
-    if (!row) return;
-    let btn = document.getElementById("vlFlash");
-    if (!btn) {
-      btn = document.createElement("button");
-      btn.id = "vlFlash";
-      btn.type = "button";
-      btn.textContent = "⚡ Flash";
-      const spacer = row.querySelector("span");
-      if (spacer) spacer.replaceWith(btn); else row.appendChild(btn);
-      btn.addEventListener("click", async () => {
-        flashOn = !flashOn;
-        const track = window.__vlStream && window.__vlStream.getVideoTracks()[0];
-        const caps = track && track.getCapabilities ? track.getCapabilities() : {};
-        const stage = document.querySelector("#vlogRecSection .vl-stage");
-        try {
-          if (caps.torch) {
-            await track.applyConstraints({ advanced: [{ torch: flashOn }] });
-          } else {
-            ringOff();
-            if (flashOn && stage) {
-              const ring = document.createElement("div");
-              ring.className = "vl-ring";
-              stage.appendChild(ring);
-            }
-          }
-        } catch (_) {
-          flashOn = false;
-        }
-        btn.classList.toggle("on", flashOn);
-        btn.textContent = flashOn ? "⚡ Flash on" : "⚡ Flash";
-      });
-    }
-    if (window.__vlStream !== lastStream) {
-      lastStream = window.__vlStream;
-      flashOn = false;
-      ringOff();
-      btn.classList.remove("on");
-      btn.textContent = "⚡ Flash";
-    }
-  }, 600);
 } catch (e) { console.error("Dock/weight/flash failed:", e); }
 try {
   const css = document.createElement("style");
@@ -21570,6 +21496,355 @@ html[data-theme="dark"] .nk-cal button.we{background:#3b2b48;color:#ff9ec7}
   });
 } catch (err) {
   console.error("Intake month calendar failed:", err);
+}
+// ===== HIDE ALL VLOGS =====
+try {
+  const css = document.createElement("style");
+  css.textContent = "#vloggiesNav,#vlogFeedSection,#vlogRecSection,#vlFlash,.vl-card{display:none!important}";
+  document.head.appendChild(css);
+  setInterval(() => {
+    document.querySelectorAll("#community .community-nav button,#uxTabs button,#skFoot button")
+      .forEach(b => { if (/vlog/i.test(b.textContent)) b.remove(); });
+  }, 500);
+} catch (e) { console.error("Hide vlogs failed:", e); }
+// ===== JOURNAL: customizable Weight + BMI page =====
+try {
+  const sec = byId("journalSection"), main = byId("jrMain"), tabs = sec && sec.querySelector(".jr-tabs");
+  if (!tabs) throw new Error("Journal tab not found.");
+  const old = Array.from(tabs.children).find(b => /Weight/.test(b.textContent));
+  if (!old) throw new Error("Weight button not found.");
+
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const r1 = n => Math.round(n * 10) / 10;
+  const LB = 0.45359237;
+  const kgOf = (v, u) => u === "kg" ? v : v * LB;
+  const toU = (kg, u) => u === "kg" ? kg : kg / LB;
+
+  const FONTS = ["Quicksand", "Comfortaa", "Caveat", "Pacifico", "Sacramento", "Dancing Script", "Lora", "DM Serif Display", "Courier New"];
+  const CHARS = ["🐰", "🐱", "🐻", "🐸", "🦊", "🐼", "🦄", "🐥", "🧸", "👻"];
+  const DECOR = ["🎀", "🌸", "⭐", "🦋", "🍓", "☁️", "💖", "✨"];
+  const EDGES = [["none", "None"], ["dots", "Dotty"], ["dashed", "Stitched"], ["double", "Double"], ["lace", "Lace 🤍"], ["hearts", "Hearts ♡"], ["neon", "Neon glow"], ["pixel", "Pixel"], ["scallop", "Scalloped"]];
+  const EDGE_OK = new Set(EDGES.map(e => e[0]));
+  const THEMES = [
+    ["🎀 Pink", { bg: "#fff5f9", ac: "#f4a7b9", ink: "#704C60", cd: "#ffffff" }],
+    ["❄️ Blue", { bg: "#f3f9ff", ac: "#8fb8e6", ink: "#34445D", cd: "#ffffff" }],
+    ["🦋 Lavender", { bg: "#f7f3ff", ac: "#b9a4ff", ink: "#51436E", cd: "#ffffff" }],
+    ["🍀 Mint", { bg: "#f2fbf6", ac: "#8fd1ab", ink: "#3d5e48", cd: "#ffffff" }],
+    ["🌼 Butter", { bg: "#fffbea", ac: "#f0c24f", ink: "#72583D", cd: "#ffffff" }],
+    ["🌙 Night", { bg: "#1d2243", ac: "#8d9bff", ink: "#eef0ff", cd: "#2a3060" }]
+  ];
+  const DEF = { hu: "ft", ft: "", inch: "", cm: "", age: "", unit: "lb", goal: "", ch: "🐰", dec: "🎀", bg: "#fff5f9", ac: "#f4a7b9", ink: "#704C60", cd: "#ffffff", font: "Quicksand", edge: "lace", scale: true, chart: true };
+  const hex = v => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
+
+  const css = document.createElement("style");
+  css.textContent = `
+.wb{--bg:#fff5f9;--ac:#f4a7b9;--ink:#704C60;--cd:#fff;position:relative;isolation:isolate;margin:14px 8px;padding:16px;border-radius:28px;background:var(--bg);color:var(--ink);font-family:var(--wf),sans-serif;border:3px solid var(--ac)}
+.wb *{font-family:inherit}
+.wb-title{text-align:center;font-size:22px;font-weight:700;margin:0 0 8px}
+.wb-hero{display:flex;align-items:center;gap:12px;margin:8px 0}
+.wb-char{flex:none;font-size:64px;line-height:1;animation:wbBob 3s ease-in-out infinite}
+@keyframes wbBob{50%{transform:translateY(-6px) rotate(4deg)}}
+@media (prefers-reduced-motion:reduce){.wb-char{animation:none}}
+.wb-say{position:relative;flex:1;background:var(--cd);border:2px solid var(--ac);border-radius:18px;padding:10px 14px;font-size:15px;line-height:1.4}
+.wb-say::before{content:"";position:absolute;left:-10px;top:24px;border:8px solid transparent;border-right-color:var(--ac);border-left:0}
+.wb-box{background:var(--cd);border:2px solid var(--ac);border-radius:20px;padding:12px 14px;margin:10px 0}
+.wb-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.wb-stats div{background:var(--cd);border:2px solid var(--ac);border-radius:16px;padding:10px 4px;text-align:center;font-size:12px}
+.wb-stats b{display:block;font-size:24px;line-height:1.2}
+.wb-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.wb-chip{display:inline-block;padding:3px 12px;border-radius:999px;background:var(--ac);color:#fff;font-size:12px;font-weight:700;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+.wb-chip.soft{background:var(--cd);color:var(--ink);border:1.5px solid var(--ac);text-shadow:none}
+.wb-gw{position:relative;margin:30px 6px 26px}
+.wb-g{display:flex;height:16px;border-radius:99px;overflow:hidden;box-shadow:0 0 0 3px var(--cd),0 0 0 5px var(--ac)}
+.wb-g i{display:block;height:100%}
+.wb-pin{position:absolute;top:-26px;transform:translateX(-50%);font-size:12px;font-weight:700;text-align:center;line-height:1;white-space:nowrap}
+.wb-pin::after{content:"▼";display:block;font-size:14px;color:var(--ink)}
+.wb-tick{position:absolute;top:22px;transform:translateX(-50%);font-size:10px;opacity:.75}
+.wb-bar{height:12px;border-radius:99px;background:color-mix(in srgb,var(--ac) 25%,var(--cd));overflow:hidden;margin:6px 0}
+.wb-bar i{display:block;height:100%;border-radius:99px;background:var(--ac)}
+.wb-note{font-size:12px;opacity:.8;line-height:1.5;margin:6px 0 0}
+.wb-ch svg{width:100%;display:block}
+.wb-decor{position:absolute;font-size:22px;pointer-events:none;z-index:2}
+/* edges */
+.wb.e-none{border-color:transparent}
+.wb.e-dots{border:5px dotted var(--ac)}
+.wb.e-dashed{border:3px dashed var(--ac);outline:2px dashed var(--ac);outline-offset:-12px}
+.wb.e-double{border:7px double var(--ac)}
+.wb.e-lace{border:8px double #fff;box-shadow:0 0 0 3px var(--ac),inset 0 0 0 2px var(--ac)}
+.wb.e-hearts{border:3px solid var(--ac)}
+.wb.e-hearts::before,.wb.e-hearts::after{content:"♡";position:absolute;font-size:26px;color:var(--ac);background:var(--bg);border-radius:50%;padding:0 5px;line-height:1.1}
+.wb.e-hearts::before{top:-16px;left:18px}.wb.e-hearts::after{bottom:-16px;right:18px}
+.wb.e-neon{border:3px solid #fff;box-shadow:0 0 6px var(--ac),0 0 18px var(--ac),inset 0 0 14px var(--ac)}
+.wb.e-pixel{border:4px solid var(--ink);border-radius:0;box-shadow:6px 6px 0 var(--ac)}
+.wb.e-pixel .wb-box,.wb.e-pixel .wb-stats div,.wb.e-pixel .wb-say{border-radius:0}
+.wb.e-scallop{border:0;margin:22px 16px}
+.wb.e-scallop::before{content:"";position:absolute;inset:-9px;border-radius:34px;z-index:-1;background:radial-gradient(circle at 9px 9px,var(--ac) 8px,transparent 9px) 0 0/18px 18px}
+/* editor */
+.wf{margin:10px 8px}
+.wf h4{margin:14px 0 6px;font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:.65}
+.wf .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.wf .row input,.wf .row select{margin:4px 0;min-width:0;flex:1}
+.wf .ch{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.wf .ch button{border:1px solid #d7e1f0;background:#f0f6ff;color:#607493;border-radius:999px;padding:7px 12px;font-size:13px}
+.wf .ch button.on{background:#fceaf2;border-color:#e9b9ce;font-weight:700}
+.wf .ch.em button{font-size:22px;padding:4px 9px}
+.wf .col{display:flex;gap:8px;flex-wrap:wrap}
+.wf .col label{flex:1;min-width:70px;font-size:12px;margin:0}
+.wf .col input{height:42px;padding:3px;margin:4px 0}
+.wf details{border:2px solid #dce7f5;border-radius:16px;padding:0 12px 10px;margin:12px 0;background:#fafdff}
+.wf summary{cursor:pointer;padding:12px 0;font-weight:700;color:#687b9c}
+`;
+  document.head.appendChild(css);
+
+  let S = { ...DEF }, rows = [], tok = 0, tableOk = false, saveT = 0, view = null, saveBox = null;
+  const LSK = () => "wbSet:" + currentProfile.id;
+
+  function clean(d) {
+    const o = { ...DEF };
+    if (d && typeof d === "object") {
+      ["bg", "ac", "ink", "cd"].forEach(k => { if (hex(d[k])) o[k] = d[k]; });
+      if (FONTS.includes(d.font)) o.font = d.font;
+      if (EDGE_OK.has(d.edge)) o.edge = d.edge;
+      if (CHARS.includes(d.ch)) o.ch = d.ch;
+      if (DECOR.includes(d.dec)) o.dec = d.dec;
+      if (d.hu === "cm") o.hu = "cm";
+      if (d.unit === "kg") o.unit = "kg";
+      ["ft", "inch", "cm", "age", "goal"].forEach(k => { const n = parseFloat(d[k]); o[k] = n > 0 && n < 1000 ? String(n) : (k === "inch" && n === 0 ? "0" : ""); });
+      o.scale = d.scale !== false;
+      o.chart = d.chart !== false;
+    }
+    return o;
+  }
+
+  async function loadSet() {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(LSK()) || "null"); } catch (_) {}
+    try {
+      const { data, error } = await db.from("weight_settings").select("data").eq("user_id", currentProfile.id).maybeSingle();
+      if (!error) { tableOk = true; if (data && data.data) d = data.data; }
+    } catch (_) {}
+    S = clean(d);
+  }
+  function saveSet() {
+    clearTimeout(saveT);
+    saveT = setTimeout(async () => {
+      try { localStorage.setItem(LSK(), JSON.stringify(S)); } catch (_) {}
+      if (tableOk) await db.from("weight_settings").upsert({ user_id: currentProfile.id, data: S, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    }, 600);
+  }
+  const change = fn => { fn(); saveSet(); paint(); };
+
+  const heightM = () => S.hu === "cm" ? (parseFloat(S.cm) || 0) / 100 : (((parseFloat(S.ft) || 0) * 12) + (parseFloat(S.inch) || 0)) * 0.0254;
+  const CATS = [[18.5, "Under the typical range", "#8fc3f0"], [25, "In the typical range", "#8fd1ab"], [30, "Above the typical range", "#f0c24f"], [35, "Class 1", "#f4a07a"], [40, "Class 2", "#ee7b7b"], [999, "Class 3", "#c9607a"]];
+  const catOf = b => CATS.find(c => b < c[0]);
+
+  function sayFor(b, goalLow) {
+    if (goalLow) return "Your goal is under the typical range for your height. A doctor can help you pick a goal that's safe and kind to your body ♡";
+    if (b == null) return "Add your height and your weight and I'll work out your BMI ♡";
+    if (b < 18.5) return "Your body deserves plenty of fuel and rest ♡ If you're worried, a doctor can help.";
+    if (b < 25) return "You're in the typical range for your height ✨ Keep taking care of you!";
+    return "BMI is just one number. Small, kind habits matter more ♡";
+  }
+
+  /* ----- the pretty card ----- */
+  function paint() {
+    if (!view) return;
+    const u = S.unit, h = heightM(), okH = h >= 1 && h <= 2.6;
+    const last = rows[rows.length - 1], first = rows[0];
+    const cur = last ? r1(toU(last.kg, u)) : null;
+    const bmi = last && okH ? r1(last.kg / (h * h)) : null;
+    const goal = parseFloat(S.goal) > 0 ? parseFloat(S.goal) : null;
+    const goalBmi = goal && okH ? kgOf(goal, u) / (h * h) : null;
+    const goalLow = goalBmi != null && goalBmi < 18.5;
+
+    view.className = "wb e-" + S.edge;
+    view.style.cssText = `--bg:${S.bg};--ac:${S.ac};--ink:${S.ink};--cd:${S.cd};--wf:"${S.font}"`;
+    view.replaceChildren();
+
+    view.appendChild(mk("h3", "wb-title", S.dec + " My weight & BMI " + S.dec));
+    const hero = mk("div", "wb-hero");
+    hero.append(mk("div", "wb-char", S.ch), mk("div", "wb-say", sayFor(bmi, goalLow)));
+    view.appendChild(hero);
+
+    const st = mk("div", "wb-stats");
+    [[cur != null ? cur + " " + u : "–", "now"], [goal ? goal + " " + u : "–", "goal"], [bmi != null ? String(bmi) : "–", "BMI"]].forEach(([a, b]) => { const d = mk("div"); d.append(mk("b", "", a), b); st.appendChild(d); });
+    view.appendChild(st);
+
+    const chips = mk("div", "wb-chips");
+    if (bmi != null) { const c = catOf(bmi); const el = mk("span", "wb-chip", c[1]); el.style.background = c[2]; chips.appendChild(el); }
+    if (S.age) chips.appendChild(mk("span", "wb-chip soft", "🎂 Age " + S.age));
+    if (okH) chips.appendChild(mk("span", "wb-chip soft", "📏 " + (S.hu === "cm" ? S.cm + " cm" : S.ft + "′" + (S.inch || 0) + "″")));
+    view.appendChild(chips);
+
+    if (S.scale) {
+      const box = mk("div", "wb-box");
+      box.appendChild(mk("b", "", "BMI scale (10 to 50)"));
+      const gw = mk("div", "wb-gw"), g = mk("div", "wb-g");
+      [[10, 18.5], [18.5, 25], [25, 30], [30, 35], [35, 40], [40, 50]].forEach(([a, b], i) => { const s = mk("i"); s.style.cssText = `width:${(b - a) / 40 * 100}%;background:${CATS[i][2]}`; g.appendChild(s); });
+      gw.appendChild(g);
+      [10, 18.5, 25, 30, 35, 40, 50].forEach(v => { const t = mk("span", "wb-tick", String(v)); t.style.left = (v - 10) / 40 * 100 + "%"; gw.appendChild(t); });
+      if (bmi != null) { const p = mk("div", "wb-pin", String(bmi)); p.style.left = Math.min(100, Math.max(0, (bmi - 10) / 40 * 100)) + "%"; gw.appendChild(p); }
+      box.appendChild(gw);
+      if (okH) box.appendChild(mk("div", "wb-note", "Typical range for your height: " + r1(toU(18.5 * h * h, u)) + " to " + r1(toU(24.9 * h * h, u)) + " " + u));
+      else box.appendChild(mk("div", "wb-note", "Add your height below to see your range."));
+      view.appendChild(box);
+    }
+
+    if (goal && first && last && !goalLow) {
+      const start = toU(first.kg, u), now = toU(last.kg, u);
+      if (Math.abs(start - goal) > 0.05) {
+        const pct = Math.max(0, Math.min(100, Math.round((start - now) / (start - goal) * 100)));
+        const box = mk("div", "wb-box");
+        box.appendChild(mk("b", "", "Progress to goal: " + pct + "%"));
+        const bar = mk("div", "wb-bar"), f = mk("i"); f.style.width = pct + "%"; bar.appendChild(f); box.appendChild(bar);
+        view.appendChild(box);
+      }
+    }
+
+    if (S.chart && rows.length > 1) {
+      const pts = rows.slice(-30), vs = pts.map(r => toU(r.kg, u));
+      let lo = Math.min(...vs), hi = Math.max(...vs); if (goal && !goalLow) { lo = Math.min(lo, goal); hi = Math.max(hi, goal); }
+      const sp = hi - lo || 1, X = i => 12 + i / (pts.length - 1) * 276, Y = v => 84 - (v - lo) / sp * 66;
+      const box = mk("div", "wb-box wb-ch");
+      let s = '<svg viewBox="0 0 300 100">';
+      if (goal && !goalLow) s += `<line x1="12" x2="288" y1="${Y(goal)}" y2="${Y(goal)}" stroke="${S.ink}" stroke-dasharray="4 4" opacity=".5"/>`;
+      s += `<polyline fill="none" stroke="${S.ac}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${vs.map((v, i) => X(i).toFixed(1) + "," + Y(v).toFixed(1)).join(" ")}"/>`;
+      vs.forEach((v, i) => { s += `<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="4" fill="${S.ink}"/>`; });
+      s += `<text x="12" y="97" font-size="9" fill="${S.ink}" opacity=".7">${pts[0].d}</text><text x="288" y="97" font-size="9" fill="${S.ink}" opacity=".7" text-anchor="end">${pts[pts.length - 1].d}</text></svg>`;
+      box.innerHTML = s;
+      view.appendChild(box);
+    }
+
+    view.appendChild(mk("div", "wb-note", "BMI is a quick screening number. It doesn't measure muscle, bone or overall health, and it doesn't change with age. Age is just shown on your card. If tracking ever stresses you out, it's okay to take a break or talk to someone you trust ♡"));
+  }
+
+  /* ----- the forms under the card ----- */
+  function build() {
+    main.replaceChildren();
+    view = mk("div", "wb");
+    main.appendChild(view);
+    const f = mk("div", "wf");
+    main.appendChild(f);
+
+    const chipRow = (box, items, get, set, cls) => {
+      const row = mk("div", "ch " + (cls || "")); box.appendChild(row);
+      const bs = items.map(([v, l]) => { const b = mk("button", "", l); b.type = "button"; b.addEventListener("click", () => { set(v); bs.forEach(([x, y]) => y.classList.toggle("on", get() === x)); }); row.appendChild(b); return [v, b]; });
+      bs.forEach(([x, y]) => y.classList.toggle("on", get() === x));
+      return row;
+    };
+    const inp = (ph, key, step, w) => { const i = document.createElement("input"); i.type = "number"; i.step = step || "1"; i.inputMode = "decimal"; i.placeholder = ph; i.value = S[key]; if (w) i.style.maxWidth = w; i.addEventListener("input", () => change(() => { S[key] = i.value; })); return i; };
+
+    f.appendChild(mk("h4", "", "My numbers"));
+    const hRow = mk("div", "row"), hBox = mk("div", "row");
+    const drawH = () => {
+      hBox.replaceChildren();
+      if (S.hu === "cm") hBox.appendChild(inp("Height (cm)", "cm", "0.5"));
+      else hBox.append(inp("Feet", "ft"), inp("Inches", "inch", "0.5"));
+    };
+    chipRow(hRow, [["ft", "ft + in"], ["cm", "cm"]], () => S.hu, v => change(() => { S.hu = v; drawH(); }));
+    f.append(hRow, hBox); drawH();
+    const r2 = mk("div", "row");
+    r2.append(inp("Age", "age"));
+    const us = document.createElement("select");
+    [["lb", "pounds (lb)"], ["kg", "kilograms (kg)"]].forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; us.appendChild(o); });
+    us.value = S.unit;
+    us.addEventListener("change", () => change(() => {
+      const g = parseFloat(S.goal);
+      if (g > 0) S.goal = String(r1(us.value === "kg" ? g * LB : g / LB));
+      S.unit = us.value; goalIn.value = S.goal; wIn.placeholder = "Weight (" + S.unit + ")";
+    }));
+    r2.appendChild(us); f.appendChild(r2);
+    const goalIn = inp("Goal weight (optional)", "goal", "0.1");
+    f.appendChild(goalIn);
+
+    f.appendChild(mk("h4", "", "Today's weigh-in"));
+    const wr = mk("div", "row"), wIn = document.createElement("input"), dIn = document.createElement("input"), go = mk("button", "small-btn", "Save ♡");
+    wIn.type = "number"; wIn.step = "0.1"; wIn.inputMode = "decimal"; wIn.placeholder = "Weight (" + S.unit + ")";
+    dIn.type = "date"; dIn.value = iso(new Date()); dIn.max = iso(new Date()); go.type = "button";
+    wr.append(wIn, dIn, go); f.appendChild(wr);
+    go.addEventListener("click", async () => {
+      const v = parseFloat(wIn.value);
+      if (!(v > 0 && v < 1000)) return ping("Type a weight first ♡");
+      go.disabled = true;
+      const id = currentProfile.id, d = dIn.value || iso(new Date()), w = r1(v);
+      try {
+        const ex = await db.from("journal_entries").select("id").eq("user_id", id).eq("entry_date", d).order("created_at", { ascending: false }).limit(1);
+        const res = ex.data && ex.data[0]
+          ? await db.from("journal_entries").update({ weight: w, unit: S.unit }).eq("id", ex.data[0].id).eq("user_id", id)
+          : await db.from("journal_entries").insert({ user_id: id, entry_date: d, title: "⚖️ Weight check-in", body: "", weight: w, unit: S.unit });
+        if (res.error) throw res.error;
+        wIn.value = "";
+        await loadRows(); paint(); ping("Saved ♡");
+      } catch (e) { ping(e.message || String(e)); }
+      go.disabled = false;
+    });
+
+    const det = document.createElement("details");
+    det.appendChild(mk("summary", "", "🎨 Customize my page"));
+    f.appendChild(det);
+    det.appendChild(mk("h4", "", "Color themes"));
+    chipRow(det, THEMES.map(([n], i) => [i, n]), () => -1, i => change(() => Object.assign(S, THEMES[i][1])));
+    det.appendChild(mk("h4", "", "My own colors"));
+    const col = mk("div", "col");
+    [["bg", "Page"], ["cd", "Boxes"], ["ac", "Accent"], ["ink", "Text"]].forEach(([k, l]) => {
+      const lab = mk("label", "", l), i = document.createElement("input"); i.type = "color"; i.value = S[k];
+      i.addEventListener("input", () => change(() => { S[k] = i.value; }));
+      lab.appendChild(i); col.appendChild(lab);
+    });
+    det.appendChild(col);
+    det.appendChild(mk("h4", "", "Font"));
+    const fr = chipRow(det, FONTS.map(x => [x, x]), () => S.font, v => change(() => { S.font = v; }));
+    Array.from(fr.children).forEach((b, i) => { b.style.fontFamily = '"' + FONTS[i] + '"'; });
+    det.appendChild(mk("h4", "", "Edges"));
+    chipRow(det, EDGES, () => S.edge, v => change(() => { S.edge = v; }));
+    det.appendChild(mk("h4", "", "Character"));
+    chipRow(det, CHARS.map(x => [x, x]), () => S.ch, v => change(() => { S.ch = v; }), "em");
+    det.appendChild(mk("h4", "", "Decoration"));
+    chipRow(det, DECOR.map(x => [x, x]), () => S.dec, v => change(() => { S.dec = v; }), "em");
+    det.appendChild(mk("h4", "", "Show"));
+    const tg = mk("div", "ch");
+    [["scale", "BMI scale"], ["chart", "Progress chart"]].forEach(([k, l]) => {
+      const b = mk("button", S[k] ? "on" : "", l); b.type = "button";
+      b.addEventListener("click", () => { change(() => { S[k] = !S[k]; }); b.classList.toggle("on", S[k]); });
+      tg.appendChild(b);
+    });
+    det.appendChild(tg);
+    paint();
+  }
+
+  async function loadRows() {
+    const { data, error } = await db.from("journal_entries").select("entry_date, weight, unit")
+      .eq("user_id", currentProfile.id).gt("weight", 0).order("entry_date", { ascending: true }).limit(500);
+    if (error) throw error;
+    const by = new Map();
+    (data || []).forEach(r => by.set(r.entry_date, { d: r.entry_date, kg: kgOf(Number(r.weight), r.unit === "kg" ? "kg" : "lb") }));
+    rows = [...by.values()];
+  }
+
+  async function render() {
+    if (!currentProfile) return;
+    const my = ++tok;
+    main.textContent = "Loading...";
+    try {
+      await loadSet();
+      await loadRows();
+      if (my !== tok || !btn.classList.contains("on")) return;
+      build();
+    } catch (e) {
+      if (my === tok) main.textContent = e.message || String(e);
+    }
+  }
+
+  const btn = old.cloneNode(true);
+  old.replaceWith(btn);
+  btn.addEventListener("click", () => {
+    tabs.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === btn));
+    render();
+  });
+} catch (err) {
+  console.error("Weight + BMI page failed:", err);
 }
 async function deleteAccount() {
   const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
