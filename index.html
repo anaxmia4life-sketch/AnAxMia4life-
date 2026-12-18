@@ -13087,6 +13087,382 @@ body::after { bottom: auto !important; top: calc(100vh - 46px) !important; trans
 } catch (err) {
   console.error("Quotes / fonts / likes add-on failed:", err);
 }
+// =====================================================================
+// VLOGS: record or upload (15s / 30s / 1-5 min) + the Vloggies feed
+// 1) Run weight-and-vlogs.sql in Supabase first (the vlogs part)
+// 2) Paste this whole block right ABOVE the line that says:
+//    // ===== VLOGGIES: cute like + comment buttons, creator replies, ...
+//    (it has to come BEFORE that block so likes/comments attach to the vlogs)
+// =====================================================================
+try {
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
+  const fmt = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+
+  const BUCKET = "profile-images";
+  const MAX_MB = 50; /* Supabase free plan allows 50 MB per file. Raise this if your plan allows more. */
+  const LENGTHS = [[15, "15 sec"], [30, "30 sec"], [60, "1 min"], [120, "2 min"], [180, "3 min"], [240, "4 min"], [300, "5 min"]];
+
+  const css = document.createElement("style");
+  css.textContent = `
+#vlogRecSection{text-align:center}
+.vl-lens{display:flex;gap:6px;overflow-x:auto;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.vl-lens button{border:1px solid #d7e1f0;background:#f0f6ff;color:#607493;border-radius:999px;padding:8px 14px;font-size:13px}
+.vl-lens button.on{background:#fceaf2;border-color:#e9b9ce;font-weight:700}
+.vl-lens button:disabled{opacity:.5}
+.vl-stage{position:relative;width:min(100%,380px);aspect-ratio:9/16;max-height:62vh;margin:10px auto;background:#000;border-radius:22px;overflow:hidden;box-shadow:0 10px 26px rgba(52,68,93,.3)}
+.vl-cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vl-cam.mir{transform:scaleX(-1)}
+.vl-time{position:absolute;top:12px;left:12px;z-index:4;padding:3px 12px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff;font-size:13px;font-weight:700}
+.vl-prog{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(255,255,255,.3);z-index:4}
+.vl-prog i{display:block;height:100%;width:0;background:#ff8fb1}
+.vl-main{display:flex;align-items:center;justify-content:space-between;gap:10px;width:min(100%,380px);margin:0 auto;padding:12px 14px;border-radius:22px;background:#14101f}
+.vl-main button{border:0;border-radius:999px;padding:11px 14px;background:rgba(255,255,255,.16);color:#fff;font-size:13px}
+.vl-main span{display:block;min-width:80px}
+.vl-main .vl-rbtn{width:66px;height:66px;padding:0;border-radius:50%;background:#fff;border:5px solid #e9879f}
+.vl-main .vl-rbtn.on{background:#e9879f;border-color:#fff;border-radius:18px}
+.vl-or{margin:12px 0 4px}
+.vl-or button{border:2px dashed #bfc7e8;background:#f3f8ff;color:#687b9c;border-radius:16px;padding:12px 18px}
+.vl-pv{display:block;width:min(100%,380px);max-height:62vh;margin:10px auto;border-radius:20px;background:#000}
+#vlogRecSection [data-post-ui] input{max-width:380px;margin:8px auto}
+#vlogRecSection [data-post-ui] button{max-width:380px;margin:8px auto 0;display:block}
+.vl-card .vl-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.vl-card .vl-head img{width:40px;height:40px;border-radius:50%;object-fit:cover;border:2px solid var(--pink);background:var(--blue);flex:none}
+.vl-card .vl-head .meta{font-size:12px;color:var(--muted)}
+.vl-card video{display:block;width:100%;max-height:70vh;border-radius:14px;background:#000;margin:8px 0}
+.vl-newbtn{display:block;width:100%;border:0;border-radius:18px;padding:14px;margin:6px 0 12px;background:linear-gradient(135deg,#ff9ec7,#bfc7e8);color:#34445D;font-weight:800;font-size:15px}
+`;
+  document.head.appendChild(css);
+
+  /* ---------- the two pages ---------- */
+  const sec = mk("section", "panel hidden");
+  sec.id = "vlogRecSection";
+  sec.innerHTML = `
+    <h2>NEW VLOG 🎬</h2>
+    <p class="subtitle">Record right here or upload a video. Pick how long it can be ♡</p>
+    <div class="vl-lens" data-len></div>
+    <div data-rec-ui>
+      <div class="vl-stage" data-stage>
+        <video class="vl-cam" muted playsinline autoplay></video>
+        <div class="vl-time" data-time></div>
+        <div class="vl-prog"><i data-prog></i></div>
+      </div>
+      <div class="vl-main">
+        <button type="button" data-flip>🔄 Flip</button>
+        <button type="button" class="vl-rbtn" data-rec aria-label="Record"></button>
+        <span></span>
+      </div>
+      <div class="vl-or"><button type="button" data-up>📁 Upload from gallery</button></div>
+      <input type="file" accept="video/*" class="hidden" data-file>
+    </div>
+    <div class="hidden" data-post-ui>
+      <video class="vl-pv" controls playsinline></video>
+      <input data-cap maxlength="200" placeholder="Write a caption... ♡" autocomplete="off">
+      <button type="button" class="primary full" data-post>POST VLOG ♡</button>
+      <button type="button" class="secondary full" data-retake>↺ Retake / pick another</button>
+    </div>
+    <p class="status" data-msg></p>`;
+  byId("membersSection").before(sec);
+
+  const feed = mk("section", "panel hidden");
+  feed.id = "vlogFeedSection";
+  feed.innerHTML = `
+    <h2>VLOGGIES 🎀</h2>
+    <p class="subtitle">Every vlog members have posted ♡</p>
+    <button type="button" class="vl-newbtn" data-add>🎥 Post a vlog</button>
+    <div data-list>Loading...</div>`;
+  byId("membersSection").before(feed);
+
+  SECTIONS.vlogs = "vlogFeedSection";
+  SECTIONS.vlogrec = "vlogRecSection";
+
+  const nav = mk("button", "", "Vlog 🎥");
+  nav.type = "button";
+  nav.id = "vlogNav";
+  (byId("blogNav") || byId("chatNav")).after(nav);
+  nav.addEventListener("click", () => showSection("vlogrec"));
+  feed.querySelector("[data-add]").addEventListener("click", () => showSection("vlogrec"));
+
+  /* ---------- recorder ---------- */
+  const $ = s => sec.querySelector(s);
+  const cam = $(".vl-cam"), recBtn = $("[data-rec]"), timeEl = $("[data-time]"), prog = $("[data-prog]");
+  const say = (t, bad) => { const m = $("[data-msg]"); m.textContent = t || ""; m.style.color = bad ? "#b34c64" : "#557c66"; };
+  const S = { facing: "user", stream: null, rec: null, chunks: [], max: 30, recording: false, t0: 0, timer: 0, cancel: false, blob: null, url: "", ext: "mp4", busy: false, active: false };
+  let camTok = 0;
+
+  const lenBox = $("[data-len]");
+  const lenBtns = LENGTHS.map(([s, l]) => {
+    const b = mk("button", s === S.max ? "on" : "", l);
+    b.type = "button";
+    b.addEventListener("click", () => { if (S.recording) return; S.max = s; paintLen(); });
+    lenBox.appendChild(b);
+    return [s, b];
+  });
+  function paintLen() {
+    lenBtns.forEach(([s, b]) => b.classList.toggle("on", s === S.max));
+    timeEl.textContent = "0:00 / " + fmt(S.max);
+    prog.style.width = "0%";
+  }
+
+  function stopCam() {
+    camTok++;
+    if (S.stream) S.stream.getTracks().forEach(t => t.stop());
+    S.stream = null;
+    cam.srcObject = null;
+  }
+  async function startCam() {
+    stopCam();
+    const my = camTok;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      say("Recording isn't supported in this browser. Use Upload instead ♡");
+      recBtn.disabled = true;
+      return;
+    }
+    recBtn.disabled = false;
+    let st;
+    try {
+      st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: S.facing, width: { ideal: 720 } }, audio: true });
+    } catch (_) {
+      try {
+        st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: S.facing } });
+        say("Mic is off, so this will be video only.");
+      } catch (e2) {
+        say("Couldn't open the camera: " + (e2.message || e2), true);
+        return;
+      }
+    }
+    if (my !== camTok || !S.active) { st.getTracks().forEach(t => t.stop()); return; }
+    S.stream = st;
+    cam.srcObject = st;
+    cam.classList.toggle("mir", S.facing === "user");
+    cam.play().catch(() => {});
+  }
+
+  function lockLen(on) { lenBtns.forEach(([, b]) => { b.disabled = on; }); }
+
+  function startRec() {
+    if (!S.stream || S.recording) return;
+    S.cancel = false;
+    S.chunks = [];
+    const types = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp8,opus", "video/webm"];
+    const mime = types.find(t => { try { return MediaRecorder.isTypeSupported(t); } catch (_) { return false; } }) || "";
+    const opts = { videoBitsPerSecond: 1100000, audioBitsPerSecond: 64000 };
+    if (mime) opts.mimeType = mime;
+    try { S.rec = new MediaRecorder(S.stream, opts); }
+    catch (err) { say("Couldn't start recording: " + (err.message || err), true); return; }
+    S.rec.ondataavailable = e => { if (e.data && e.data.size) S.chunks.push(e.data); };
+    S.rec.onstop = finish;
+    S.rec.start(1000);
+    S.recording = true;
+    S.t0 = Date.now();
+    recBtn.classList.add("on");
+    lockLen(true);
+    say("");
+    S.timer = setInterval(() => {
+      const s = (Date.now() - S.t0) / 1000;
+      timeEl.textContent = "● " + fmt(s) + " / " + fmt(S.max);
+      prog.style.width = Math.min(100, s / S.max * 100) + "%";
+      if (s >= S.max) stopRec();
+    }, 200);
+  }
+  function stopRec() {
+    if (!S.recording) return;
+    S.recording = false;
+    clearInterval(S.timer);
+    recBtn.classList.remove("on");
+    lockLen(false);
+    try { S.rec.stop(); } catch (_) {}
+  }
+  function finish() {
+    if (S.cancel) return;
+    const type = (S.rec && S.rec.mimeType) || "video/mp4";
+    const blob = new Blob(S.chunks, { type });
+    if (blob.size < 2000) { say("That was too short. Try again ♡", true); paintLen(); return; }
+    showPreview(blob, type.indexOf("mp4") > -1 ? "mp4" : "webm");
+  }
+
+  function showPreview(blob, ext) {
+    if (S.url) URL.revokeObjectURL(S.url);
+    S.blob = blob;
+    S.ext = ext;
+    S.url = URL.createObjectURL(blob);
+    const pv = $(".vl-pv");
+    pv.src = S.url;
+    $("[data-rec-ui]").classList.add("hidden");
+    $("[data-post-ui]").classList.remove("hidden");
+    lenBox.classList.add("hidden");
+    stopCam();
+    say(Math.round(blob.size / 1048576 * 10) / 10 + " MB ♡");
+  }
+
+  function backToRecorder() {
+    if (S.url) { URL.revokeObjectURL(S.url); S.url = ""; }
+    S.blob = null;
+    $(".vl-pv").removeAttribute("src");
+    $("[data-cap]").value = "";
+    $("[data-rec-ui]").classList.remove("hidden");
+    $("[data-post-ui]").classList.add("hidden");
+    lenBox.classList.remove("hidden");
+    paintLen();
+    say("");
+    if (S.active) startCam();
+  }
+
+  recBtn.addEventListener("click", () => { S.recording ? stopRec() : startRec(); });
+  $("[data-flip]").addEventListener("click", () => {
+    if (S.recording) return;
+    S.facing = S.facing === "user" ? "environment" : "user";
+    startCam();
+  });
+  $("[data-retake]").addEventListener("click", backToRecorder);
+
+  /* upload from gallery */
+  const fileIn = $("[data-file]");
+  $("[data-up]").addEventListener("click", () => { if (!S.recording) fileIn.click(); });
+  fileIn.addEventListener("change", e => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (!f) return;
+    if (!f.type.startsWith("video/")) { say("Please choose a video ♡", true); return; }
+    if (f.size > MAX_MB * 1048576) { say("That video is " + Math.round(f.size / 1048576) + " MB. The limit is " + MAX_MB + " MB. Try a shorter one ♡", true); return; }
+    const url = URL.createObjectURL(f), probe = document.createElement("video");
+    probe.preload = "metadata";
+    probe.onloadedmetadata = () => {
+      const d = probe.duration;
+      URL.revokeObjectURL(url);
+      if (isFinite(d) && d > S.max + 1) {
+        say("That video is " + fmt(d) + ". Pick a longer length above (up to 5 min) or a shorter video ♡", true);
+        return;
+      }
+      const t = f.type;
+      showPreview(f, t.indexOf("quicktime") > -1 ? "mov" : t.indexOf("webm") > -1 ? "webm" : "mp4");
+    };
+    probe.onerror = () => { URL.revokeObjectURL(url); showPreview(f, "mp4"); };
+    probe.src = url;
+  });
+
+  /* post it */
+  $("[data-post]").addEventListener("click", async () => {
+    if (S.busy || !S.blob || !currentProfile) return;
+    if (S.blob.size > MAX_MB * 1048576) { say("This video is over " + MAX_MB + " MB. Record a shorter one ♡", true); return; }
+    S.busy = true;
+    const btn = $("[data-post]");
+    btn.disabled = true;
+    say("Uploading your vlog... this can take a minute ⏳");
+    let path = "";
+    try {
+      path = currentProfile.id + "/vlog-" + Date.now() + "-" + Math.floor(Math.random() * 100000) + "." + S.ext;
+      const ctype = (S.blob.type || "video/mp4").split(";")[0];
+      const up = await db.storage.from(BUCKET).upload(path, S.blob, { contentType: ctype, upsert: false });
+      if (up.error) throw up.error;
+      const url = db.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+      const { error } = await db.from("vlogs").insert({
+        user_id: currentProfile.id, video_url: url, caption: $("[data-cap]").value.trim().slice(0, 200) || null
+      });
+      if (error) { try { await db.storage.from(BUCKET).remove([path]); } catch (_) {} throw error; }
+      ping("Vlog posted ♡");
+      backToRecorder();
+      showSection("vlogs");
+    } catch (err) {
+      const m = String(err.message || err);
+      say(/relation|schema cache|does not exist/i.test(m) ? "Run the vlogs SQL in Supabase first ♡" : m, true);
+    }
+    S.busy = false;
+    btn.disabled = false;
+  });
+
+  function enterRec() {
+    S.active = true;
+    paintLen();
+    backToRecorder();
+  }
+  function leaveRec() {
+    if (!S.active) return;
+    S.active = false;
+    S.cancel = true;
+    if (S.recording) { S.recording = false; clearInterval(S.timer); try { S.rec.stop(); } catch (_) {} }
+    recBtn.classList.remove("on");
+    lockLen(false);
+    stopCam();
+    if (S.url) { URL.revokeObjectURL(S.url); S.url = ""; }
+    S.blob = null;
+  }
+
+  /* ---------- the Vloggies feed ---------- */
+  let feedTok = 0;
+  function card(r) {
+    const p = profileCache.get(r.user_id);
+    const el = mk("article", "post-card vl-card");
+    const head = mk("div", "vl-head");
+    const av = document.createElement("img");
+    av.src = safeUrl(p && p.avatar_url) || PLACEHOLDER_AVATAR;
+    av.alt = "";
+    const who = mk("div");
+    who.appendChild(profileLink(r.user_id, nameOfProfile(p)));
+    who.appendChild(mk("div", "meta", r.created_at ? new Date(r.created_at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : ""));
+    head.append(av, who);
+    el.appendChild(head);
+
+    const v = document.createElement("video");
+    v.src = r.video_url;
+    v.controls = true;
+    v.playsInline = true;
+    v.preload = "metadata";
+    el.appendChild(v);
+
+    if (r.caption) el.appendChild(mk("p", "post-body", r.caption));
+
+    if (currentProfile && r.user_id === currentProfile.id) {
+      const del = mk("button", "danger", "🗑 Delete");
+      del.type = "button";
+      del.addEventListener("click", async () => {
+        if (!confirm("Delete this vlog? This can't be undone.")) return;
+        del.disabled = true;
+        const { error } = await db.from("vlogs").delete().eq("id", r.id).eq("user_id", currentProfile.id);
+        if (error) { alert(error.message); del.disabled = false; return; }
+        const part = String(r.video_url).split("/" + BUCKET + "/")[1];
+        if (part) { try { await db.storage.from(BUCKET).remove([decodeURIComponent(part.split("?")[0])]); } catch (_) {} }
+        el.remove();
+      });
+      el.appendChild(del);
+    }
+    return el;
+  }
+
+  async function loadFeed() {
+    if (!currentProfile) return;
+    const my = ++feedTok, list = feed.querySelector("[data-list]");
+    list.textContent = "Loading...";
+    const { data, error } = await db.from("vlogs").select("*").order("created_at", { ascending: false }).limit(30);
+    if (my !== feedTok) return;
+    if (error) {
+      list.textContent = /relation|schema cache|does not exist/i.test(error.message) ? "Vlogs aren't set up yet. Run the vlogs SQL in Supabase ♡" : error.message;
+      return;
+    }
+    const rows = (data || []).filter(r => safeUrl(r.video_url));
+    await ensureProfiles(rows.map(r => r.user_id));
+    if (my !== feedTok) return;
+    list.replaceChildren();
+    if (!rows.length) { list.textContent = "No vlogs yet. Be the first to post one ♡"; return; }
+    rows.forEach(r => list.appendChild(card(r)));
+  }
+
+  const baseShow = showSection;
+  showSection = function (s) {
+    if (s !== "vlogrec") leaveRec();
+    baseShow(s);
+    if (s === "vlogrec") enterRec();
+    if (s === "vlogs") loadFeed();
+  };
+
+  byId("logoutButton").addEventListener("click", () => {
+    leaveRec();
+    feedTok++;
+    feed.querySelector("[data-list]").replaceChildren();
+  });
+} catch (err) {
+  console.error("Vlogs add-on failed:", err);
+}
 // ===== VLOGGIES: cute like + comment buttons, creator replies, vlog alerts, "Vloggies" top button =====
 // PASTE THIS right ABOVE the line:  async function deleteAccount() {
 try {
@@ -21012,1048 +21388,6 @@ try {
   byId("logoutButton").addEventListener("click", () => { tok++; rows = []; main.replaceChildren(); const e = document.querySelector(".jr-ed"); if (e) e.remove(); });
 } catch (err) {
   console.error("Journal tab failed:", err);
-}
-// create table if not exists journal_pages (
-//   id uuid primary key default gen_random_uuid(),
-//   user_id uuid not null references auth.users(id) on delete cascade,
-//   layout text not null, page_date date default current_date,
-//   data jsonb default '{}', created_at timestamptz default now());
-// alter table journal_pages enable row level security;
-// create policy "own pages" on journal_pages for all using (auth.uid()=user_id) with check (auth.uid()=user_id);
-// create table if not exists intake_log (
-//   id uuid primary key default gen_random_uuid(),
-//   user_id uuid not null references auth.users(id) on delete cascade,
-//   day date not null default current_date, meal text, item text, cals integer,
-//   created_at timestamptz default now());
-// alter table intake_log enable row level security;
-// create policy "own intake" on intake_log for all using (auth.uid()=user_id) with check (auth.uid()=user_id);
-// =====================================================================
-try {
-  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
-  const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
-  const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-  const MOODS = ["😞", "🙁", "😐", "🙂", "😄"], DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const SELF = ["Positive affirmations", "Make my bed", "Skincare & brush teeth", "Breakfast", "Take a shower", "Outfit / makeup", "Work / school / hobby", "Get ready for bed", "Sleep well"];
-  const T = {
-    daily: { n: "Daily Journal", e: "🎀", c: { bg: "#fdf8ee", ink: "#c0408a", ac: "#6bb4e6", bx: "#fff", f: "Lora", ck: "♡", cd: "♥" },
-      f: [["date"], ["photo", "OOTD :)"], ["checks", "Daily Checklist", 7], ["mood", "Today's mood"], ["area", "Morning"], ["area", "Afternoon"], ["area", "Night"]] },
-    planner: { n: "Daily Planner", e: "🧸", c: { bg: "#f8f6f2", ink: "#6b6260", ac: "#a9c9c4", bx: "#fffbe6", f: "Quicksand", ck: "☐", cd: "☑" },
-      f: [["date"], ["checks", "To do", 6], ["area", "Top priorities"], ["area", "Notes"], ["area", "Reminder"], ["mood", "Today's mood"]] },
-    todo: { n: "To-Do List", e: "🍰", c: { bg: "#fdf6e8", ink: "#b8826a", ac: "#f4a9c0", bx: "#f8c6d6", f: "Quicksand", ck: "☐", cd: "☑" },
-      f: [["date"], ["checks", "To do", 11], ["area", "Note :"]] },
-    selfcare: { n: "Selfcare Checklist", e: "🧼", c: { bg: "#fff", ink: "#8a7448", ac: "#f4c6d8", bx: "#fdeef4", f: "Quicksand" },
-      f: [["date"], ["weekgrid", "Selfcare checklist", SELF]] },
-    dump: { n: "Brain Dump", e: "💭", c: { bg: "#f8d8e6", ink: "#3a2a35", ac: "#f4a9c9", bx: "#fff", f: "Pacifico", ck: "○", cd: "●" },
-      f: [["date"], ["checks", "To-do lists", 4], ["text", "Feels ★"], ["photo", "Pic"], ["area", "Random thoughts"]] },
-    weight: { n: "Weight Tracker", e: "💙", c: { bg: "#fff", ink: "#7f8ca8", ac: "#8591aa", bx: "#ececec", f: "Quicksand" },
-      f: [["text", "Month"], ["wgrid", "daily · weekly"]] }
-  };
-
-  const css = document.createElement("style");
-  css.textContent = `
-.jr-tabs button{font-size:13px;padding:10px 4px}
-.tp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
-.tp-pick{border:2px solid;border-radius:18px;padding:18px 8px;font-weight:700;font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,.1)}
-.tp{background:var(--bg);color:var(--ink);font-family:var(--f),sans-serif;border:4px solid var(--ac);border-radius:24px;padding:16px;box-shadow:0 8px 22px rgba(0,0,0,.12)}
-.tp-t{margin:0 0 8px;text-align:center;font-size:26px;font-family:inherit}
-.tp-l{display:inline-block;margin:12px 0 6px;padding:3px 14px;border-radius:999px;background:var(--ink);color:#fff;font-size:13px;font-weight:700}
-.tp-box{background:var(--bx);border:2px dashed var(--ac);border-radius:16px;padding:8px 10px}
-.tp input,.tp textarea{width:100%;margin:0;border:0;background:transparent;color:inherit;font:inherit;padding:6px 0;outline:0}
-.tp textarea{min-height:110px;resize:vertical;line-height:28px;background:repeating-linear-gradient(transparent 0 27px,var(--ac) 27px 28px)}
-.tp-ck{display:flex;align-items:center;gap:8px;border-bottom:1.5px dashed var(--ac)}
-.tp-ck button,.tp-mood button{border:0;background:none;color:var(--ink);font-size:24px;padding:0;line-height:1}
-.tp-mood{display:flex;justify-content:space-around}.tp-mood button{font-size:30px;opacity:.4}.tp-mood button.on{opacity:1;transform:scale(1.25)}
-.tp-ph{display:flex;align-items:center;justify-content:center;min-height:170px;border-radius:16px;background:var(--bx);border:3px solid #fff;box-shadow:0 0 0 3px var(--ac);overflow:hidden;color:var(--ink);cursor:pointer}
-.tp-ph img{width:100%;max-height:300px;object-fit:cover}
-.tp-tb{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px;text-align:center}
-.tp-tb th{background:var(--ac);color:#fff;padding:5px 1px}
-.tp-tb td{border:1px solid var(--ac);height:36px;padding:0;background:var(--bx)}
-.tp-tb td.lb{font-size:10px;padding:2px;text-align:left}
-.tp-tb td button{width:100%;height:100%;border:0;background:none;font-size:18px}
-.tp-tb td input{text-align:center;padding:0;font-size:11px}
-.in-row{display:flex;gap:6px}.in-row input,.in-row select{margin:0;min-width:0}
-.in-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;margin:6px 0;border-radius:14px;background:var(--blue)}
-.in-item button{border:0;background:none;font-size:15px}
-.in-bar{height:10px;border-radius:99px;background:var(--pink);margin:4px 0}.in-bar i{display:block;height:100%;border-radius:99px;background:#bfc7e8}
-`;
-  document.head.appendChild(css);
-
-  const sec = byId("journalSection"), main = byId("jrMain"), tabs = sec && sec.querySelector(".jr-tabs");
-  if (!tabs) throw new Error("Paste journal-tab.js first.");
-  [["layouts", "🎀 Layouts"], ["intake", "🍓 Intake"]].forEach(([v, l]) => {
-    const b = mk("button", "", l); b.type = "button";
-    b.addEventListener("click", () => { tabs.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); v === "layouts" ? layouts() : intake(); });
-    tabs.appendChild(b);
-  });
-
-  /* ---------- layouts ---------- */
-  async function layouts() {
-    main.replaceChildren(mk("p", "subtitle", "Pick a cute page to fill in ♡ Only you can see them."));
-    const g = mk("div", "tp-grid");
-    Object.entries(T).forEach(([k, t]) => {
-      const b = mk("button", "tp-pick", t.e + " " + t.n); b.type = "button";
-      Object.assign(b.style, { background: t.c.bg, color: t.c.ink, borderColor: t.c.ac });
-      b.addEventListener("click", () => openPage(k, null)); g.appendChild(b);
-    });
-    const list = mk("div", "", "Loading...");
-    main.append(g, mk("div", "jr-lab", "My pages"), list);
-    const { data, error } = await db.from("journal_pages").select("*").eq("user_id", currentProfile.id).order("page_date", { ascending: false }).limit(100);
-    list.replaceChildren();
-    if (error) { list.textContent = /relation|schema cache/i.test(error.message) ? "Run the layouts SQL in Supabase first ♡" : error.message; return; }
-    if (!(data || []).length) list.textContent = "No pages yet ♡";
-    (data || []).forEach(r => {
-      const t = T[r.layout]; if (!t) return;
-      const b = mk("button", "jr-card"); b.type = "button";
-      const d = mk("div"); d.append(mk("small", "", r.page_date), mk("b", "", t.e + " " + t.n)); b.appendChild(d);
-      b.addEventListener("click", () => openPage(r.layout, r)); list.appendChild(b);
-    });
-  }
-
-  function openPage(k, row) {
-    if (document.querySelector(".jr-ed")) return;
-    const t = T[k], c = t.c;
-    let D = row ? row.data : {}; if (typeof D === "string") { try { D = JSON.parse(D); } catch (_) { D = {}; } } D = D || {};
-    let date = row ? row.page_date : today();
-    const wrap = mk("div", "jr-ed"), bar = mk("div", "jr-bar");
-    const x = mk("button", "", "✕ Close"), sv = mk("button", "save", "Save ♡"); x.type = sv.type = "button"; bar.append(x, sv);
-    const pg = mk("div", "tp");
-    pg.style.cssText = `--bg:${c.bg};--ink:${c.ink};--ac:${c.ac};--bx:${c.bx};--f:"${c.f}"`;
-    pg.appendChild(mk("h2", "tp-t", t.e + " " + t.n));
-    const lab = s => pg.appendChild(mk("div", "tp-l", s));
-    const files = {};
-    t.f.forEach((f, i) => {
-      const ty = f[0];
-      if (ty === "date") { const d = document.createElement("input"); d.type = "date"; d.value = date; d.addEventListener("change", () => { date = d.value || date; }); pg.appendChild(d); }
-      else if (ty === "text") { lab(f[1]); const b = mk("div", "tp-box"), e = document.createElement("input"); e.maxLength = 80; e.value = D[i] || ""; e.addEventListener("input", () => { D[i] = e.value; }); b.appendChild(e); pg.appendChild(b); }
-      else if (ty === "area") { lab(f[1]); const b = mk("div", "tp-box"), e = document.createElement("textarea"); e.maxLength = 2000; e.value = D[i] || ""; e.addEventListener("input", () => { D[i] = e.value; }); b.appendChild(e); pg.appendChild(b); }
-      else if (ty === "checks") {
-        lab(f[1]); const b = mk("div", "tp-box"); const L = D[i] = (Array.isArray(D[i]) ? D[i] : []).concat(Array(f[2]).fill(null).map(() => ({ t: "", d: 0 }))).slice(0, f[2]);
-        L.forEach(o => { o = o || {}; const r = mk("div", "tp-ck"), bt = mk("button"), e = document.createElement("input"); bt.type = "button"; e.maxLength = 80; e.value = o.t || "";
-          const p = () => { bt.textContent = o.d ? c.cd : c.ck; e.style.textDecoration = o.d ? "line-through" : ""; e.style.opacity = o.d ? .6 : 1; };
-          bt.addEventListener("click", () => { o.d = o.d ? 0 : 1; p(); }); e.addEventListener("input", () => { o.t = e.value; }); L[L.indexOf(o)] = o; p(); r.append(bt, e); b.appendChild(r); });
-        pg.appendChild(b);
-      }
-      else if (ty === "mood") { lab(f[1]); const r = mk("div", "tp-mood"); MOODS.forEach((m, j) => { const b = mk("button", D[i] === j ? "on" : "", m); b.type = "button"; b.addEventListener("click", () => { D[i] = j; r.querySelectorAll("button").forEach((z, q) => z.classList.toggle("on", q === j)); }); r.appendChild(b); }); pg.appendChild(r); }
-      else if (ty === "photo") {
-        lab(f[1]); const ph = mk("div", "tp-ph"), fi = document.createElement("input"); fi.type = "file"; fi.accept = "image/*"; fi.className = "hidden";
-        const show = u => { ph.replaceChildren(); if (u) { const im = document.createElement("img"); im.src = u; im.alt = ""; ph.appendChild(im); } else ph.textContent = "📷 tap to add a picture"; };
-        show(safeUrl(D[i] && D[i].u)); ph.addEventListener("click", () => fi.click());
-        fi.addEventListener("change", e => { const fl = e.target.files[0]; if (!fl || !fl.type.startsWith("image/")) return; files[i] = fl; show(URL.createObjectURL(fl)); });
-        pg.append(ph, fi);
-      }
-      else if (ty === "weekgrid") {
-        lab(f[1]); const S = D[i] = D[i] || {}, tb = mk("table", "tp-tb"), hr = tb.insertRow(); hr.appendChild(mk("th", "", ""));
-        DAYS.forEach(d => hr.appendChild(mk("th", "", d)));
-        f[2].forEach((name, r) => { const tr = tb.insertRow(); tr.insertCell().className = "lb"; tr.cells[0].textContent = name;
-          DAYS.forEach((_, q) => { const td = tr.insertCell(), b = mk("button", "", S[r + "-" + q] ? "🌸" : ""); b.type = "button"; b.addEventListener("click", () => { S[r + "-" + q] = S[r + "-" + q] ? 0 : 1; b.textContent = S[r + "-" + q] ? "🌸" : ""; }); td.appendChild(b); }); });
-        pg.appendChild(tb);
-      }
-      else if (ty === "wgrid") {
-        lab(f[1]); const S = D[i] = D[i] || {}, tb = mk("table", "tp-tb"), hr = tb.insertRow();
-        DAYS.forEach(d => hr.appendChild(mk("th", "", d))); hr.appendChild(mk("th", "", "week"));
-        const sums = [];
-        const calc = () => { let first = null, last = null;
-          for (let w = 0; w < 5; w++) { const v = DAYS.map((_, q) => parseFloat(S[w + "-" + q])).filter(n => n > 0);
-            sums[w].textContent = v.length > 1 ? (v[v.length - 1] - v[0] > 0 ? "+" : "") + Math.round((v[v.length - 1] - v[0]) * 10) / 10 : "–";
-            if (v.length) { if (first === null) first = v[0]; last = v[v.length - 1]; } }
-          tot.textContent = first !== null && last !== first ? "month: " + (last - first > 0 ? "+" : "") + Math.round((last - first) * 10) / 10 : "month: –"; };
-        for (let w = 0; w < 5; w++) { const tr = tb.insertRow();
-          DAYS.forEach((_, q) => { const e = document.createElement("input"); e.type = "number"; e.step = "0.1"; e.inputMode = "decimal"; e.value = S[w + "-" + q] || ""; e.addEventListener("input", () => { S[w + "-" + q] = e.value; calc(); }); tr.insertCell().appendChild(e); });
-          const s = tr.insertCell(); s.style.fontWeight = 700; sums.push(s); }
-        const tot = mk("div", "tp-l"); pg.append(tb, tot); calc();
-      }
-    });
-    wrap.append(bar, pg);
-    if (row) { const d = mk("button", "small-btn", "🗑 Delete this page"); d.type = "button"; d.style.cssText = "margin-top:16px;background:#fde4ea";
-      d.addEventListener("click", async () => { if (!confirm("Delete this page?")) return; const { error } = await db.from("journal_pages").delete().eq("id", row.id).eq("user_id", currentProfile.id); if (error) return ping(error.message); wrap.remove(); layouts(); }); wrap.appendChild(d); }
-    document.body.appendChild(wrap);
-    x.addEventListener("click", () => { if (confirm("Close without saving?")) wrap.remove(); });
-    sv.addEventListener("click", async () => {
-      sv.disabled = true; sv.textContent = "Saving...";
-      try {
-        for (const i of Object.keys(files)) D[i] = { u: await uploadImage(files[i], currentProfile.id, "journal") };
-        const rec = { user_id: currentProfile.id, layout: k, page_date: date, data: D };
-        const { error } = row ? await db.from("journal_pages").update(rec).eq("id", row.id).eq("user_id", currentProfile.id) : await db.from("journal_pages").insert(rec);
-        if (error) throw error;
-        wrap.remove(); ping("Page saved ♡"); layouts();
-      } catch (err) { ping(err.message || String(err)); sv.disabled = false; sv.textContent = "Save ♡"; }
-    });
-  }
-
-  /* ---------- intake log (no targets, just your own notes) ---------- */
-  let day = today(), meal = "Breakfast";
-  async function intake() {
-    main.replaceChildren(mk("p", "subtitle", "A private food diary. You decide what to log ♡"));
-    const since = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
-    const { data, error } = await db.from("intake_log").select("*").eq("user_id", currentProfile.id).gte("day", since).order("created_at", { ascending: true }).limit(500);
-    if (error) { main.appendChild(mk("p", "", /relation|schema cache/i.test(error.message) ? "Run the layouts SQL in Supabase first ♡" : error.message)); return; }
-    const rows = data || [], mine = rows.filter(r => r.day === day);
-    const di = document.createElement("input"); di.type = "date"; di.value = day; di.max = today();
-    di.addEventListener("change", () => { day = di.value || today(); intake(); });
-    const ch = mk("div", "jr-ch");
-    ["Breakfast", "Lunch", "Dinner", "Snack"].forEach(m => { const b = mk("button", m === meal ? "on" : "", m); b.type = "button"; b.addEventListener("click", () => { meal = m; ch.querySelectorAll("button").forEach(z => z.classList.toggle("on", z === b)); }); ch.appendChild(b); });
-    const row = mk("div", "in-row"), it = document.createElement("input"), ca = document.createElement("input"), add = mk("button", "small-btn", "Add");
-    it.placeholder = "What did you have?"; it.maxLength = 80; ca.type = "number"; ca.inputMode = "numeric"; ca.placeholder = "cal"; ca.style.maxWidth = "80px"; add.type = "button";
-    row.append(it, ca, add);
-    add.addEventListener("click", async () => {
-      if (!it.value.trim()) return ping("Add what you had first ♡");
-      const n = parseInt(ca.value, 10);
-      const { error: e } = await db.from("intake_log").insert({ user_id: currentProfile.id, day, meal, item: it.value.trim().slice(0, 80), cals: n >= 0 && n < 10000 ? n : null });
-      if (e) return ping(e.message); intake();
-    });
-    main.append(di, ch, row);
-    mine.forEach(r => { const d = mk("div", "in-item"), s = mk("span", "", r.meal + " · " + r.item + (r.cals != null ? " · " + r.cals + " cal" : "")), b = mk("button", "", "✕"); b.type = "button";
-      b.addEventListener("click", async () => { await db.from("intake_log").delete().eq("id", r.id).eq("user_id", currentProfile.id); intake(); }); d.append(s, b); main.appendChild(d); });
-    const tot = mine.reduce((a, r) => a + (r.cals || 0), 0);
-    main.appendChild(mk("div", "jr-chip", "Logged today: " + tot + " cal"));
-    main.appendChild(mk("div", "jr-lab", "Last 7 days"));
-    const by = {}; rows.forEach(r => { by[r.day] = (by[r.day] || 0) + (r.cals || 0); });
-    const mx = Math.max(1, ...Object.values(by));
-    for (let i = 6; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), v = by[d] || 0, w = mk("div");
-      w.append(mk("small", "", d.slice(5) + " · " + v), Object.assign(mk("div", "in-bar"), { innerHTML: '<i style="width:' + Math.round(v / mx * 100) + '%"></i>' })); main.appendChild(w); }
-    main.appendChild(mk("p", "subtitle", "Tracking should feel supportive, never stressful. If it ever starts to weigh on you, it's okay to take a break or talk to someone you trust ♡"));
-  }
-} catch (err) {
-  console.error("Journal layouts failed:", err);
-}
-// ===== JOURNAL: day numbers, weekdays/weekends + cuter pages =====
-try {
-  const css = document.createElement("style");
-  css.textContent = `
-.tpx{position:relative;border:0!important;border-radius:30px!important;margin:14px 8px 4px;padding:20px 16px 18px!important;
- box-shadow:0 0 0 5px var(--bg),0 0 0 8px var(--ac),0 16px 32px rgba(0,0,0,.14)!important;
- background-image:radial-gradient(color-mix(in srgb,var(--ac) 55%,transparent) 1px,transparent 1.7px)!important;background-size:18px 18px}
-.tpx::before{content:"";position:absolute;top:-13px;left:50%;width:96px;height:24px;transform:translateX(-50%) rotate(-3deg);
- background:repeating-linear-gradient(45deg,var(--ac) 0 7px,rgba(255,255,255,.6) 7px 14px);opacity:.9;border-radius:4px;box-shadow:0 2px 4px rgba(0,0,0,.12)}
-.tpx::after{content:var(--em,"♡");position:absolute;right:14px;bottom:10px;font-size:26px;opacity:.55;pointer-events:none}
-.tpx-daily{--em:"🎀"}.tpx-planner{--em:"🧸"}.tpx-todo{--em:"🍰"}.tpx-selfcare{--em:"🧼"}.tpx-dump{--em:"💭"}.tpx-weight{--em:"💙"}
-.tpx .tp-t{display:table;margin:6px auto 14px!important;padding:6px 24px;border-radius:999px;background:var(--ink);color:#fff;font-size:22px;box-shadow:0 4px 0 var(--ac)}
-.tpx .tp-t::before{content:"✦ ";opacity:.7}.tpx .tp-t::after{content:" ✦";opacity:.7}
-.tpx .tp-l{border-radius:999px;box-shadow:0 3px 0 var(--ac);padding:4px 16px}
-.tpx .tp-l::before{content:"✿ ";opacity:.8}
-.tpx .tp-box{border-style:solid;border-width:2px;border-radius:20px;box-shadow:inset 0 0 0 3px var(--bx),inset 0 0 0 4px var(--ac)}
-.tpx .tp-ck button{transition:transform .15s}.tpx .tp-ck button:active{transform:scale(1.5) rotate(12deg)}
-.tpx .tp-ph{border-radius:22px;transform:rotate(-1.2deg)}
-.tpx .tp-tb{border-radius:14px;overflow:hidden}
-.tpx .tp-tb th{line-height:1.2}.tpx .tp-tb th small{display:block;font-size:10px;opacity:.85;font-weight:600}
-.tpx .tp-tb th.we{background:#e9879f}.tpx .tp-tb th.td{box-shadow:inset 0 -4px 0 #fff}
-.dt-hero{display:flex;align-items:center;gap:14px;margin:2px 0 10px;padding:10px 14px;border-radius:22px;background:var(--bx);border:2px solid var(--ac)}
-.dt-num{flex:none;width:68px;height:68px;border-radius:20px;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800;box-shadow:0 4px 0 var(--ink)}
-.dt-hero.we .dt-num{background:linear-gradient(135deg,#ff9ec7,#e9879f)}
-.dt-txt{min-width:0;text-align:left}.dt-wd{font-size:22px;font-weight:800;line-height:1.1}.dt-mo{font-size:14px;opacity:.8}
-.dt-badge{display:inline-block;margin:4px 4px 0 0;padding:2px 11px;border-radius:999px;font-size:11px;font-weight:700;background:var(--ink);color:#fff}
-.dt-badge.we{background:#e9879f}.dt-badge.td{background:#6bb4e6}
-.dt-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:0 0 8px}
-.dt-strip button{border:2px solid var(--ac)!important;border-radius:14px;background:var(--bx)!important;color:var(--ink)!important;padding:6px 0;font-size:11px;font-weight:700;line-height:1.25}
-.dt-strip button b{display:block;font-size:17px}
-.dt-strip button.we{color:#e9879f!important}
-.dt-strip button.td{border-style:dashed!important}
-.dt-strip button.on{background:var(--ink)!important;color:#fff!important}
-.tpx input.dt-in{width:auto;display:block;margin:0 auto 8px;padding:4px 12px;border-radius:999px;border:2px solid var(--ac);background:var(--bx);font-size:13px}
-.dt-small.we{color:#e9879f;font-weight:700}
-.dt-note{margin:2px 0 8px;font-size:13px;font-weight:700}.dt-note.we{color:#e9879f}
-`;
-  document.head.appendChild(css);
-
-  const WD = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-  const SH = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-  const MO = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-  const MS = MO.map(m => m.slice(0, 3));
-  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
-  const parse = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
-  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  const we = d => d.getDay() === 0 || d.getDay() === 6;
-  const same = (a, b) => iso(a) === iso(b);
-  const weekOf = d => { const m = new Date(d); m.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return Array.from({ length: 7 }, (_, i) => { const x = new Date(m); x.setDate(m.getDate() + i); return x; }); };
-  const doy = d => Math.round((d - new Date(d.getFullYear(), 0, 1)) / 864e5) + 1;
-  const diy = d => (d.getFullYear() % 4 === 0 && d.getFullYear() % 100 !== 0) || d.getFullYear() % 400 === 0 ? 366 : 365;
-
-  function decorate(pg) {
-    pg.dataset.dt = "1";
-    pg.classList.add("tpx");
-    const name = (pg.querySelector(".tp-t") || {}).textContent || "";
-    [["Journal", "daily"], ["Planner", "planner"], ["To-Do", "todo"], ["Selfcare", "selfcare"], ["Brain", "dump"], ["Weight", "weight"]]
-      .forEach(([k, c]) => { if (name.includes(k)) pg.classList.add("tpx-" + c); });
-
-    const inp = pg.querySelector('input[type="date"]');
-    let hero = null, strip = null;
-    if (inp) {
-      inp.classList.add("dt-in");
-      hero = mk("div", "dt-hero"); strip = mk("div", "dt-strip");
-      inp.before(hero, strip);
-    }
-
-    const paint = () => {
-      const d = (inp && parse(inp.value)) || new Date();
-      const today = new Date();
-      if (hero) {
-        hero.className = "dt-hero" + (we(d) ? " we" : "");
-        hero.replaceChildren();
-        const txt = mk("div", "dt-txt");
-        txt.append(mk("div", "dt-wd", WD[d.getDay()]), mk("div", "dt-mo", MO[d.getMonth()] + " " + d.getFullYear()));
-        txt.appendChild(mk("span", "dt-badge" + (we(d) ? " we" : ""), we(d) ? "🌸 Weekend" : "☀️ Weekday"));
-        if (same(d, today)) txt.appendChild(mk("span", "dt-badge td", "Today ♡"));
-        txt.appendChild(mk("span", "dt-badge", "Day " + doy(d) + "/" + diy(d)));
-        hero.append(mk("div", "dt-num", String(d.getDate())), txt);
-        strip.replaceChildren();
-        weekOf(d).forEach(x => {
-          const b = mk("button"); b.type = "button";
-          b.className = (we(x) ? "we " : "") + (same(x, today) ? "td " : "") + (same(x, d) ? "on" : "");
-          b.append(SH[x.getDay()], mk("b", "", String(x.getDate())));
-          b.addEventListener("click", () => { inp.value = iso(x); inp.dispatchEvent(new Event("change", { bubbles: true })); });
-          strip.appendChild(b);
-        });
-      }
-      const wk = weekOf(d);
-      pg.querySelectorAll(".tp-tb th").forEach(th => {
-        const n = th.dataset.n || th.textContent.trim();
-        const i = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(n);
-        if (i < 0) return;
-        th.dataset.n = n;
-        th.classList.toggle("we", i > 4);
-        th.classList.toggle("td", same(wk[i], today));
-        th.replaceChildren(n, mk("small", "", String(wk[i].getDate())));
-      });
-    };
-    if (inp) inp.addEventListener("change", paint);
-    paint();
-  }
-
-  const fmtShort = d => SH[d.getDay()] + " · " + MS[d.getMonth()] + " " + d.getDate() + (we(d) ? " 🌸" : "");
-
-  setInterval(() => {
-    document.querySelectorAll(".jr-ed .tp:not([data-dt])").forEach(decorate);
-
-    /* page list + journal cards: iso dates become weekdays */
-    document.querySelectorAll("#jrMain .jr-card small").forEach(s => {
-      const d = parse(s.textContent.trim());
-      if (d) { s.textContent = fmtShort(d); s.classList.add("dt-small"); if (we(d)) s.classList.add("we"); }
-    });
-
-    /* intake: weekday under the date picker + weekday names in the 7-day list */
-    const di = document.querySelector('#jrMain > input[type="date"]');
-    if (di) {
-      let note = di.nextElementSibling;
-      if (!note || !note.classList.contains("dt-note")) { note = mk("div", "dt-note"); di.after(note); }
-      const d = parse(di.value);
-      if (d) {
-        const t = WD[d.getDay()] + ", " + MS[d.getMonth()] + " " + d.getDate() + " · " + (we(d) ? "🌸 Weekend" : "☀️ Weekday");
-        if (note.textContent !== t) note.textContent = t;
-        note.classList.toggle("we", we(d));
-      }
-    }
-    document.querySelectorAll("#jrMain small").forEach(s => {
-      const m = /^(\d{2})-(\d{2}) · (\d+)$/.exec(s.textContent.trim());
-      if (!m) return;
-      const now = new Date();
-      let d = new Date(now.getFullYear(), +m[1] - 1, +m[2]);
-      if (d > now) d = new Date(now.getFullYear() - 1, +m[1] - 1, +m[2]);
-      s.textContent = SH[d.getDay()] + " " + d.getDate() + " · " + m[3] + " cal" + (we(d) ? " 🌸" : "");
-      if (we(d)) s.classList.add("dt-small", "we");
-    });
-  }, 500);
-} catch (err) {
-  console.error("Journal dates + cuter pages failed:", err);
-}
-// ===== INTAKE: month calendar + cuter diary =====
-try {
-  const sec = byId("journalSection"), main = byId("jrMain"), tabs = sec && sec.querySelector(".jr-tabs");
-  if (!tabs) throw new Error("Journal tab not found.");
-  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
-  const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
-  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  const parse = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); return new Date(+m[1], +m[2] - 1, +m[3]); };
-  const add = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-  const we = d => d.getDay() === 0 || d.getDay() === 6;
-  const WD = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-  const SH = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-  const MO = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-  const MEALS = [["Breakfast","🥞"],["Lunch","🥗"],["Dinner","🍝"],["Snack","🍪"]];
-  const todayStr = () => iso(new Date());
-  let day = todayStr(), view = new Date(), tok = 0;
-  view = new Date(view.getFullYear(), view.getMonth(), 1);
-  let hide = false; try { hide = localStorage.getItem("nkHide") === "1"; } catch (_) {}
-
-  const css = document.createElement("style");
-  css.textContent = `
-.nk-hero{display:flex;align-items:center;gap:10px;margin:6px 0 10px;padding:12px;border-radius:24px;background:linear-gradient(135deg,#fff0f6,#eaf4ff);border:2px solid #f5c6d8}
-.nk-hero.we{background:linear-gradient(135deg,#ffe0ee,#fff3e0)}
-.nk-arrow{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:#fff;color:#34445D;font-size:20px;box-shadow:0 2px 6px rgba(0,0,0,.12)}
-.nk-arrow:disabled{opacity:.3}
-.nk-mid{flex:1;display:flex;align-items:center;gap:12px;min-width:0}
-.nk-num{flex:none;width:64px;height:64px;border-radius:20px;background:#bfc7e8;color:#fff;font-size:36px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 0 #34445D}
-.nk-hero.we .nk-num{background:linear-gradient(135deg,#ff9ec7,#e9879f)}
-.nk-wd{font-size:21px;font-weight:800;line-height:1.1;color:#34445D}
-.nk-mo{font-size:13px;color:#8996AA}
-.nk-badge{display:inline-block;margin:4px 4px 0 0;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;background:#34445D;color:#fff}
-.nk-badge.we{background:#e9879f}.nk-badge.td{background:#6bb4e6}
-
-.nk-calbox{margin:0 0 12px;padding:12px;border-radius:24px;background:#fffdfb;border:2px solid #dce7f5;box-shadow:0 4px 0 #dce7f5}
-.nk-calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-.nk-calhead b{flex:1;text-align:center;font-size:17px;color:#34445D;font-family:"DM Serif Display",serif}
-.nk-calhead button{flex:none;border:0;border-radius:50%;width:34px;height:34px;background:#f0f6ff;color:#34445D;font-size:18px}
-.nk-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
-.nk-cal .h{text-align:center;font-size:11px;font-weight:800;padding:4px 0;color:#8996AA}
-.nk-cal .h.we{color:#e9879f}
-.nk-cal button{position:relative;aspect-ratio:1;border:2px solid transparent;border-radius:14px;background:#f7faff;color:#34445D;font-size:15px;font-weight:700;padding:0}
-.nk-cal button.we{background:#fff3f8;color:#e9879f}
-.nk-cal button.out{opacity:.35}
-.nk-cal button.td{border:2px dashed #6bb4e6}
-.nk-cal button.on{background:#34445D;color:#fff;border-color:#34445D}
-.nk-cal button.on.we{background:linear-gradient(135deg,#ff9ec7,#e9879f);border-color:#e9879f}
-.nk-cal button.has::after{content:"";position:absolute;bottom:4px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#ff8fb1}
-.nk-cal button.on.has::after{background:#fff}
-.nk-cal button:disabled{opacity:.25}
-
-.nk-tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
-.nk-tools button{border:1px solid #d7e1f0;background:#f0f6ff;color:#607493;border-radius:999px;padding:7px 14px;font-size:13px}
-.nk-tools button.on{background:#fceaf2;border-color:#e9b9ce;font-weight:700}
-.nk-meal{margin:12px 0;padding:12px 14px;border-radius:22px;background:#fffdfb;border:2px solid var(--mc);box-shadow:0 4px 0 var(--mc)}
-.nk-meal:nth-of-type(1){--mc:#ffd9a8}.nk-meal:nth-of-type(2){--mc:#bfe3cf}.nk-meal:nth-of-type(3){--mc:#f5c6d8}.nk-meal:nth-of-type(4){--mc:#d6c9f3}
-.nk-mh{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:16px;color:#34445D}
-.nk-mh small{font-weight:700;color:#8996AA;font-size:12px}
-.nk-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1.5px dashed #e8e0e8;font-size:15px;color:#34445D}
-.nk-item span{overflow-wrap:anywhere}
-.nk-item i{font-style:normal;color:#8996AA;font-size:12px;margin-left:6px}
-.nk-item button{border:0;background:none;color:#b8a5b0;font-size:15px}
-.nk-empty{padding:8px 0;font-size:13px;color:#a8b0c0}
-.nk-add{display:flex;gap:6px;margin-top:8px}
-.nk-add input{margin:0;min-width:0;padding:10px 12px;border-radius:14px}
-.nk-add input.f{flex:1}.nk-add input.c{width:72px;flex:none}
-.nk-add button{flex:none;width:42px;border:0;border-radius:14px;background:#bfc7e8;color:#34445D;font-size:20px;font-weight:800}
-.nk-total{display:inline-block;margin:4px 0 6px;padding:4px 14px;border-radius:999px;background:var(--pink);font-weight:700;font-size:13px}
-.nk-lab{margin:18px 0 8px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.6}
-.nk-row{margin:6px 0}
-.nk-row span{font-size:13px;font-weight:700;color:#34445D}
-.nk-row.we span{color:#e9879f}.nk-row.td span{text-decoration:underline dotted}
-.nk-bar{height:12px;border-radius:99px;background:#f5e5ef;margin-top:3px;overflow:hidden}
-.nk-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb3d1,#bfc7e8)}
-.nk-row.we .nk-bar i{background:linear-gradient(90deg,#ff9ec7,#e9879f)}
-html[data-theme="dark"] .nk-calbox,html[data-theme="dark"] .nk-meal{background:#1b2036}
-html[data-theme="dark"] .nk-cal button{background:#27324f;color:#e8ebf7}
-html[data-theme="dark"] .nk-cal button.we{background:#3b2b48;color:#ff9ec7}
-`;
-  document.head.appendChild(css);
-
-  const pickDay = k => { day = k; const d = parse(k); view = new Date(d.getFullYear(), d.getMonth(), 1); render(); };
-
-  async function render() {
-    if (!currentProfile) return;
-    const my = ++tok, sel = parse(day), now = new Date(), today = todayStr();
-
-    /* the month grid: Monday-first, whole weeks */
-    const first = new Date(view.getFullYear(), view.getMonth(), 1);
-    const dim = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
-    const lead = (first.getDay() + 6) % 7;
-    const cells = Math.ceil((lead + dim) / 7) * 7;
-    const gStart = add(first, -lead), gEnd = add(gStart, cells - 1);
-    const from = iso(add(now, -6) < gStart ? add(now, -6) : gStart);
-    const to = iso(gEnd > now ? gEnd : now);
-
-    const { data, error } = await db.from("intake_log").select("*").eq("user_id", currentProfile.id)
-      .gte("day", from).lte("day", to).order("created_at", { ascending: true }).limit(2000);
-    if (my !== tok || !btn.classList.contains("on")) return;
-    main.replaceChildren();
-    if (error) { main.textContent = /relation|schema cache|permission/i.test(error.message) ? "Run the grants SQL in Supabase first ♡" : error.message; return; }
-    const rows = data || [];
-    const by = {}; rows.forEach(r => { (by[r.day] = by[r.day] || []).push(r); });
-    const mine = by[day] || [];
-
-    /* hero for the chosen day */
-    const hero = mk("div", "nk-hero" + (we(sel) ? " we" : ""));
-    const prev = mk("button", "nk-arrow", "‹"), next = mk("button", "nk-arrow", "›");
-    prev.type = next.type = "button";
-    next.disabled = day >= today;
-    prev.addEventListener("click", () => pickDay(iso(add(sel, -1))));
-    next.addEventListener("click", () => pickDay(iso(add(sel, 1))));
-    const mid = mk("div", "nk-mid"), txt = mk("div");
-    txt.append(mk("div", "nk-wd", WD[sel.getDay()]), mk("div", "nk-mo", MO[sel.getMonth()] + " " + sel.getFullYear()));
-    txt.appendChild(mk("span", "nk-badge" + (we(sel) ? " we" : ""), we(sel) ? "🌸 Weekend" : "☀️ Weekday"));
-    if (day === today) txt.appendChild(mk("span", "nk-badge td", "Today ♡"));
-    mid.append(mk("div", "nk-num", String(sel.getDate())), txt);
-    hero.append(prev, mid, next);
-    main.appendChild(hero);
-
-    /* month calendar */
-    const box = mk("div", "nk-calbox"), head = mk("div", "nk-calhead");
-    const mPrev = mk("button", "", "‹"), mNext = mk("button", "", "›");
-    mPrev.type = mNext.type = "button";
-    const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    mNext.disabled = view >= thisMonth;
-    mPrev.addEventListener("click", () => { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); render(); });
-    mNext.addEventListener("click", () => { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); render(); });
-    head.append(mPrev, mk("b", "", MO[view.getMonth()] + " " + view.getFullYear()), mNext);
-    box.appendChild(head);
-
-    const grid = mk("div", "nk-cal");
-    ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].forEach((n, i) => grid.appendChild(mk("div", "h" + (i > 4 ? " we" : ""), n)));
-    for (let i = 0; i < cells; i++) {
-      const d = add(gStart, i), k = iso(d), b = mk("button", "", String(d.getDate())); b.type = "button";
-      b.className = [we(d) ? "we" : "", d.getMonth() !== view.getMonth() ? "out" : "", k === today ? "td" : "", k === day ? "on" : "", by[k] ? "has" : ""].filter(Boolean).join(" ");
-      b.disabled = k > today;
-      b.title = WD[d.getDay()] + ", " + MO[d.getMonth()] + " " + d.getDate();
-      b.addEventListener("click", () => pickDay(k));
-      grid.appendChild(b);
-    }
-    box.appendChild(grid);
-    main.appendChild(box);
-
-    /* tools */
-    const tools = mk("div", "nk-tools");
-    if (day !== today) { const t = mk("button", "", "↩ Back to today"); t.type = "button"; t.addEventListener("click", () => pickDay(today)); tools.appendChild(t); }
-    const hb = mk("button", hide ? "on" : "", hide ? "🙈 Numbers hidden" : "🙈 Hide numbers"); hb.type = "button";
-    hb.addEventListener("click", () => { hide = !hide; try { localStorage.setItem("nkHide", hide ? "1" : "0"); } catch (_) {} render(); });
-    tools.appendChild(hb);
-    main.appendChild(tools);
-
-    /* meal cards */
-    MEALS.forEach(([name, emoji]) => {
-      const items = mine.filter(r => r.meal === name);
-      const card = mk("div", "nk-meal");
-      const hd = mk("div", "nk-mh"); hd.appendChild(mk("span", "", emoji + " " + name));
-      const sum = items.reduce((a, r) => a + (r.cals || 0), 0);
-      if (!hide && sum > 0) hd.appendChild(mk("small", "", sum + " cal"));
-      card.appendChild(hd);
-      if (!items.length) card.appendChild(mk("div", "nk-empty", "Nothing logged yet ♡"));
-      items.forEach(r => {
-        const row = mk("div", "nk-item"), s = mk("span", "", r.item);
-        if (!hide && r.cals != null) s.appendChild(mk("i", "", r.cals + " cal"));
-        const x = mk("button", "", "✕"); x.type = "button";
-        x.addEventListener("click", async () => { await db.from("intake_log").delete().eq("id", r.id).eq("user_id", currentProfile.id); render(); });
-        row.append(s, x); card.appendChild(row);
-      });
-      const form = mk("div", "nk-add");
-      const f = document.createElement("input"); f.className = "f"; f.maxLength = 80; f.placeholder = "What did you have?"; f.autocomplete = "off";
-      const c = document.createElement("input"); c.className = "c"; c.type = "number"; c.inputMode = "numeric"; c.placeholder = "cal"; if (hide) c.style.display = "none";
-      const go = mk("button", "", "+"); go.type = "button";
-      const save = async () => {
-        if (!f.value.trim()) { f.focus(); return; }
-        go.disabled = true;
-        const n = parseInt(c.value, 10);
-        const { error: e } = await db.from("intake_log").insert({ user_id: currentProfile.id, day, meal: name, item: f.value.trim().slice(0, 80), cals: n >= 0 && n < 10000 ? n : null });
-        if (e) { ping(e.message); go.disabled = false; return; }
-        render();
-      };
-      go.addEventListener("click", save);
-      [f, c].forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); save(); } }));
-      form.append(f, c, go); card.appendChild(form);
-      main.appendChild(card);
-    });
-
-    if (!hide) {
-      const tot = mine.reduce((a, r) => a + (r.cals || 0), 0);
-      if (tot > 0) main.appendChild(mk("div", "nk-total", "Logged this day: " + tot + " cal"));
-    }
-
-    /* last 7 days */
-    main.appendChild(mk("div", "nk-lab", hide ? "Last 7 days · items logged" : "Last 7 days"));
-    const vals = [];
-    for (let i = 6; i >= 0; i--) { const d = add(now, -i), list = by[iso(d)] || []; vals.push([d, hide ? list.length : list.reduce((a, r) => a + (r.cals || 0), 0)]); }
-    const mx = Math.max(1, ...vals.map(v => v[1]));
-    vals.forEach(([d, v]) => {
-      const r = mk("div", "nk-row" + (we(d) ? " we" : "") + (iso(d) === today ? " td" : ""));
-      r.appendChild(mk("span", "", SH[d.getDay()] + " " + d.getDate() + " · " + v + (hide ? " item" + (v === 1 ? "" : "s") : " cal") + (we(d) ? " 🌸" : "")));
-      const bar = mk("div", "nk-bar"), fill = mk("i"); fill.style.width = Math.round(v / mx * 100) + "%";
-      bar.appendChild(fill); r.appendChild(bar); main.appendChild(r);
-    });
-    main.appendChild(mk("p", "subtitle", "Tracking should feel supportive, never stressful. If it ever starts to weigh on you, it's okay to take a break or talk to someone you trust ♡"));
-  }
-
-  /* swap the old Intake button for this one */
-  const old = Array.from(tabs.children).find(b => /Intake/.test(b.textContent));
-  if (!old) throw new Error("Intake button not found.");
-  const btn = old.cloneNode(true);
-  old.replaceWith(btn);
-  btn.addEventListener("click", () => {
-    tabs.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === btn));
-    pickDay(todayStr());
-  });
-} catch (err) {
-  console.error("Intake month calendar failed:", err);
-}
-// =====================================================================
-// VLOG CAMERA 🎥 (fixed version)
-// Paste at the VERY BOTTOM of your script, right above </script>.
-// =====================================================================
-try {
-  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
-  const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
-  const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
-  const W = 540, H = 960, MAXSEC = 60, MAXMB = 45;
-
-  const css = document.createElement("style");
-  css.textContent = `
-.vc-wrap{position:fixed;inset:0;z-index:100100;background:#120d1a;display:flex;flex-direction:column;color:#fff}
-.vc-stage{position:relative;flex:1;min-height:0;display:flex;justify-content:center;align-items:center;padding-top:env(safe-area-inset-top)}
-.vc-stage canvas{max-width:100%;max-height:100%;touch-action:none;background:#000;border-radius:18px}
-.vc-x{position:absolute;top:calc(12px + env(safe-area-inset-top));left:12px;width:40px;height:40px;border:0;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:17px}
-.vc-time{position:absolute;top:calc(22px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-weight:800;font-size:15px;text-shadow:0 1px 4px #000;pointer-events:none}
-.vc-side{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px}
-.vc-side button{width:44px;height:44px;border:0;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:18px;line-height:1}
-.vc-side button.on{background:#fff3b0;color:#34445D}
-.vc-panel{background:rgba(20,14,30,.94);padding:8px 10px calc(10px + env(safe-area-inset-bottom))}
-.vc-tabs,.vc-row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;align-items:center;padding:3px 0}
-.vc-tabs::-webkit-scrollbar,.vc-row::-webkit-scrollbar{display:none}
-.vc-tabs button{flex:none;border:0;background:none;color:#cbb8e6;padding:7px 12px;font-size:14px;font-weight:700;border-bottom:3px solid transparent}
-.vc-tabs button.on{color:#fff;border-bottom-color:#ff9ec7}
-.vc-row button,.vc-row select{flex:none;border:0;border-radius:999px;padding:8px 14px;background:rgba(255,255,255,.16);color:#fff;font-size:13px;margin:0;width:auto}
-.vc-row button.on{background:#fff;color:#34445D;font-weight:700}
-.vc-row button.em{font-size:25px;padding:3px 9px}
-.vc-row input[type=range]{width:130px;margin:0;padding:0;flex:none}
-.vc-row input[type=text]{width:190px;margin:0;border-radius:999px;border:0;padding:8px 14px;background:rgba(255,255,255,.18);color:#fff;font-size:15px}
-.vc-row input[type=text]::placeholder{color:#d9c8ef}
-.vc-row label{flex:none;font-size:12px;opacity:.8;margin:0}
-.vc-row .sw{width:30px;height:30px;padding:0;border:3px solid #fff}
-.vc-main{display:flex;justify-content:space-around;align-items:center;padding-top:6px}
-.vc-main button{border:0;border-radius:999px;padding:11px 16px;background:rgba(255,255,255,.16);color:#fff;font-size:15px}
-.vc-main .vc-rec{width:68px;height:68px;padding:0;border-radius:50%;background:#fff;border:5px solid #ff7bad}
-.vc-main .vc-rec.on{background:#ff7bad;border-color:#fff;border-radius:20px}
-.vc-note{font-size:11px;opacity:.7;text-align:center;margin:2px 0 0}
-.vc-review{position:absolute;inset:0;background:#120d1a;display:flex;flex-direction:column;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));overflow-y:auto;z-index:5}
-.vc-review video{width:min(300px,80vw);max-height:56vh;border-radius:18px;background:#000;object-fit:contain}
-.vc-review input{width:min(420px,100%);margin:0;border-radius:14px;border:0;padding:12px 14px;font-size:16px}
-.vc-review .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:min(420px,100%)}
-.vc-review button{border:0;border-radius:999px;padding:13px 22px;font-weight:800;font-size:15px;background:rgba(255,255,255,.16);color:#fff}
-.vc-review button.post{background:linear-gradient(135deg,#ff9ec7,#bfc7e8);color:#34445D}
-.vc-msg{font-size:13px;min-height:18px;text-align:center}
-#vlogCamNav{white-space:nowrap}
-.vc-open{display:block;width:100%;border:0;border-radius:18px;padding:14px;margin:0 0 12px;background:linear-gradient(135deg,#ff9ec7,#bfc7e8);color:#34445D;font-weight:800;font-size:16px;box-shadow:0 6px 16px rgba(233,135,159,.3)}
-`;
-  document.head.appendChild(css);
-
-  const FILTERS = [
-    ["Normal", null], ["Warm", ["overlay", "255,160,80", .4]], ["Pink", ["soft-light", "255,120,180", .6]],
-    ["Cool", ["overlay", "90,150,255", .4]], ["Dreamy", ["screen", "255,210,235", .28]], ["Vintage", ["multiply", "210,170,110", .5]],
-    ["Lilac", ["soft-light", "190,160,255", .6]], ["Mint", ["overlay", "140,230,190", .35]], ["Night", ["multiply", "80,90,170", .55]], ["B&W", ["saturation", "0,0,0", 1]]
-  ];
-
-  const DRAWN = {
-    cat: (c, s) => {
-      [-1, 1].forEach(d => {
-        c.fillStyle = "#fff"; c.strokeStyle = "#e9b9ce"; c.lineWidth = s * .02;
-        c.beginPath(); c.moveTo(d * s * .5, s * .1); c.lineTo(d * s * .42, -s * .34); c.lineTo(d * s * .1, -s * .02); c.closePath(); c.fill(); c.stroke();
-        c.fillStyle = "#ffb3d1";
-        c.beginPath(); c.moveTo(d * s * .41, s * .04); c.lineTo(d * s * .38, -s * .22); c.lineTo(d * s * .2, -s * .01); c.closePath(); c.fill();
-      });
-    },
-    bunny: (c, s) => {
-      [-1, 1].forEach(d => {
-        c.save(); c.translate(d * s * .2, -s * .3); c.rotate(d * .18);
-        c.fillStyle = "#fff"; c.strokeStyle = "#e9b9ce"; c.lineWidth = s * .02;
-        c.beginPath(); c.ellipse(0, 0, s * .11, s * .36, 0, 0, 7); c.fill(); c.stroke();
-        c.fillStyle = "#ffc4dc"; c.beginPath(); c.ellipse(0, s * .03, s * .06, s * .26, 0, 0, 7); c.fill();
-        c.restore();
-      });
-    },
-    halo: (c, s) => {
-      c.strokeStyle = "#ffe27a"; c.lineWidth = s * .05; c.shadowColor = "#fff3a8"; c.shadowBlur = s * .1;
-      c.beginPath(); c.ellipse(0, 0, s * .36, s * .1, 0, 0, 7); c.stroke(); c.shadowBlur = 0;
-    },
-    blush: (c, s) => {
-      [-1, 1].forEach(d => {
-        const g = c.createRadialGradient(d * s * .3, 0, 0, d * s * .3, 0, s * .17);
-        g.addColorStop(0, "rgba(255,120,160,.7)"); g.addColorStop(1, "rgba(255,120,160,0)");
-        c.fillStyle = g; c.beginPath(); c.arc(d * s * .3, 0, s * .17, 0, 7); c.fill();
-      });
-    },
-    glasses: (c, s) => {
-      c.strokeStyle = "#ff8fb1"; c.lineWidth = s * .035; c.fillStyle = "rgba(255,200,225,.28)";
-      [-1, 1].forEach(d => { c.beginPath(); c.arc(d * s * .24, 0, s * .17, 0, 7); c.fill(); c.stroke(); });
-      c.beginPath(); c.moveTo(-s * .07, 0); c.quadraticCurveTo(0, -s * .06, s * .07, 0); c.stroke();
-    },
-    freckles: (c, s) => {
-      c.fillStyle = "rgba(190,110,90,.6)";
-      [[-.34, 0], [-.27, .04], [-.2, -.01], [.2, -.01], [.27, .04], [.34, 0], [-.3, .09], [.3, .09]].forEach(([x, y]) => { c.beginPath(); c.arc(x * s, y * s, s * .018, 0, 7); c.fill(); });
-    }
-  };
-  const DRAWN_LIST = [["cat", "Cat ears"], ["bunny", "Bunny ears"], ["halo", "Halo"], ["blush", "Blush"], ["glasses", "Glasses"], ["freckles", "Freckles"]];
-  const EMOJI = ["🎀", "👑", "🕶️", "💖", "✨", "🌸", "🦋", "⭐", "🍓", "🐾", "☁️", "🧸", "🪽", "🌈", "🫧", "🍒", "💌", "🌙"];
-
-  const FRAMES = [["none", "None"], ["hearts", "Hearts ♡"], ["lace", "Lace"], ["polaroid", "Polaroid"], ["film", "Film"], ["sparkle", "Sparkle ✦"], ["cam", "Camcorder"]];
-  function drawFrame(c, k, sec) {
-    c.save();
-    c.textAlign = "center"; c.textBaseline = "middle";
-    if (k === "hearts") {
-      c.fillStyle = "rgba(255,182,213,.88)";
-      c.fillRect(0, 0, W, 24); c.fillRect(0, H - 24, W, 24); c.fillRect(0, 0, 24, H); c.fillRect(W - 24, 0, 24, H);
-      c.fillStyle = "#fff"; c.font = "22px serif";
-      for (let x = 26; x < W; x += 46) { c.fillText("♡", x, 12); c.fillText("♡", x, H - 12); }
-      for (let y = 60; y < H; y += 46) { c.fillText("♡", 12, y); c.fillText("♡", W - 12, y); }
-    } else if (k === "lace") {
-      c.fillStyle = "#fff"; c.strokeStyle = "#f4c2d7"; c.lineWidth = 3;
-      for (let x = 14; x < W + 14; x += 28) {
-        c.beginPath(); c.arc(x, 0, 14, 0, Math.PI); c.fill(); c.stroke();
-        c.beginPath(); c.arc(x, H, 14, Math.PI, Math.PI * 2); c.fill(); c.stroke();
-      }
-      for (let y = 14; y < H + 14; y += 28) {
-        c.beginPath(); c.arc(0, y, 14, -Math.PI / 2, Math.PI / 2); c.fill(); c.stroke();
-        c.beginPath(); c.arc(W, y, 14, Math.PI / 2, Math.PI * 1.5); c.fill(); c.stroke();
-      }
-    } else if (k === "polaroid") {
-      c.fillStyle = "#fffdf7";
-      c.fillRect(0, 0, W, 26); c.fillRect(0, 0, 26, H); c.fillRect(W - 26, 0, 26, H); c.fillRect(0, H - 120, W, 120);
-      c.fillStyle = "#8996AA"; c.font = '38px "Caveat",cursive';
-      c.fillText(new Date().toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) + " ♡", W / 2, H - 60);
-    } else if (k === "film") {
-      c.fillStyle = "#111"; c.fillRect(0, 0, 50, H); c.fillRect(W - 50, 0, 50, H);
-      c.fillStyle = "#e8e0d0";
-      for (let y = 14; y < H; y += 44) {
-        c.beginPath(); c.roundRect ? c.roundRect(14, y, 22, 28, 5) : c.rect(14, y, 22, 28); c.fill();
-        c.beginPath(); c.roundRect ? c.roundRect(W - 36, y, 22, 28, 5) : c.rect(W - 36, y, 22, 28); c.fill();
-      }
-    } else if (k === "sparkle") {
-      const g = c.createLinearGradient(0, 0, W, H);
-      g.addColorStop(0, "#ff9ec7"); g.addColorStop(.5, "#bfc7e8"); g.addColorStop(1, "#a8e6cf");
-      c.strokeStyle = g; c.lineWidth = 22; c.strokeRect(11, 11, W - 22, H - 22);
-      c.font = "34px serif";
-      [[24, 24], [W - 24, 24], [24, H - 24], [W - 24, H - 24]].forEach(([x, y]) => c.fillText("✨", x, y));
-    } else if (k === "cam") {
-      c.fillStyle = "rgba(0,0,0,.07)";
-      for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 2);
-      c.strokeStyle = "#fff"; c.lineWidth = 4;
-      [[30, 30, 1, 1], [W - 30, 30, -1, 1], [30, H - 30, 1, -1], [W - 30, H - 30, -1, -1]].forEach(([x, y, a, b]) => {
-        c.beginPath(); c.moveTo(x, y + b * 40); c.lineTo(x, y); c.lineTo(x + a * 40, y); c.stroke();
-      });
-      c.textAlign = "left"; c.fillStyle = "#fff"; c.font = '26px "Pixelify Sans","Courier New",monospace';
-      if (Math.floor(performance.now() / 600) % 2 === 0) { c.fillStyle = "#ff3b5c"; c.beginPath(); c.arc(52, 70, 10, 0, 7); c.fill(); }
-      c.fillStyle = "#fff"; c.fillText("REC " + String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(Math.floor(sec % 60)).padStart(2, "0"), 72, 72);
-      c.textAlign = "right"; c.fillText(new Date().toLocaleDateString(), W - 48, H - 60);
-    }
-    c.restore();
-  }
-
-  const FLAIR = { none: null, sparkle: ["✨", "⭐", "✦"], hearts: ["💗", "🩷", "💕", "♡"], petals: ["🌸", "🌷"], snow: ["❄️", "❅"], bubbles: ["🫧"], butterflies: ["🦋"] };
-  const FLAIR_NAMES = [["none", "None"], ["sparkle", "✨ Sparkles"], ["hearts", "💗 Hearts"], ["petals", "🌸 Petals"], ["snow", "❄️ Snow"], ["bubbles", "🫧 Bubbles"], ["butterflies", "🦋 Butterflies"]];
-  const spawn = (k, top) => ({ x: Math.random() * W, y: top ? (k === "bubbles" || k === "butterflies" || k === "sparkle" ? H + 20 : -20) : Math.random() * H, s: 22 + Math.random() * 26, v: 40 + Math.random() * 60, a: Math.random() * 6.28, e: FLAIR[k][Math.floor(Math.random() * FLAIR[k].length)] });
-
-  async function openCam() {
-    if (document.querySelector(".vc-wrap") || !currentProfile) return;
-    if (!navigator.mediaDevices || !window.MediaRecorder) { ping("Recording isn't supported in this browser ♡"); return; }
-
-    const wrap = mk("div", "vc-wrap");
-    wrap.innerHTML = `
-      <div class="vc-stage">
-        <canvas width="${W}" height="${H}"></canvas>
-        <button type="button" class="vc-x" data-x aria-label="Close">✕</button>
-        <div class="vc-time" data-time></div>
-        <div class="vc-side">
-          <button type="button" data-flip title="Flip camera">🔄</button>
-          <button type="button" data-flash title="Flash / light">⚡</button>
-          <button type="button" data-mirror title="Mirror" class="on">🪞</button>
-          <button type="button" data-timer title="Countdown">⏱</button>
-        </div>
-      </div>
-      <div class="vc-panel">
-        <div class="vc-tabs" data-tabs></div>
-        <div class="vc-row" data-row></div>
-        <div class="vc-main">
-          <button type="button" data-song>🎵 Song</button>
-          <button type="button" class="vc-rec" data-rec aria-label="Record"></button>
-          <button type="button" data-reset>↺ Reset</button>
-        </div>
-        <p class="vc-note" data-note>Tap a sticker to add it, then drag it on the video.</p>
-        <input type="file" accept="audio/*" class="hidden" data-audio>
-      </div>`;
-    document.body.appendChild(wrap);
-    const $ = s => wrap.querySelector(s);
-    const canvas = $("canvas"), ctx = canvas.getContext("2d");
-    const vid = document.createElement("video");
-    vid.muted = true; vid.playsInline = true; vid.setAttribute("playsinline", "");
-
-    const S = { filt: 0, strength: 60, frame: "none", flair: "none", text: "", font: "Caveat", color: "#ffffff", items: [], sel: null, facing: "user", mirror: true, light: false, torch: false, wait: 0, count: 0 };
-    let stream = null, raf = 0, last = performance.now(), parts = [], ac = null, dest = null, music = null, musicNode = null, rec = null, chunks = [];
-    let recording = false, cancelled = false, startAt = 0, recTimer = 0, cleaned = false, blobUrl = "", result = null;
-
-    function cleanup() {
-      if (cleaned) return; cleaned = true;
-      cancelAnimationFrame(raf); clearInterval(recTimer);
-      if (stream) stream.getTracks().forEach(t => t.stop());
-      if (music) { music.el.pause(); URL.revokeObjectURL(music.url); }
-      if (ac) { try { ac.close(); } catch (_) {} }
-      if (blobUrl) URL.revokeObjectURL(blobUrl);
-      wrap.remove();
-      window.__vcClose = null;
-    }
-    const closeAll = () => { cancelled = true; if (recording) { recording = false; try { rec.stop(); } catch (_) {} } cleanup(); };
-    window.__vcClose = closeAll;
-    $("[data-x]").addEventListener("click", () => { if (!recording || confirm("Stop and throw this vlog away?")) closeAll(); });
-
-    async function startCam() {
-      if (stream) stream.getTracks().forEach(t => t.stop());
-      S.torch = false;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: S.facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: true });
-      } catch (_) {
-        try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: S.facing } }); $("[data-note]").textContent = "Mic is off, video only."; }
-        catch (e2) { ping("Couldn't open the camera: " + (e2.message || e2)); closeAll(); return false; }
-      }
-      vid.srcObject = stream;
-      await vid.play().catch(() => {});
-      S.mirror = S.facing === "user";
-      $("[data-mirror]").classList.toggle("on", S.mirror);
-      if (S.light) setLight(true);
-      return true;
-    }
-
-    async function setLight(on) {
-      S.light = on; S.torch = false;
-      const tr = stream && stream.getVideoTracks()[0];
-      const caps = tr && tr.getCapabilities ? tr.getCapabilities() : {};
-      if (caps && caps.torch) {
-        try { await tr.applyConstraints({ advanced: [{ torch: on }] }); S.torch = on; } catch (_) {}
-      }
-      $("[data-flash]").classList.toggle("on", on);
-    }
-    $("[data-flash]").addEventListener("click", () => setLight(!S.light));
-    $("[data-mirror]").addEventListener("click", e => { S.mirror = !S.mirror; e.currentTarget.classList.toggle("on", S.mirror); });
-    $("[data-flip]").addEventListener("click", async () => { if (recording) return; S.facing = S.facing === "user" ? "environment" : "user"; await startCam(); });
-    const timerBtn = $("[data-timer]");
-    timerBtn.addEventListener("click", () => {
-      S.wait = S.wait === 0 ? 3 : S.wait === 3 ? 10 : 0;
-      timerBtn.textContent = S.wait ? "⏱" + S.wait : "⏱";
-      timerBtn.classList.toggle("on", !!S.wait);
-    });
-
-    function drawItem(c, it) {
-      c.save(); c.translate(it.x, it.y); c.rotate(it.r * Math.PI / 180);
-      if (it.d) DRAWN[it.k](c, it.s);
-      else { c.font = it.s + "px serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(it.k, 0, 0); }
-      c.restore();
-    }
-    function frameLoop(now) {
-      raf = requestAnimationFrame(frameLoop);
-      const dt = Math.min(.05, (now - last) / 1000); last = now;
-      const c = ctx;
-      c.fillStyle = "#111"; c.fillRect(0, 0, W, H);
-      const vw = vid.videoWidth, vh = vid.videoHeight;
-      if (vw) {
-        const sc = Math.max(W / vw, H / vh), dw = vw * sc, dh = vh * sc;
-        c.save();
-        if (S.mirror) { c.translate(W, 0); c.scale(-1, 1); }
-        c.drawImage(vid, (W - dw) / 2, (H - dh) / 2, dw, dh);
-        c.restore();
-      }
-      const f = FILTERS[S.filt][1];
-      if (f) {
-        c.save(); c.globalCompositeOperation = f[0];
-        c.fillStyle = "rgba(" + f[1] + "," + clamp(f[2] * S.strength / 60, 0, 1) + ")";
-        c.fillRect(0, 0, W, H); c.restore();
-      }
-      if (S.light && !S.torch) {
-        const g = c.createRadialGradient(W / 2, H / 2, W * .35, W / 2, H / 2, H * .62);
-        g.addColorStop(0, "rgba(255,248,230,0)"); g.addColorStop(1, "rgba(255,248,230,.85)");
-        c.fillStyle = g; c.fillRect(0, 0, W, H);
-      }
-      const kind = S.flair;
-      if (FLAIR[kind]) {
-        if (!parts.length || parts[0].kind !== kind) parts = Array.from({ length: 14 }, () => Object.assign(spawn(kind, false), { kind }));
-        c.textAlign = "center"; c.textBaseline = "middle";
-        const up = kind === "bubbles" || kind === "butterflies" || kind === "sparkle";
-        parts.forEach(p => {
-          p.a += dt * 1.4; p.x += Math.sin(p.a) * 18 * dt;
-          p.y += (up ? -1 : 1) * p.v * dt;
-          if (p.y < -30 || p.y > H + 30) Object.assign(p, spawn(kind, true), { kind });
-          c.globalAlpha = kind === "sparkle" ? .45 + .5 * Math.abs(Math.sin(p.a * 2)) : .9;
-          c.font = p.s + "px serif"; c.fillText(p.e, p.x, p.y);
-        });
-        c.globalAlpha = 1;
-      } else parts = [];
-      S.items.forEach(it => drawItem(c, it));
-      if (S.sel && !recording && S.items.includes(S.sel)) {
-        c.save(); c.strokeStyle = "#fff"; c.setLineDash([8, 8]); c.lineWidth = 3;
-        const b = S.sel.s * .62; c.translate(S.sel.x, S.sel.y); c.rotate(S.sel.r * Math.PI / 180); c.strokeRect(-b, -b * .8, b * 2, b * 1.6); c.restore();
-      }
-      if (S.text.trim()) {
-        c.save(); c.font = '700 58px "' + S.font + '",sans-serif'; c.textAlign = "center"; c.textBaseline = "middle";
-        c.fillStyle = S.color; c.shadowColor = "rgba(0,0,0,.45)"; c.shadowBlur = 10; c.shadowOffsetY = 3;
-        c.fillText(S.text.trim().slice(0, 36), W / 2, H - (S.frame === "polaroid" ? 210 : 140)); c.restore();
-      }
-      drawFrame(c, S.frame, recording ? (Date.now() - startAt) / 1000 : 0);
-      if (S.count > 0) {
-        c.save(); c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(0, 0, W, H);
-        c.fillStyle = "#fff"; c.font = "800 220px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
-        c.fillText(String(S.count), W / 2, H / 2); c.restore();
-      }
-    }
-
-    const row = $("[data-row]"), tabs = $("[data-tabs]");
-    const chip = (label, on, fn, cls) => { const b = mk("button", (cls || "") + (on ? " on" : ""), label); b.type = "button"; b.addEventListener("click", fn); return b; };
-    const TABS = [["filters", "🎨 Filters"], ["acc", "🎀 Accessories"], ["frames", "🖼 Frames"], ["flair", "✨ Flair"], ["text", "🔤 Text"]];
-    let tab = "filters";
-
-    function addItem(k, d) {
-      if (S.items.length >= 24) { ping("That's plenty of stickers ♡"); return; }
-      S.sel = { k, d, x: W / 2 + (Math.random() * 60 - 30), y: d ? 300 : H / 2 + (Math.random() * 80 - 40), s: d ? 260 : 120, r: 0 };
-      S.items.push(S.sel);
-    }
-    function change(fn) {
-      if (!S.sel || !S.items.includes(S.sel)) { ping("Tap a sticker on the video first ♡"); return; }
-      fn(S.sel);
-    }
-    function paintTab() {
-      tabs.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.k === tab));
-      row.replaceChildren();
-      if (tab === "filters") {
-        FILTERS.forEach(([n], i) => row.appendChild(chip(n, S.filt === i, () => { S.filt = i; paintTab(); })));
-        const l = mk("label", "", "Strength"); const r = document.createElement("input");
-        r.type = "range"; r.min = 10; r.max = 100; r.value = S.strength;
-        r.addEventListener("input", () => { S.strength = +r.value; });
-        row.append(l, r);
-      } else if (tab === "acc") {
-        [["➕", o => { o.s = clamp(o.s + 20, 40, 700); }], ["➖", o => { o.s = clamp(o.s - 20, 40, 700); }], ["↺", o => { o.r -= 12; }], ["↻", o => { o.r += 12; }], ["🗑", o => { S.items = S.items.filter(z => z !== o); S.sel = null; }]]
-          .forEach(([l, fn]) => row.appendChild(chip(l, false, () => change(fn), "em")));
-        DRAWN_LIST.forEach(([k, n]) => row.appendChild(chip(n, false, () => addItem(k, true))));
-        EMOJI.forEach(e => row.appendChild(chip(e, false, () => addItem(e, false), "em")));
-      } else if (tab === "frames") {
-        FRAMES.forEach(([k, n]) => row.appendChild(chip(n, S.frame === k, () => { S.frame = k; paintTab(); })));
-      } else if (tab === "flair") {
-        FLAIR_NAMES.forEach(([k, n]) => row.appendChild(chip(n, S.flair === k, () => { S.flair = k; paintTab(); })));
-      } else {
-        const i = document.createElement("input"); i.type = "text"; i.maxLength = 36; i.placeholder = "Words on your vlog ♡"; i.value = S.text; i.autocomplete = "off";
-        i.addEventListener("input", () => { S.text = i.value; });
-        row.appendChild(i);
-        ["Caveat", "Pacifico", "Quicksand", "Sacramento", "Lora"].forEach(f => { const b = chip("Aa " + f, S.font === f, () => { S.font = f; paintTab(); }); b.style.fontFamily = '"' + f + '"'; row.appendChild(b); });
-        ["#ffffff", "#ffd1e6", "#fff3a8", "#cfe6ff", "#34445D"].forEach(col => { const b = chip("", S.color === col, () => { S.color = col; paintTab(); }, "sw"); b.style.background = col; row.appendChild(b); });
-      }
-    }
-    TABS.forEach(([k, l]) => { const b = mk("button", "", l); b.type = "button"; b.dataset.k = k; b.addEventListener("click", () => { tab = k; paintTab(); }); tabs.appendChild(b); });
-    paintTab();
-
-    const pt = e => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
-    let drag = null;
-    canvas.addEventListener("pointerdown", e => {
-      const p = pt(e); S.sel = null;
-      for (let i = S.items.length - 1; i >= 0; i--) {
-        const s = S.items[i];
-        if (Math.hypot(p.x - s.x, p.y - s.y) < s.s * .55) { S.sel = s; drag = { dx: s.x - p.x, dy: s.y - p.y }; canvas.setPointerCapture(e.pointerId); break; }
-      }
-    });
-    canvas.addEventListener("pointermove", e => { if (!drag || !S.sel) return; const p = pt(e); S.sel.x = clamp(p.x + drag.dx, 0, W); S.sel.y = clamp(p.y + drag.dy, 0, H); });
-    ["pointerup", "pointercancel"].forEach(ev => canvas.addEventListener(ev, () => { drag = null; }));
-
-    $("[data-reset]").addEventListener("click", () => { if (recording) return; S.items = []; S.sel = null; S.filt = 0; S.frame = "none"; S.flair = "none"; S.text = ""; paintTab(); });
-
-    const audioIn = $("[data-audio]");
-    $("[data-song]").addEventListener("click", () => { if (!recording) audioIn.click(); });
-    audioIn.addEventListener("change", e => {
-      const f = e.target.files[0]; e.target.value = "";
-      if (!f) return;
-      if (!(f.type || "").startsWith("audio/")) { ping("Please choose an audio file."); return; }
-      if (f.size > 15 * 1024 * 1024) { ping("Songs must be under 15 MB."); return; }
-      if (music) { music.el.pause(); URL.revokeObjectURL(music.url); }
-      const url = URL.createObjectURL(f), el = new Audio(url); el.loop = true;
-      music = { el, url };
-      musicNode = null; // new audio element needs a new source node
-      $("[data-note]").textContent = "🎵 " + f.name.replace(/\.[^.]+$/, "").slice(0, 30);
-    });
-
-    const recBtn = $("[data-rec]");
-    recBtn.addEventListener("click", () => { if (recording) stopRec(); else if (!S.count) begin(); });
-    function begin() {
-      if (!S.wait) { startRec(); return; }
-      S.count = S.wait;
-      const tick = () => { if (cleaned) return; S.count--; if (S.count > 0) setTimeout(tick, 1000); else startRec(); };
-      setTimeout(tick, 1000);
-    }
-    function startRec() {
-      try {
-        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-        if (ac.resume) ac.resume();
-        dest = ac.createMediaStreamDestination();
-        if (stream.getAudioTracks().length) ac.createMediaStreamSource(new MediaStream(stream.getAudioTracks())).connect(dest);
-        if (music) {
-          if (!musicNode) musicNode = ac.createMediaElementSource(music.el);
-          musicNode.connect(dest); musicNode.connect(ac.destination);
-          music.el.currentTime = 0; music.el.play().catch(() => {});
-        }
-        const out = new MediaStream([...canvas.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
-        const types = ["video/mp4;codecs=avc1,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
-        const mime = types.find(t => MediaRecorder.isTypeSupported(t)) || "";
-        rec = new MediaRecorder(out, mime ? { mimeType: mime, videoBitsPerSecond: 2500000 } : undefined);
-        chunks = [];
-        rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-        rec.onstop = finish;
-        rec.start(1000);
-        recording = true; startAt = Date.now();
-        recBtn.classList.add("on");
-        recTimer = setInterval(() => {
-          const s = (Date.now() - startAt) / 1000;
-          $("[data-time]").textContent = "● " + Math.floor(s) + "s / " + MAXSEC + "s";
-          if (s >= MAXSEC) stopRec();
-        }, 250);
-      } catch (err) {
-        S.count = 0; recBtn.classList.remove("on"); recording = false;
-        ping("Couldn't start recording: " + (err.message || err));
-      }
-    }
-    function stopRec() { if (!recording) return; recording = false; clearInterval(recTimer); try { rec.stop(); } catch (_) {} }
-
-    function finish() {
-      if (cancelled) return;
-      if (music) music.el.pause();
-      // work out the real format from what was recorded
-      const type = (chunks[0] && chunks[0].type) || rec.mimeType || "";
-      const ext = /mp4/.test(type) ? "mp4" : /webm/.test(type) ? "webm" : (/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? "mp4" : "webm");
-      const blob = new Blob(chunks, { type: ext === "mp4" ? "video/mp4" : "video/webm" });
-      if (blob.size < 3000) { ping("That recording was too short. Try again ♡"); recBtn.classList.remove("on"); $("[data-time]").textContent = ""; return; }
-      result = { blob, ext };
-      review();
-    }
-
-    function review() {
-      blobUrl = URL.createObjectURL(result.blob);
-      const r = mk("div", "vc-review");
-      const v = document.createElement("video");
-      v.src = blobUrl; v.controls = true; v.loop = true; v.playsInline = true; v.autoplay = true;
-      const cap = document.createElement("input"); cap.maxLength = 200; cap.placeholder = "Write a caption... #vlog ♡"; cap.autocomplete = "off";
-      const msg = mk("div", "vc-msg");
-      const btns = mk("div", "btns");
-      const redo = mk("button", "", "↺ Retake"), save = mk("button", "", "⬇ Save"), post = mk("button", "post", "Post vlog ♡");
-      [redo, save, post].forEach(b => { b.type = "button"; });
-      btns.append(redo, save, post);
-      r.append(mk("b", "", "Looking good ✨"), v, cap, btns, msg);
-      wrap.appendChild(r);
-      redo.addEventListener("click", () => { r.remove(); URL.revokeObjectURL(blobUrl); blobUrl = ""; result = null; recBtn.classList.remove("on"); $("[data-time]").textContent = ""; });
-      save.addEventListener("click", () => { const a = document.createElement("a"); a.href = blobUrl; a.download = "vlog." + result.ext; a.click(); });
-      post.addEventListener("click", async () => {
-        if (result.blob.size > MAXMB * 1024 * 1024) { msg.textContent = "That video is over " + MAXMB + " MB. Record a shorter one ♡"; return; }
-        post.disabled = redo.disabled = true; msg.textContent = "Uploading your vlog... this can take a minute.";
-        try {
-          const path = currentProfile.id + "/vlog-" + Date.now() + "-" + Math.floor(Math.random() * 100000) + "." + result.ext;
-          const up = await db.storage.from("profile-images").upload(path, result.blob, { contentType: result.blob.type, upsert: false });
-          if (up.error) throw up.error;
-          const url = db.storage.from("profile-images").getPublicUrl(path).data.publicUrl;
-          const { error } = await db.from("vlogs").insert({ user_id: currentProfile.id, video_url: url, caption: cap.value.trim().slice(0, 200) || null });
-          if (error) throw error;
-          cleanup();
-          ping("Vlog posted ♡");
-          if (SECTIONS.vlogs) showSection("vlogs");
-        } catch (err) { msg.textContent = err.message || String(err); post.disabled = redo.disabled = false; }
-      });
-    }
-
-    if (await startCam()) raf = requestAnimationFrame(frameLoop);
-  }
-
-  const navBar = byId("community").querySelector(".community-nav");
-  const nav = mk("button", "", "Vlog 🎥");
-  nav.type = "button"; nav.id = "vlogCamNav";
-  const vn = byId("vloggiesNav");
-  if (vn) vn.after(nav); else navBar.prepend(nav);
-  nav.addEventListener("click", openCam);
-
-  const feed = byId("vlogFeedSection");
-  if (feed) {
-    const b = mk("button", "vc-open", "🎥 Record a vlog");
-    b.type = "button"; b.addEventListener("click", openCam);
-    feed.prepend(b);
-  }
-
-  byId("logoutButton").addEventListener("click", () => {
-    if (window.__vcClose) window.__vcClose();
-  });
-} catch (err) {
-  console.error("Vlog camera failed:", err);
 }
 </script>
 </body>
