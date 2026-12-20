@@ -21320,156 +21320,509 @@ try {
     c.appendChild(top);
     if (!hidden()) {
       const sc = mk("div", "wt-scale"); [[3.5, "#bcd4ee"], [6.5, "#bfe3cf"], [5, "#fff0a8"], [10, "#f5c6d8"]].forEach(([w, col]) => { const s = mk("span"); s.style.flex = w; s.style.background = col; sc.appendChild(s); });
-      const mark = mk("i", "wt-mark"); mark.style.left = Math.max(1, Math.min(99, (bmi - 15) / 25 * 100)) + "%"; sc.appendChild(mark);
-      const lb = mk("div", "wt-lbl"); ["15", "18.5", "25", "30", "40"].forEach(x => lb.appendChild(mk("span", "", x)));
-      c.append(sc, lb);
+            const mark = mk("i", "wt-mark");
+      mark.style.left = Math.max(1, Math.min(99, (bmi - 15) / 25 * 100)) + "%";
+      sc.appendChild(mark); c.appendChild(sc);
+      const lb = mk("div", "wt-lbl");
+      ["15", "18.5", "25", "30", "40"].forEach(x => lb.appendChild(mk("span", "", x)));
+      c.appendChild(lb);
     }
-    c.appendChild(mk("p", "wt-sub", S.age < 18 ? "BMI is read differently for under 18s. A doctor can help you understand it ♡" : "BMI is only a rough guide. It can't see muscle, bones, age or your whole story. If you have questions about your health, a doctor can give personal advice ♡"));
+    c.appendChild(mk("p", "wt-sub", "BMI is only a rough guide. It can't see muscle, bones or how you feel. Your doctor knows your body best ♡"));
     return c;
   }
 
   function chartCard(pts) {
-    const c = card("wt-chartc", "MY JOURNEY");
-    if (!pts.length) { c.appendChild(mk("div", "wt-empty", "Your chart will bloom here ♡")); return c; }
-    const W = 320, H = 150, px = 16, py = 20, vs = pts.map(p => p.v);
-    let lo = Math.min(...vs), hi = Math.max(...vs);
-    if (S.goal > 0) { lo = Math.min(lo, S.goal); hi = Math.max(hi, S.goal); }
-    const pad = (hi - lo) * .18 || 1; lo -= pad; hi += pad;
-    const t0 = Date.parse(pts[0].d), t1 = Date.parse(pts[pts.length - 1].d);
-    const X = i => pts.length === 1 ? W / 2 : px + (t1 === t0 ? i / (pts.length - 1) : (Date.parse(pts[i].d) - t0) / (t1 - t0)) * (W - px * 2);
-    const Y = v => H - py - (v - lo) / (hi - lo) * (H - py * 2);
-    let s = `<svg viewBox="0 0 ${W} ${H + 14}"><defs><linearGradient id="wtg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--wac)" stop-opacity=".45"/><stop offset="1" stop-color="var(--wac)" stop-opacity="0"/></linearGradient></defs>`;
-    for (let i = 0; i < 4; i++) { const y = py + i * (H - py * 2) / 3; s += `<line x1="${px}" x2="${W - px}" y1="${y}" y2="${y}" style="stroke:var(--wac2)" stroke-width="1.5" stroke-dasharray="3 5"/>`; }
-    if (S.goal > 0 && !hidden()) s += `<line x1="${px}" x2="${W - px}" y1="${Y(S.goal)}" y2="${Y(S.goal)}" style="stroke:var(--wac)" stroke-width="2" stroke-dasharray="7 5"/><text x="${W - px}" y="${Y(S.goal) - 4}" font-size="9" text-anchor="end" style="fill:var(--wink)">goal 🎀</text>`;
-    const P = pts.map((p, i) => [X(i), Y(p.v)]);
+    const c = card("wt-chartc", "YOUR TREND");
+    if (pts.length < 2) { c.appendChild(mk("div", "wt-empty", "Log two weigh-ins and your chart shows up here ♡")); return c; }
+    if (hidden()) { c.appendChild(mk("div", "wt-empty", "Numbers are hidden ♡")); return c; }
+    const vs = pts.map(p => p.v), lo = Math.min(...vs), hi = Math.max(...vs), sp = hi - lo || 1, n = pts.length;
+    const X = i => 14 + i / (n - 1) * 272, Y = v => 100 - (v - lo) / sp * 78;
+    let g = "";
     if (S.chart === "bars") {
-      const bw = Math.min(26, (W - px * 2) / pts.length * .62);
-      P.forEach(([x, y]) => { s += `<rect x="${x - bw / 2}" y="${y}" width="${bw}" height="${H - py - y}" rx="${Math.min(8, bw / 2)}" style="fill:var(--wac)"/>`; });
+      const bw = Math.max(3, 272 / n * .6);
+      pts.forEach((p, i) => { g += '<rect x="' + (X(i) - bw / 2).toFixed(1) + '" y="' + Y(p.v).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (112 - Y(p.v)).toFixed(1) + '" rx="3" fill="var(--wac)"/>'; });
     } else {
-      if (S.chart === "line" && P.length > 1) {
-        const path = P.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" ");
-        s += `<path d="${path} L${P[P.length - 1][0]} ${H - py} L${P[0][0]} ${H - py}Z" fill="url(#wtg)"/><path d="${path}" fill="none" style="stroke:var(--wac)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
-      }
-      P.forEach(([x, y], i) => { s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i === P.length - 1 ? 6 : 4.2}" style="fill:${i === P.length - 1 ? "#ff8fb1" : "var(--wbx)"};stroke:var(--wac)" stroke-width="2.5"/>`; });
+      if (S.chart === "line") g += '<polyline fill="none" stroke="var(--wac)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="' + pts.map((p, i) => X(i).toFixed(1) + "," + Y(p.v).toFixed(1)).join(" ") + '"/>';
+      pts.forEach((p, i) => { g += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="' + (n > 30 ? 2.5 : 4.5) + '" fill="var(--wac)" stroke="#fff" stroke-width="2"/>'; });
     }
-    s += `<text x="${px}" y="${H + 10}" font-size="10" style="fill:var(--wink)" opacity=".7">${pts[0].d}</text><text x="${W - px}" y="${H + 10}" font-size="10" text-anchor="end" style="fill:var(--wink)" opacity=".7">${pts[pts.length - 1].d}</text>`;
-    if (!hidden() && pts.length > 1) s += `<text x="${px}" y="12" font-size="10" style="fill:var(--wink)" opacity=".6">${r1(Math.max(...vs))}</text><text x="${px}" y="${H - py + 14}" font-size="10" style="fill:var(--wink)" opacity=".6">${r1(Math.min(...vs))}</text>`;
-    const box = mk("div", "wt-chart"); box.innerHTML = s + "</svg>"; c.appendChild(box);
+    const box = mk("div", "wt-chart");
+    box.innerHTML = '<svg viewBox="0 0 300 130">' + g + '<text x="14" y="126" font-size="10" fill="currentColor" opacity=".6">' + pts[0].d + '</text><text x="286" y="126" font-size="10" fill="currentColor" opacity=".6" text-anchor="end">' + pts[n - 1].d + '</text></svg>';
+    c.appendChild(box);
     return c;
   }
 
   function histCard(pts) {
-    const c = card("wt-hist", "RECENT DAYS");
-    if (!pts.length) { c.appendChild(mk("div", "wt-empty", "Nothing here yet ♡")); return c; }
-    pts.slice().reverse().slice(0, 14).forEach(p => {
-      const i = pts.indexOf(p), prev = pts[i - 1];
-      const row = mk("div", "wt-hi"), l = mk("span", "", pretty(p.d));
-      l.appendChild(mk("small", "", prev ? ((p.v - prev.v) > 0 ? "+" : "") + (hidden() ? "••" : r1(p.v - prev.v)) : "first"));
-      const x = mk("button", "", "✕"); x.type = "button"; x.title = "Remove this weigh-in";
-      x.addEventListener("click", async () => { if (!confirm("Remove this weigh-in?")) return; try { await removeDay(p.d); } catch (e) { ping(e.message || String(e)); } });
-      const r = mk("span"); r.append(mk("b", "", hidden() ? "••" : p.v + " " + S.unit), x);
-      row.append(l, r); c.appendChild(row);
+    const c = card("wt-hist", "HISTORY");
+    if (!pts.length) { c.appendChild(mk("div", "wt-empty", "Your weigh-ins will show up here ♡")); return c; }
+    pts.slice().reverse().slice(0, 30).forEach((p, i, arr) => {
+      const row = mk("div", "wt-hi"), l = mk("span", "", pretty(p.d)), older = arr[i + 1];
+      if (older && !hidden()) { const d = r1(p.v - older.v); l.appendChild(mk("small", "", (d > 0 ? "+" : "") + d)); }
+      const b = mk("b", "", N(p.v) + (hidden() ? "" : " " + S.unit));
+      const x = mk("button", "", "✕"); x.type = "button"; x.title = "Remove";
+      x.addEventListener("click", async () => {
+        if (!confirm("Remove this weigh-in?")) return;
+        try { await removeDay(p.d); } catch (e) { ping(e.message || String(e)); }
+      });
+      const right = mk("span"); right.append(b, x);
+      row.append(l, right); c.appendChild(row);
     });
     return c;
   }
 
-  function settingsPanel() {
-    const det = document.createElement("details"); det.className = "wt-set wt-sec"; det.open = open;
+  function settings() {
+    const det = mk("details", "wt-set"); det.open = open;
     det.addEventListener("toggle", () => { open = det.open; });
-    det.appendChild(mk("summary", "", "✨ Customize my page"));
-    const sect = (title, fn) => { const c = card("", title); fn(c); det.appendChild(c); };
+    det.appendChild(mk("summary", "", "🎨 Customize my page"));
+    const sc = card("", "");
+    const lab = t => sc.appendChild(mk("div", "wt-lab", t));
+    const box = () => { const b = mk("div", "wt-ch"); sc.appendChild(b); return b; };
 
-    sect("LOOK", c => {
-      c.appendChild(mk("div", "wt-lab", "Color theme")); const a = mk("div", "wt-ch"); c.appendChild(a);
-      chips(a, Object.entries(THEMES).map(([k, v]) => [k, v[0], v[3]]), () => S.theme, v => { S.theme = v; }, true);
-      c.appendChild(mk("div", "wt-lab", "Frame")); const b = mk("div", "wt-ch"); c.appendChild(b);
-      chips(b, FRAMES, () => S.frame, v => { S.frame = v; });
-      c.appendChild(mk("div", "wt-lab", "Layout")); const d = mk("div", "wt-ch"); c.appendChild(d);
-      chips(d, LAYOUTS, () => S.layout, v => { S.layout = v; });
-      c.appendChild(mk("div", "wt-lab", "Chart style")); const e = mk("div", "wt-ch"); c.appendChild(e);
-      chips(e, CHARTS, () => S.chart, v => { S.chart = v; });
-    });
+    lab("Color theme");
+    chips(box(), Object.entries(THEMES).map(([k, v]) => [k, v[0], v[3]]), () => S.theme, v => { S.theme = v; }, true);
+    lab("Frame"); chips(box(), FRAMES, () => S.frame, v => { S.frame = v; });
+    lab("Layout"); chips(box(), LAYOUTS, () => S.layout, v => { S.layout = v; });
+    lab("Chart style"); chips(box(), CHARTS, () => S.chart, v => { S.chart = v; });
 
-    sect("MY BUDDY", c => {
-      c.appendChild(mk("div", "wt-lab", "Pick a character")); const g = mk("div", "wt-chars"); c.appendChild(g);
-      Object.entries(CHARS).forEach(([k, v]) => {
-        const b = mk("button", S.char === k ? "on" : ""); b.type = "button"; b.innerHTML = svgChar(k, "none", 44); b.appendChild(mk("span", "", v[0]));
-        b.addEventListener("click", () => { S.char = k; saveS(); draw(); }); g.appendChild(b);
-      });
-      c.appendChild(mk("div", "wt-lab", "Accessory")); const a = mk("div", "wt-ch"); c.appendChild(a);
-      chips(a, Object.entries(ACCS).map(([k, v]) => [k, v[0]]), () => S.acc, v => { S.acc = v; });
-      c.appendChild(mk("div", "wt-lab", "Names")); 
-      const r = mk("div", "wt-row");
-      const t = document.createElement("input"); t.maxLength = 30; t.placeholder = "Page title"; t.value = S.title;
-      const n = document.createElement("input"); n.maxLength = 14; n.placeholder = "Buddy's name"; n.value = S.buddy;
-      t.addEventListener("change", () => { S.title = t.value.trim().slice(0, 30) || D.title; saveS(); draw(); });
-      n.addEventListener("change", () => { S.buddy = n.value.trim().slice(0, 14) || D.buddy; saveS(); draw(); });
-      r.append(t, n); c.appendChild(r);
+    lab("Your buddy");
+    const g = mk("div", "wt-chars");
+    Object.entries(CHARS).forEach(([k, v]) => {
+      const b = mk("button", S.char === k ? "on" : ""); b.type = "button";
+      b.innerHTML = svgChar(k, "none", 44); b.appendChild(mk("span", "", v[0]));
+      b.addEventListener("click", () => { S.char = k; saveS(); draw(); });
+      g.appendChild(b);
     });
+    sc.appendChild(g);
+    lab("Accessory"); chips(box(), Object.entries(ACCS).map(([k, v]) => [k, v[0]]), () => S.acc, v => { S.acc = v; });
 
-    sect("MY INFO", c => {
-      c.appendChild(mk("div", "wt-lab", "Weight unit")); const a = mk("div", "wt-ch"); c.appendChild(a);
-      chips(a, [["lb", "Pounds (lb)"], ["kg", "Kilograms (kg)"]], () => S.unit, v => { S.unit = v; if (S.goal > 0) S.goal = r1(v === "kg" ? S.goal * LB : S.goal / LB); });
-      c.appendChild(mk("div", "wt-lab", "Height unit")); const h = mk("div", "wt-ch"); c.appendChild(h);
-      chips(h, [["ft", "Feet + inches"], ["cm", "Centimeters"]], () => S.hUnit, v => { S.hUnit = v; });
-      c.appendChild(mk("div", "wt-lab", "Show BMI card")); const b = mk("div", "wt-ch"); c.appendChild(b);
-      chips(b, [[true, "Show"], [false, "Hide"]], () => S.bmi, v => { S.bmi = v; });
-      c.appendChild(mk("div", "wt-lab", "Optional goal (just for you)"));
-      const g = document.createElement("input"); g.type = "number"; g.step = "0.1"; g.inputMode = "decimal"; g.className = "wt-in"; g.placeholder = "Goal weight (" + S.unit + ")"; g.value = S.goal || "";
-      g.addEventListener("change", () => { const n = parseFloat(g.value); S.goal = n > 0 && n < 1000 ? r1(n) : 0; saveS(); draw(); });
-      c.appendChild(g);
+    lab("Names");
+    const r1w = mk("div", "wt-row");
+    const ti = document.createElement("input"); ti.maxLength = 30; ti.placeholder = "Page title"; ti.value = S.title;
+    ti.addEventListener("change", () => { S.title = ti.value.trim().slice(0, 30) || D.title; saveS(); draw(); });
+    const bu = document.createElement("input"); bu.maxLength = 14; bu.placeholder = "Buddy name"; bu.value = S.buddy;
+    bu.addEventListener("change", () => { S.buddy = bu.value.trim().slice(0, 14) || D.buddy; saveS(); draw(); });
+    r1w.append(ti, bu); sc.appendChild(r1w);
+
+    lab("Units");
+    chips(box(), [["lb", "Pounds"], ["kg", "Kilograms"]], () => S.unit, v => {
+      if (v !== S.unit) { if (S.goal > 0) S.goal = r1(v === "kg" ? S.goal * LB : S.goal / LB); S.unit = v; }
     });
+    chips(box(), [["ft", "Height in ft/in"], ["cm", "Height in cm"]], () => S.hUnit, v => { S.hUnit = v; });
+
+    lab("Goal weight (optional, just for you)");
+    const gi = document.createElement("input"); gi.type = "number"; gi.step = "0.1"; gi.inputMode = "decimal"; gi.placeholder = "Goal (" + S.unit + ")"; gi.value = S.goal || "";
+    gi.addEventListener("change", () => { const n = parseFloat(gi.value); S.goal = n > 0 && n < 1000 ? r1(n) : 0; saveS(); draw(); });
+    sc.appendChild(gi);
+
+    lab("Privacy & extras");
+    const tg = box();
+    [[S.hide ? "🙈 Numbers hidden" : "👁 Numbers shown", () => { S.hide = !S.hide; }], [S.bmi ? "✓ BMI card on" : "BMI card off", () => { S.bmi = !S.bmi; }]].forEach(([l, fn]) => {
+      const b = mk("button", "", l); b.type = "button";
+      b.addEventListener("click", () => { fn(); saveS(); draw(); });
+      tg.appendChild(b);
+    });
+    det.appendChild(sc);
     return det;
   }
 
-  /* ---------------- draw ---------------- */
   function draw() {
     if (!currentProfile) return;
     loadS();
-    const t = THEMES[S.theme];
-    root.className = "wtl-" + S.layout + " wtf-" + S.frame;
-    root.style.cssText = `--wbg:${t[1]};--wink:${t[2]};--wac:${t[3]};--wac2:${t[4]};--wbx:${t[5]}`;
-    const pts = points();
+    const pts = points(), th = THEMES[S.theme];
+    root.style.setProperty("--wbg", th[1]); root.style.setProperty("--wink", th[2]);
+    root.style.setProperty("--wac", th[3]); root.style.setProperty("--wac2", th[4]); root.style.setProperty("--wbx", th[5]);
+    root.className = "wtf-" + S.frame + " wtl-" + S.layout;
+    root.style.display = S.layout === "dash" ? "grid" : "flex";
     root.replaceChildren();
-
     const top = mk("div", "wt-top");
-    top.appendChild(mk("h3", "", "⚖️ " + S.title));
-    const eye = mk("button", "wt-ic", S.hide ? "🙈" : "👁"); eye.type = "button"; eye.title = S.hide ? "Show my numbers" : "Hide my numbers";
-    eye.addEventListener("click", () => { S.hide = !S.hide; saveS(); draw(); });
-    top.appendChild(eye);
-    root.appendChild(top);
-
-    [mascotCard(pts), statsCard(pts), logCard(), bmiCard(pts), chartCard(pts), histCard(pts)].forEach(x => { if (x) root.appendChild(x); });
-    root.appendChild(settingsPanel());
-    root.appendChild(mk("p", "wt-note", "Numbers are just information, never a score. Be kind to yourself. If tracking ever feels stressful, it's okay to pause or talk to someone you trust ♡"));
+    const hide = mk("button", "wt-ic", S.hide ? "🙈" : "👁"); hide.type = "button"; hide.title = "Hide / show numbers";
+    hide.addEventListener("click", () => { S.hide = !S.hide; saveS(); draw(); });
+    top.append(mk("h3", "", S.title), hide);
+    root.append(top, mascotCard(pts), statsCard(pts), logCard());
+    const bm = bmiCard(pts); if (bm) root.appendChild(bm);
+    root.append(chartCard(pts), histCard(pts), settings(), mk("p", "wt-note", "Only you can see this page. Your look, age and height are saved on this device ♡"));
   }
 
-  /* ---------------- take over the Weight tab ---------------- */
-  const active = () => !!currentProfile && wBtn.classList.contains("on") && !sec.classList.contains("hidden");
-  function takeOver() {
-    if (!active() || main.firstElementChild === root && main.childElementCount === 1) return;
+  /* ---- hook the Weight tab ---- */
+  const nb = wBtn.cloneNode(true);
+  wBtn.replaceWith(nb);
+  const active = () => nb.classList.contains("on") && main.contains(root);
+  nb.addEventListener("click", () => {
+    if (!currentProfile) return;
+    tabs.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === nb));
     main.replaceChildren(root);
-    if (cache.uid === currentProfile.id) { draw(); if (Date.now() - cache.at > 15000) fetchRows(); }
-    else { root.replaceChildren(mk("p", "wt-empty", "Loading your page ♡")); fetchRows(); }
-  }
-  new MutationObserver(takeOver).observe(main, { childList: true });
-  setInterval(takeOver, 600);
-  wBtn.addEventListener("click", () => setTimeout(takeOver, 0));
-
+    if (cache.uid === currentProfile.id) draw(); else root.replaceChildren(mk("p", "wt-empty", "Loading..."));
+    fetchRows();
+  });
   byId("logoutButton").addEventListener("click", () => { cache = { uid: null, rows: [], at: 0 }; sUid = null; root.replaceChildren(); });
 } catch (err) {
-  console.error("Weight tab upgrade failed:", err);
+  console.error("Weight upgrade failed:", err);
 }
-// ===== HIDE ALL VLOGS =====
+// ===== UNKNOWN: polish + seasons + Calm Corner + delete account =====
 try {
+  const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const ping = t => { try { SF.toast(t); } catch (_) { alert(t); } };
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (_) {} return null; };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const dayN = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  /* ================= SEASONS ================= */
+  const SEA = {
+    winter: { e: "❄️", n: "Winter", line: "Soft snow, warm drinks and slow evenings.", c1: "#eaf4ff", c2: "#f1ecff", ac: "#8fb8e6", scenes: ["snow", "moon", "mountains"] },
+    spring: { e: "🌸", n: "Spring", line: "Fresh starts, open windows and little blooms.", c1: "#fff0f6", c2: "#eefaf0", ac: "#f2a6c4", scenes: ["meadow", "sunrise", "ocean"] },
+    summer: { e: "☀️", n: "Summer", line: "Long light, cold drinks and easy days.", c1: "#fff8e1", c2: "#e4f6fb", ac: "#f0b93e", scenes: ["ocean", "sunrise", "meadow"] },
+    fall: { e: "🍂", n: "Fall", line: "Golden leaves, cozy layers and gentle mornings.", c1: "#fff1e0", c2: "#f9e6ee", ac: "#d98b4a", scenes: ["forest", "sunrise", "moon"] }
+  };
+  const autoS = () => { const m = new Date().getMonth(); return m === 11 || m <= 1 ? "winter" : m <= 4 ? "spring" : m <= 7 ? "summer" : "fall"; };
+  const curS = () => SEA[ls("uxSeason")] ? ls("uxSeason") : autoS();
+  function applySeason() {
+    const s = curS(), d = SEA[s], r = document.documentElement;
+    r.dataset.season = s;
+    r.style.setProperty("--se-c1", d.c1); r.style.setProperty("--se-c2", d.c2); r.style.setProperty("--se-ac", d.ac);
+  }
+  applySeason();
+
+  /* ================= QUOTES + PICTURES ================= */
+  const Q = [
+    ["calm", "Breathe in slowly. This moment is allowed to be gentle."], ["calm", "You don't have to solve everything today."],
+    ["calm", "Soft is not weak. Soft is how you keep going."], ["calm", "Let the noise settle, like snow in a globe."],
+    ["calm", "Nothing has to be perfect for you to rest."], ["calm", "One slow breath is already a small victory."],
+    ["calm", "Your pace is a good pace."], ["calm", "Put the day down for a minute. It will wait."],
+    ["self", "You are worth the kindness you give so easily."], ["self", "Talk to yourself like someone you love."],
+    ["self", "You are allowed to take up space."], ["self", "Your feelings are valid, even the messy ones."],
+    ["self", "Being yourself is enough. It always was."], ["self", "You don't need to earn rest or love."],
+    ["self", "Be proud of the person who is still trying."], ["self", "Today, choose the gentler thought."],
+    ["hope", "This chapter is not the whole story."], ["hope", "Hard seasons end. Flowers still come back."],
+    ["hope", "Even the longest night makes room for morning."], ["hope", "Small steps still move you forward."],
+    ["hope", "Better days are quietly on their way."], ["hope", "You have survived every hard day so far."],
+    ["hope", "Hope can be as small as getting through today."], ["hope", "Something good is growing, even if you can't see it yet."],
+    ["strength", "You can do hard things, one tiny step at a time."], ["strength", "Asking for help is a brave thing to do."],
+    ["strength", "It's okay to start again as many times as you need."], ["strength", "You are stronger than the worry in your head."],
+    ["strength", "Progress isn't loud. Keep going quietly."], ["strength", "Tired is not the same as failing."],
+    ["strength", "You have already made it through so much."], ["strength", "Courage can look like getting out of bed."],
+    ["thanks", "Notice one small good thing today."], ["thanks", "A warm drink, a soft blanket, a kind word. That's plenty."],
+    ["thanks", "Gratitude turns ordinary into enough."], ["thanks", "Look for the tiny sparkles in your day."],
+    ["thanks", "Someone is glad you exist."], ["thanks", "Thank your body for carrying you today."],
+    ["thanks", "Joy hides in small moments. Go find it."], ["thanks", "Let yourself enjoy the good, even briefly."]
+  ];
+  const T = (id, a, b) => `<defs><linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="400" height="500" fill="url(#g${id})"/>`;
+  const SC = {
+    sunrise: i => T(i, "#c5b2f0", "#ffd6a5") + '<circle cx="200" cy="350" r="110" fill="#fff3c4" opacity=".25"/><circle cx="200" cy="350" r="78" fill="#fff3c4"/><path d="M0 390Q100 350 200 385T400 380V500H0Z" fill="#f4a9c0"/><path d="M0 430Q120 395 230 425T400 420V500H0Z" fill="#c9a4e8"/><path d="M0 470Q150 440 280 468T400 462V500H0Z" fill="#9d86d6"/>',
+    mountains: i => T(i, "#cfe6ff", "#fde8f3") + '<circle cx="300" cy="150" r="40" fill="#fff"/><path d="M0 400L110 250L200 360L290 230L400 380V500H0Z" fill="#b9c7ec"/><path d="M0 450L90 340L190 440L300 320L400 440V500H0Z" fill="#8fa3d8"/>',
+    ocean: i => T(i, "#bfe3ff", "#fff3e0") + '<circle cx="200" cy="320" r="52" fill="#ffe9a8"/><path d="M0 360Q50 340 100 360T200 360T300 360T400 360V500H0Z" fill="#8fc3f0"/><path d="M0 410Q50 390 100 410T200 410T300 410T400 410V500H0Z" fill="#6fa8e0"/><path d="M0 455Q50 435 100 455T200 455T300 455T400 455V500H0Z" fill="#4f8fd0"/>',
+    moon: i => T(i, "#1d2243", "#46407a") + '<g fill="#fff"><circle cx="50" cy="60" r="2"/><circle cx="130" cy="40" r="1.5"/><circle cx="330" cy="70" r="2"/><circle cx="360" cy="200" r="1.5"/><circle cx="40" cy="230" r="1.5"/><circle cx="90" cy="330" r="2"/><circle cx="310" cy="320" r="1.5"/></g><path transform="translate(250 330) scale(1.3)" d="M64 10A42 42 0 1 0 90 64A34 34 0 1 1 64 10Z" fill="#ffe9a8"/><path d="M0 440Q120 400 240 435T400 425V500H0Z" fill="#2a2f5c"/>',
+    meadow: i => T(i, "#cfe6ff", "#fff8e1") + '<g fill="#fff"><circle cx="90" cy="90" r="22"/><circle cx="118" cy="82" r="28"/><circle cx="148" cy="92" r="20"/></g><path d="M0 400Q130 340 260 390T400 370V500H0Z" fill="#bfe3a8"/><path d="M0 450Q150 410 300 445T400 440V500H0Z" fill="#8fd1a0"/><g><circle cx="70" cy="440" r="9" fill="#ffb3d1"/><circle cx="150" cy="465" r="9" fill="#fff3a8"/><circle cx="240" cy="448" r="9" fill="#ffb3d1"/><circle cx="320" cy="470" r="9" fill="#c9b6ff"/><circle cx="360" cy="440" r="9" fill="#fff3a8"/></g>',
+    snow: i => T(i, "#dcebfa", "#f7f3ff") + '<g fill="#fff" opacity=".9"><circle cx="40" cy="60" r="3"/><circle cx="120" cy="140" r="2.5"/><circle cx="330" cy="50" r="3"/><circle cx="370" cy="170" r="2.5"/><circle cx="60" cy="300" r="2.5"/><circle cx="280" cy="110" r="2"/></g><path d="M0 400Q120 350 250 395T400 380V500H0Z" fill="#fff"/><path d="M0 450Q150 420 300 448T400 440V500H0Z" fill="#eef4fb"/><path d="M60 410L90 340L120 410Z M290 405L322 330L354 405Z" fill="#7fae95"/>',
+    forest: i => T(i, "#ffe3c2", "#f9d1d8") + '<path d="M70 440L110 320L150 440Z" fill="#e0884a"/><path d="M160 450L215 300L270 450Z" fill="#c9643a"/><path d="M280 440L330 330L380 440Z" fill="#e9a35a"/><rect y="440" width="400" height="60" fill="#8a5a3a"/><g fill="#f0a35a"><circle cx="50" cy="120" r="7"/><circle cx="330" cy="100" r="7"/><circle cx="200" cy="60" r="6"/></g>'
+  };
+  const SCN = Object.keys(SC);
+  const wrapT = (t, n) => { const o = []; let l = ""; t.split(" ").forEach(x => { if ((l + " " + x).trim().length > n && l) { o.push(l); l = x; } else l = (l + " " + x).trim(); }); if (l) o.push(l); return o; };
+  let uid = 0;
+  function svgPic(scene, quote) {
+    const id = ++uid, lines = wrapT(quote, 21), h = lines.length * 36 + 64, y0 = Math.max(50, 200 - h / 2);
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" width="400" height="500">' + (SC[scene] || SC.sunrise)(id) +
+      '<rect x="26" y="' + y0 + '" width="348" height="' + h + '" rx="26" fill="#fff" opacity=".8"/>' +
+      lines.map((l, i) => '<text x="200" y="' + (y0 + 46 + i * 36) + '" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="25" fill="#34445D">' + esc(l) + "</text>").join("") +
+      '<text x="200" y="480" text-anchor="middle" font-family="Georgia,serif" font-size="14" fill="#fff" stroke="rgba(0,0,0,.25)" stroke-width=".6" paint-order="stroke" letter-spacing="3">UNKNOWN ♡</text></svg>';
+  }
+  async function savePic(svg, name) {
+    const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+    try {
+      const img = new Image();
+      await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = url; });
+      const c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
+      c.getContext("2d").drawImage(img, 0, 0, 1080, 1350);
+      const png = await new Promise(r => c.toBlob(r, "image/png"));
+      if (!png) throw new Error("x");
+      const f = new File([png], name + ".png", { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f] });
+      else { const a = document.createElement("a"); a.href = URL.createObjectURL(png); a.download = name + ".png"; document.body.appendChild(a); a.click(); a.remove(); ping("Saved ♡"); }
+    } catch (e) { if (!(e && e.name === "AbortError")) ping("Couldn't save that picture"); }
+    URL.revokeObjectURL(url);
+  }
+  const favGet = () => { try { return JSON.parse(ls("calmFav") || "[]").filter(x => typeof x === "string"); } catch (_) { return []; } };
+  const favSet = a => ls("calmFav", JSON.stringify(a.slice(-100)));
+
+  function picCard(quote, scene, onNew) {
+    const box = mk("div", "cp"), pic = mk("div", "cp-pic"), svg = svgPic(scene, quote);
+    pic.innerHTML = svg;
+    const bar = mk("div", "cp-bar");
+    const fav = mk("button"); fav.type = "button";
+    const paint = () => { const on = favGet().includes(quote); fav.textContent = on ? "♥ Saved" : "♡ Save"; fav.classList.toggle("on", on); };
+    paint();
+    fav.addEventListener("click", () => { const f = favGet(), i = f.indexOf(quote); if (i >= 0) f.splice(i, 1); else f.push(quote); favSet(f); paint(); });
+    const sv = mk("button", "", "📷 Picture"); sv.type = "button";
+    sv.addEventListener("click", () => savePic(svg, "unknown-reminder"));
+    bar.append(fav, sv);
+    if (onNew) { const nb = mk("button", "", "↻ New"); nb.type = "button"; nb.addEventListener("click", onNew); bar.appendChild(nb); }
+    box.append(pic, bar);
+    return box;
+  }
+
+  /* ================= STYLES ================= */
   const css = document.createElement("style");
-  css.textContent = "#vloggiesNav,#vlogFeedSection,#vlogRecSection,#vlFlash,.vl-card{display:none!important}";
+  css.textContent = `
+/* ---- refined blog look ---- */
+html body header{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:2px solid color-mix(in srgb,var(--se-ac,#e8edf6) 35%,#fff);padding:10px 6%}
+html body .logo{font-family:"DM Serif Display",serif;letter-spacing:5px}
+html body #community>.panel:not(.themed-view){border-color:#e8edf6;border-radius:24px;box-shadow:0 1px 2px rgba(52,68,93,.05),0 14px 34px rgba(52,68,93,.07)}
+html body #homeSection,html body #blogSection,html body #calmSection,html body #inspoSection{max-width:760px;margin-left:auto;margin-right:auto}
+html body .panel>h2{font-size:21px;letter-spacing:.14em;margin:0 0 4px}
+html body .panel>h2+.subtitle{margin-top:0;padding-bottom:12px;border-bottom:1px solid #edf1f8}
+html body article.post-card:not([class*="pf-"]):not([class*="ipf-"]){padding:22px;border:1px solid #e8edf6;border-radius:22px;background:#fff;box-shadow:0 1px 2px rgba(52,68,93,.05),0 10px 26px rgba(52,68,93,.06);margin:18px 0}
+html body article.post-card h3{font-family:"DM Serif Display",serif;font-size:25px;line-height:1.25;margin:6px 0 8px;color:inherit}
+html body article.post-card .post-body{font-size:16px;line-height:1.8}
+html body article.post-card .post-meta{font-size:12px;letter-spacing:.04em;text-transform:uppercase;opacity:.8}
+html body .post-actions{padding-top:12px;margin-top:14px;border-top:1px solid #edf1f8}
+html body .post-actions button{padding:7px 14px;font-size:13px;font-weight:600}
+html body .primary{background:linear-gradient(180deg,#e9f3fd,#d5e6f8);border:1px solid #c6dbf1;font-weight:700;border-radius:14px}
+html body input:not([type=checkbox]):not([type=range]):not([type=color]):not([type=file]),html body textarea,html body select{border-radius:14px;border-color:#dfe6f1;background:#fff}
+html body input:focus,html body textarea:focus,html body select:focus{outline:0;border-color:var(--se-ac,#bfc7e8);box-shadow:0 0 0 3px color-mix(in srgb,var(--se-ac,#bfc7e8) 30%,transparent)}
+html body #community .community-nav button{background:#fff;border:1px solid #e3eaf6;box-shadow:0 1px 2px rgba(52,68,93,.05);color:var(--ink)}
+html body #community .community-nav button:hover{border-color:var(--se-ac,#bfc7e8)}
+html body footer{padding:26px;font-family:"DM Serif Display",serif;letter-spacing:.08em}
+
+/* ---- seasonal home ---- */
+html body #homeSection{background:linear-gradient(180deg,var(--se-c1,#fff),var(--se-c2,#fff) 55%,#fff);border-color:color-mix(in srgb,var(--se-ac,#ddd) 45%,#fff)}
+#homeSection>h2,#homeSection>.subtitle{display:none}
+html body #homeSection .home-tabs button.active{background:color-mix(in srgb,var(--se-ac) 35%,#fff)}
+.mh{position:relative;overflow:hidden;margin:0 0 14px;padding:20px 18px 14px;border-radius:24px;background:rgba(255,255,255,.72);border:1px solid color-mix(in srgb,var(--se-ac) 40%,#fff);text-align:left}
+.mh::after{content:attr(data-e) " " attr(data-e);position:absolute;right:14px;top:10px;font-size:26px;opacity:.5;letter-spacing:6px;pointer-events:none}
+.mh-date{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.65;font-weight:700}
+.mh-title{margin:6px 0 4px;font-family:"DM Serif Display",serif;font-size:28px;line-height:1.15;padding-right:70px;overflow-wrap:anywhere}
+.mh-sub{margin:0 0 12px;font-size:14px;opacity:.8}
+.mh-seasons{display:flex;gap:6px;flex-wrap:wrap}
+.mh-seasons button{border:1px solid color-mix(in srgb,var(--se-ac) 50%,#fff);background:#fff;color:var(--ink);border-radius:999px;padding:5px 13px;font-size:13px}
+.mh-seasons button.on{background:var(--se-ac);color:#fff;font-weight:700}
+
+/* ---- inspiration cards ---- */
+.cp-home{margin:6px 0 16px}
+.cp-hd{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.65;margin:0 0 8px}
+.cp{max-width:340px;margin:0 auto}
+.cp-pic svg{display:block;width:100%;height:auto;border-radius:22px;box-shadow:0 10px 26px rgba(52,68,93,.18)}
+.cp-bar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.cp-bar button{border:1px solid #d7e1f0;background:#fff;color:#34445D;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600}
+.cp-bar button.on{background:#fceaf2;border-color:#e9b9ce}
+.cp-chips{display:flex;gap:6px;overflow-x:auto;margin:12px 0;scrollbar-width:none}
+.cp-chips::-webkit-scrollbar{display:none}
+.cp-chips button{flex:none;border:1px solid #d7e1f0;background:#f0f6ff;color:#607493;border-radius:999px;padding:8px 14px;font-size:13px}
+.cp-chips button.on{background:#fceaf2;border-color:#e9b9ce;font-weight:700}
+.cp-gal{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 18px}
+.cp-gal button{padding:0;border:0;background:none;cursor:pointer}
+.cp-gal svg{display:block;width:100%;height:auto;border-radius:16px;box-shadow:0 6px 16px rgba(52,68,93,.15)}
+.cp-box{margin:16px 0;padding:16px;border-radius:22px;background:#fff;border:1px solid #e8edf6;box-shadow:0 8px 22px rgba(52,68,93,.06);text-align:center}
+.cp-box h3{margin:0 0 8px;font-family:"DM Serif Display",serif;font-size:21px}
+.cp-box p{font-size:14px;line-height:1.6;margin:6px 0}
+.cp-br{width:170px;height:170px;margin:14px auto;border-radius:50%;background:radial-gradient(circle,#fff,color-mix(in srgb,var(--se-ac) 45%,#fff));border:3px solid var(--se-ac);display:flex;align-items:center;justify-content:center;font-weight:700;transform:scale(.55);transition:transform 4s ease-in-out}
+.cp-moods{display:flex;justify-content:center;gap:8px;margin:8px 0}
+.cp-moods button{border:0;background:#f0f6ff;border-radius:50%;width:48px;height:48px;font-size:26px}
+.cp-help{background:linear-gradient(135deg,#fff0f6,#eaf4ff);text-align:left}
+.cp-modal{position:fixed;inset:0;z-index:100070;background:rgba(30,36,60,.55);display:flex;align-items:center;justify-content:center;padding:14px;overflow-y:auto}
+.cp-modal .cp{background:#fff;padding:12px;border-radius:26px;width:min(360px,100%)}
+
+/* ---- delete account ---- */
+.dl-wrap{position:fixed;inset:0;z-index:100090;background:rgba(30,36,60,.55);display:flex;align-items:center;justify-content:center;padding:14px}
+.dl-card{background:#fff;color:#34445D;width:min(400px,100%);border-radius:22px;padding:20px}
+.dl-card h3{margin:0 0 8px;font-family:"DM Serif Display",serif;font-size:22px}
+.dl-card p{font-size:14px;line-height:1.5;margin:6px 0}
+.dl-go,.dl-no{width:100%;border:0;border-radius:14px;padding:13px;margin-top:8px;font-weight:700}
+.dl-go{background:#e9879f;color:#fff}.dl-go:disabled{opacity:.4}
+.dl-no{background:#f0f6ff;color:#34445D}
+#delAcctBtn{position:fixed;left:14px;bottom:14px;z-index:50;width:38px;height:38px;border-radius:50%;border:1px solid #bfc7e8;background:#fff;font-size:16px;padding:0;cursor:pointer}
+html[data-theme="dark"] #homeSection{background:linear-gradient(180deg,#1b2036,#141829)}
+html[data-theme="dark"] .mh,html[data-theme="dark"] .cp-box{background:#1b2036;border-color:#2a3150;color:#e8ebf7}
+html[data-theme="dark"] .mh-seasons button,html[data-theme="dark"] .cp-bar button{background:#27324f;color:#e8ebf7;border-color:#343c5e}
+html[data-theme="dark"] .cp-modal .cp,html[data-theme="dark"] .dl-card{background:#1b2036;color:#e8ebf7}
+html[data-theme="dark"] article.post-card{background:#1b2036!important}
+`;
   document.head.appendChild(css);
-  setInterval(() => {
-    document.querySelectorAll("#community .community-nav button,#uxTabs button,#skFoot button")
-      .forEach(b => { if (/vlog/i.test(b.textContent)) b.remove(); });
-  }, 500);
-} catch (e) { console.error("Hide vlogs failed:", e); }
+
+  /* ================= HOME: masthead + today's reminder ================= */
+  const home = byId("homeSection");
+  const mast = mk("div", "mh");
+  home.querySelector("h2").before(mast);
+  const hb = mk("div", "cp-home");
+  (byId("storiesBar") || mast).after(hb);
+  let off = 0;
+
+  function paintMast() {
+    if (!currentProfile) return;
+    const s = curS(), d = SEA[s], now = new Date(), h = now.getHours();
+    mast.dataset.e = d.e;
+    mast.replaceChildren(
+      mk("div", "mh-date", now.toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }) + "  ·  " + d.n),
+      mk("h2", "mh-title", (h < 5 ? "Still up" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + ", " + nameOfProfile(currentProfile)),
+      mk("p", "mh-sub", d.line));
+    const row = mk("div", "mh-seasons");
+    [["", "Auto"], ...Object.entries(SEA).map(([k, v]) => [k, v.e + " " + v.n])].forEach(([k, l]) => {
+      const b = mk("button", (ls("uxSeason") || "") === k ? "on" : "", l); b.type = "button";
+      b.addEventListener("click", () => { ls("uxSeason", k); applySeason(); paintMast(); paintHome(); });
+      row.appendChild(b);
+    });
+    mast.appendChild(row);
+  }
+  function paintHome() {
+    const n = dayN() + off, d = SEA[curS()], q = Q[((n % Q.length) + Q.length) % Q.length];
+    hb.replaceChildren(mk("div", "cp-hd", "✨ Today's little reminder"),
+      picCard(q[1], d.scenes[((n % d.scenes.length) + d.scenes.length) % d.scenes.length], () => { off += 1; paintHome(); }));
+  }
+
+  /* ================= CALM CORNER ================= */
+  const nav = mk("button", "", "Calm 🌿"); nav.type = "button"; nav.id = "calmNav";
+  (byId("inspoNav") || byId("blogNav") || byId("chatNav")).after(nav);
+  nav.addEventListener("click", () => showSection("calm"));
+  const sec = mk("section", "panel hidden"); sec.id = "calmSection";
+  byId("membersSection").before(sec);
+  SECTIONS.calm = "calmSection";
+
+  const CATS = [["all", "All"], ["calm", "Calm"], ["self", "Self-love"], ["hope", "Hope"], ["strength", "Strength"], ["thanks", "Gratitude"], ["saved", "♡ Saved"]];
+  let cat = "all", feat = 0, stopBreath = () => {};
+  const list = () => { const f = favGet(); return cat === "all" ? Q : cat === "saved" ? Q.filter(x => f.includes(x[1])) : Q.filter(x => x[0] === cat); };
+
+  function openPic(q, sc) {
+    const m = mk("div", "cp-modal");
+    m.appendChild(picCard(q, sc));
+    m.addEventListener("click", e => { if (e.target === m) m.remove(); });
+    document.body.appendChild(m);
+  }
+
+  function breathCard() {
+    const c = mk("div", "cp-box");
+    c.appendChild(mk("h3", "", "Breathe with me 🫧"));
+    const modes = [["Box 4-4-4-4", [["Breathe in", 4], ["Hold", 4], ["Breathe out", 4], ["Hold", 4]]], ["Calm 4-6", [["Breathe in", 4], ["Breathe out", 6]]]];
+    let mode = 0, run = 0;
+    const chips = mk("div", "cp-chips"); chips.style.justifyContent = "center";
+    const circ = mk("div", "cp-br"), go = mk("button", "primary", "Start"); go.type = "button"; go.style.padding = "12px 28px";
+    circ.textContent = "Ready ♡";
+    modes.forEach(([l], i) => { const b = mk("button", i === 0 ? "on" : "", l); b.type = "button"; b.addEventListener("click", () => { mode = i; chips.querySelectorAll("button").forEach((x, j) => x.classList.toggle("on", j === i)); }); chips.appendChild(b); });
+    stopBreath = () => { run++; go.textContent = "Start"; circ.style.transitionDuration = "1s"; circ.style.transform = "scale(.55)"; circ.textContent = "Ready ♡"; };
+    go.addEventListener("click", async () => {
+      if (go.textContent === "Stop") { stopBreath(); return; }
+      const my = ++run; go.textContent = "Stop";
+      circ.style.transitionDuration = "0s"; circ.style.transform = "scale(.55)"; void circ.offsetWidth;
+      while (run === my && circ.isConnected) {
+        for (const [t, s] of modes[mode][1]) {
+          if (run !== my) return;
+          circ.textContent = t; circ.style.transitionDuration = s + "s";
+          if (t === "Breathe in") circ.style.transform = "scale(1)"; else if (t === "Breathe out") circ.style.transform = "scale(.55)";
+          await sleep(s * 1000);
+        }
+      }
+    });
+    c.append(chips, circ, go, mk("p", "", "Follow the circle. Breathe in as it grows, out as it shrinks."));
+    return c;
+  }
+
+  const MOODS = [
+    ["😞", "I'm sorry today feels heavy. You don't have to carry it perfectly. Try one slow breath and a sip of water, and think about reaching out to someone you trust.", "hope"],
+    ["🙁", "Low days count too. Be extra gentle with yourself and pick just one small thing to do.", "self"],
+    ["😐", "Okay is okay. Maybe do one small thing that feels kind to future you.", "calm"],
+    ["🙂", "So glad you're doing alright. Notice what helped today so you can do it again ♡", "thanks"],
+    ["😄", "Yay! Soak it in. You deserve good days ♡", "thanks"]
+  ];
+  function checkCard() {
+    const c = mk("div", "cp-box"), out = mk("div");
+    c.append(mk("h3", "", "How are you feeling?"));
+    const row = mk("div", "cp-moods");
+    MOODS.forEach(([e, msg, k]) => {
+      const b = mk("button", "", e); b.type = "button";
+      b.addEventListener("click", () => {
+        const pool = Q.filter(x => x[0] === k), q = pool[Math.floor(Math.random() * pool.length)];
+        out.replaceChildren(mk("p", "", msg), picCard(q[1], SCN[Math.floor(Math.random() * SCN.length)]));
+      });
+      row.appendChild(b);
+    });
+    c.append(row, out);
+    return c;
+  }
+  function helpCard() {
+    const c = mk("div", "cp-box cp-help");
+    c.append(mk("h3", "", "You're not alone 💛"),
+      mk("p", "", "If things feel like too much, or you're thinking about hurting yourself, you deserve real support. In the US you can call or text 988 (Suicide & Crisis Lifeline), any time. Outside the US, findahelpline.com lists local lines. If you're in immediate danger, call your local emergency number."),
+      mk("p", "", "This corner is a gentle comfort, not a replacement for a friend, family member or professional ♡"));
+    return c;
+  }
+
+  function paintCalm() {
+    sec.replaceChildren();
+    sec.append(mk("h2", "", "CALM CORNER 🌿"), mk("p", "subtitle", "Little reminders, pretty pictures and a minute to breathe ♡"));
+    const chips = mk("div", "cp-chips");
+    CATS.forEach(([k, l]) => { const b = mk("button", cat === k ? "on" : "", l); b.type = "button"; b.addEventListener("click", () => { cat = k; feat = 0; paintCalm(); }); chips.appendChild(b); });
+    sec.appendChild(chips);
+    const L = list();
+    if (!L.length) { sec.appendChild(mk("p", "subtitle", "Nothing saved yet. Tap ♡ Save on a picture you love ♡")); }
+    else {
+      const q = L[feat % L.length], sc = SCN[(Q.indexOf(q) + dayN()) % SCN.length];
+      sec.appendChild(picCard(q[1], sc, () => { feat = Math.floor(Math.random() * L.length); paintCalm(); }));
+      sec.appendChild(mk("div", "cp-hd", "More to browse")).style.marginTop = "20px";
+      const gal = mk("div", "cp-gal");
+      L.slice(0, 10).forEach((x, i) => {
+        const scn = SCN[(i + 2) % SCN.length], b = mk("button"); b.type = "button";
+        b.innerHTML = svgPic(scn, x[1]);
+        b.addEventListener("click", () => openPic(x[1], scn));
+        gal.appendChild(b);
+      });
+      sec.appendChild(gal);
+    }
+    sec.append(breathCard(), checkCard(), helpCard());
+  }
+
+  /* ================= DELETE ACCOUNT ================= */
+  function openDelete() {
+    if (!currentProfile || document.querySelector(".dl-wrap")) return;
+    const w = mk("div", "dl-wrap"), c = mk("div", "dl-card");
+    c.innerHTML = '<h3>Delete your account?</h3><p>This permanently removes your profile, posts, photos and messages. It can\'t be undone.</p><p>Type <b>DELETE</b> to confirm.</p><input data-i autocomplete="off" placeholder="DELETE"><button type="button" class="dl-go" data-go disabled>Delete forever</button><button type="button" class="dl-no" data-no>Keep my account ♡</button><p class="status" data-m></p>';
+    w.appendChild(c); document.body.appendChild(w);
+    const q = s => c.querySelector(s), inp = q("[data-i]"), go = q("[data-go]"), m = q("[data-m]");
+    w.addEventListener("click", e => { if (e.target === w) w.remove(); });
+    q("[data-no]").addEventListener("click", () => w.remove());
+    inp.addEventListener("input", () => { go.disabled = inp.value.trim() !== "DELETE"; });
+    go.addEventListener("click", async () => {
+      go.disabled = true; m.style.color = "#557c66"; m.textContent = "Deleting...";
+      try {
+        const id = currentProfile.id;
+        for (const b of ["profile-images", "profile-music", "chat-media"]) {
+          try {
+            const { data } = await db.storage.from(b).list(id, { limit: 1000 });
+            if (data && data.length) await db.storage.from(b).remove(data.map(f => id + "/" + f.name));
+          } catch (_) {}
+        }
+        const { error } = await db.rpc("delete_my_account");
+        if (error) throw error;
+        try { await db.auth.signOut(); } catch (_) {}
+        location.href = location.origin + location.pathname;
+      } catch (err) {
+        const t = String(err.message || err);
+        m.style.color = "#b34c64";
+        m.textContent = /function|schema cache/i.test(t) ? "Run the delete-account SQL in Supabase first ♡" : t;
+        go.disabled = false;
+      }
+    });
+  }
+  const delBtn = mk("button", "", "🗑"); delBtn.type = "button"; delBtn.id = "delAcctBtn"; delBtn.title = "Delete my account";
+  delBtn.addEventListener("click", openDelete);
+  document.body.appendChild(delBtn); /* your bottom button row picks this up automatically */
+  setInterval(() => { delBtn.style.display = currentProfile ? "" : "none"; }, 800);
+
+  const zone = mk("div", "glass");
+  zone.append(mk("h3", "section-title", "Account"));
+  const dl = mk("button", "link-btn", "Delete my account"); dl.type = "button"; dl.style.color = "#b34c64";
+  dl.addEventListener("click", openDelete);
+  zone.appendChild(dl);
+  byId("doneEditingButton").closest(".glass").after(zone);
+
+  /* ================= HOOKS ================= */
+  const baseShow = showSection;
+  showSection = function (s) {
+    if (s !== "calm") stopBreath();
+    baseShow(s);
+    if (s === "home") { paintMast(); paintHome(); }
+    if (s === "calm") paintCalm();
+  };
+  byId("logoutButton").addEventListener("click", () => { stopBreath(); mast.replaceChildren(); hb.replaceChildren(); });
+} catch (err) {
+  console.error("Polish / seasons / Calm Corner / delete account failed:", err);
+}
 </script>
 </body>
 </html>
