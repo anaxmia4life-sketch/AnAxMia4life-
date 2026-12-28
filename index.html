@@ -21322,147 +21322,265 @@ try {
       const sc = mk("div", "wt-scale"); [[3.5, "#bcd4ee"], [6.5, "#bfe3cf"], [5, "#fff0a8"], [10, "#f5c6d8"]].forEach(([w, col]) => { const s = mk("span"); s.style.flex = w; s.style.background = col; sc.appendChild(s); });
             const mark = mk("i", "wt-mark");
 mark.style.left = Math.max(1, Math.min(99, (bmi - 15) / 25 * 100)) + "%";
-      sc.appendChild(mark); c.appendChild(sc);
-      const lb = mk("div", "wt-lbl");
-      ["15", "18.5", "25", "30", "40"].forEach(t => lb.appendChild(mk("span", "", t)));
-      c.appendChild(lb);
+      mark.style.top = "7px";
+      const wrapS = mk("div"); wrapS.style.cssText = "position:relative;padding-top:16px";
+      sc.style.margin = "0 0 4px";
+      wrapS.append(sc, mark); c.appendChild(wrapS);
     }
-    c.appendChild(mk("p", "wt-sub", "BMI is one rough number and doesn't show the whole picture ♡"));
     return c;
   }
 
   function chartCard(pts) {
-    const c = card("wt-chartc", "TREND");
-    if (pts.length < 2) { c.appendChild(mk("div", "wt-empty", "Log two weigh-ins to see your trend ♡")); return c; }
-    if (hidden()) { c.appendChild(mk("div", "wt-empty", "Numbers are hidden 🙈")); return c; }
-    const W = 300, H = 130, list = S.chart === "bars" ? pts.slice(-30) : pts;
-    const vs = list.map(p => p.v), lo = Math.min(...vs), hi = Math.max(...vs), sp = hi - lo || 1, n = list.length;
-    const X = i => 12 + i / (n - 1) * (W - 24), Y = v => H - 24 - (v - lo) / sp * (H - 50);
-    let g = "";
-    if (S.chart === "bars") {
-      const bw = (W - 24) / n * 0.7;
-      g = list.map((p, i) => '<rect x="' + (X(i) - bw / 2).toFixed(1) + '" y="' + (Y(p.v) - 4).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (H - 24 - Y(p.v) + 4).toFixed(1) + '" rx="3" style="fill:var(--wac)"/>').join("");
-    } else {
-      const poly = list.map((p, i) => X(i).toFixed(1) + "," + Y(p.v).toFixed(1)).join(" ");
-      if (S.chart === "line") g += '<polyline fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--wac)" points="' + poly + '"/>';
-      g += list.map((p, i) => '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="4" style="fill:var(--wac)" stroke="#fff" stroke-width="1.5"/>').join("");
+    const c = card("wt-chartc wt-chart", "YOUR CHART");
+    if (pts.length < 2 || hidden()) {
+      c.appendChild(mk("p", "wt-empty", hidden() ? "Numbers are hidden ♡" : "Two weigh-ins make a chart ♡"));
+      return c;
     }
-    g += '<text x="12" y="' + (H - 6) + '" font-size="9" style="fill:var(--wink)" opacity=".6">' + list[0].d + '</text>';
-    g += '<text x="' + (W - 12) + '" y="' + (H - 6) + '" font-size="9" text-anchor="end" style="fill:var(--wink)" opacity=".6">' + list[n - 1].d + '</text>';
-    const box = mk("div", "wt-chart");
-    box.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '">' + g + "</svg>";
-    c.appendChild(box);
+    const vs = pts.map(p => p.v), lo = Math.min(...vs), span = (Math.max(...vs) - lo) || 1;
+    const xy = pts.map((p, i) => [12 + i / (pts.length - 1) * 276, 82 - (p.v - lo) / span * 66]);
+    let s = "";
+    if (S.chart === "bars") s = xy.map(([x, y]) => `<rect x="${x - 3}" y="${y}" width="6" height="${90 - y}" rx="3" fill="var(--wac)"/>`).join("");
+    else {
+      if (S.chart === "line") s = `<polyline fill="none" stroke="var(--wac)" stroke-width="3" stroke-linejoin="round" points="${xy.join(" ")}"/>`;
+      s += xy.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="var(--wac)"/>`).join("");
+    }
+    const box = mk("div"); box.innerHTML = `<svg viewBox="0 0 300 96">${s}</svg>`;
+    c.append(box, mk("p", "wt-sub", pretty(pts[0].d) + " to " + pretty(pts[pts.length - 1].d)));
     return c;
   }
 
   function histCard(pts) {
     const c = card("wt-hist", "HISTORY");
-    if (!pts.length) { c.appendChild(mk("div", "wt-empty", "Your weigh-ins will show up here ♡")); return c; }
-    pts.slice().reverse().slice(0, 20).forEach(p => {
-      const r = mk("div", "wt-hi"), s = mk("span", "", pretty(p.d));
-      s.appendChild(mk("small", "", hidden() ? "••" : p.v + " " + S.unit));
+    if (!pts.length) c.appendChild(mk("p", "wt-empty", "Your weigh-ins will show here ♡"));
+    pts.slice(-12).reverse().forEach(p => {
+      const r = mk("div", "wt-hi"), t = mk("span", "", N(p.v) + " " + S.unit);
+      t.appendChild(mk("small", "", pretty(p.d)));
       const x = mk("button", "", "✕"); x.type = "button";
       x.addEventListener("click", async () => {
         if (!confirm("Remove this weigh-in?")) return;
         try { await removeDay(p.d); } catch (e) { ping(e.message || String(e)); }
       });
-      r.append(s, x); c.appendChild(r);
+      r.append(t, x); c.appendChild(r);
     });
     return c;
   }
 
-  let setOpen = false;
-  function settingsCard() {
-    const det = document.createElement("details");
-    det.className = "wt-set"; det.open = setOpen;
-    det.addEventListener("toggle", () => { setOpen = det.open; });
-    det.appendChild(mk("summary", "", "🎨 Customize"));
-    const box = (title, build) => { const c = card("", title); build(c); det.appendChild(c); };
-    const row = (c, label, items, key, sw) => {
-      c.appendChild(mk("div", "wt-lab", label));
-      const ch = mk("div", "wt-ch"); c.appendChild(ch);
-      chips(ch, items, () => S[key], v => { S[key] = v; }, sw);
+  function settings() {
+    const d = mk("details", "wt-set"); d.open = open;
+    d.addEventListener("toggle", () => { open = d.open; });
+    d.appendChild(mk("summary", "", "🎨 Customize"));
+    const c = mk("div", "wt-card"); d.appendChild(c);
+    const group = (label, items, get, set) => {
+      const box = mk("div", "wt-ch"); c.append(mk("div", "wt-lab", label), box);
+      chips(box, items, get, set);
     };
-    box("LOOK", c => {
-      row(c, "Color theme", Object.entries(THEMES).map(([k, v]) => [k, v[0], v[3]]), "theme", true);
-      row(c, "Frame", FRAMES, "frame");
-      row(c, "Layout", LAYOUTS, "layout");
-      row(c, "Chart", CHARTS, "chart");
+    group("Theme", Object.entries(THEMES).map(([k, v]) => [k, v[0]]), () => S.theme, v => { S.theme = v; });
+    group("Buddy", Object.entries(CHARS).map(([k, v]) => [k, v[0]]), () => S.char, v => { S.char = v; });
+    group("Accessory", Object.entries(ACCS).map(([k, v]) => [k, v[0]]), () => S.acc, v => { S.acc = v; });
+    group("Frame", FRAMES, () => S.frame, v => { S.frame = v; });
+    group("Layout", LAYOUTS, () => S.layout, v => { S.layout = v; });
+    group("Chart", CHARTS, () => S.chart, v => { S.chart = v; });
+    group("Weight unit", [["lb", "lb"], ["kg", "kg"]], () => S.unit, v => {
+      if (v !== S.unit && S.goal) S.goal = r1(v === "kg" ? S.goal * LB : S.goal / LB);
+      S.unit = v;
     });
-    box("BUDDY", c => {
-      c.appendChild(mk("div", "wt-lab", "Character"));
-      const g = mk("div", "wt-chars"); c.appendChild(g);
-      Object.keys(CHARS).forEach(k => {
-        const b = mk("button", S.char === k ? "on" : ""); b.type = "button";
-        b.innerHTML = svgChar(k, S.acc, 46); b.appendChild(mk("span", "", CHARS[k][0]));
-        b.addEventListener("click", () => { S.char = k; saveS(); draw(); });
-        g.appendChild(b);
-      });
-      row(c, "Accessory", Object.entries(ACCS).map(([k, v]) => [k, v[0]]), "acc");
-      c.appendChild(mk("div", "wt-lab", "Names"));
-      const r = mk("div", "wt-row");
-      const t = document.createElement("input"); t.maxLength = 30; t.value = S.title; t.placeholder = "Page title";
-      const b = document.createElement("input"); b.maxLength = 14; b.value = S.buddy; b.placeholder = "Buddy name";
-      t.addEventListener("change", () => { S.title = t.value.trim().slice(0, 30) || D.title; saveS(); draw(); });
-      b.addEventListener("change", () => { S.buddy = b.value.trim().slice(0, 14) || D.buddy; saveS(); draw(); });
-      r.append(t, b); c.appendChild(r);
-    });
-    box("NUMBERS", c => {
-      row(c, "Weight unit", [["lb", "lb"], ["kg", "kg"]], "unit");
-      row(c, "Height unit", [["ft", "ft + in"], ["cm", "cm"]], "hUnit");
-      c.appendChild(mk("div", "wt-lab", "Your own goal weight (optional)"));
-      const g = document.createElement("input"); g.type = "number"; g.step = "0.1"; g.inputMode = "decimal"; g.className = "wt-in";
-      g.placeholder = "Goal (" + S.unit + ")"; g.value = S.goal || "";
-      g.addEventListener("change", () => { const n = parseFloat(g.value); S.goal = n > 0 && n < 1000 ? n : 0; saveS(); draw(); });
-      c.appendChild(g);
-      const tg = (label, key) => {
-        const b = mk("button", S[key] ? "on" : "", label); b.type = "button";
-        b.addEventListener("click", () => { S[key] = !S[key]; saveS(); draw(); });
-        return b;
-      };
-      c.appendChild(mk("div", "wt-lab", "Privacy and extras"));
-      const ch = mk("div", "wt-ch");
-      ch.append(tg("🙈 Hide numbers", "hide"), tg("📏 Show BMI card", "bmi"));
-      c.appendChild(ch);
-    });
-    det.appendChild(mk("p", "wt-note", "Only you can see this page. Settings are saved on this device ♡"));
-    return det;
+    group("Height unit", [["ft", "ft / in"], ["cm", "cm"]], () => S.hUnit, v => { S.hUnit = v; });
+    group("BMI card", [[true, "Show"], [false, "Hide"]], () => S.bmi, v => { S.bmi = v; });
+    const field = (label, prop, type) => {
+      const i = mk("input", "wt-in"); i.type = type; i.value = S[prop] || ""; i.style.width = "100%";
+      if (type === "text") i.maxLength = prop === "title" ? 30 : 14;
+      i.addEventListener("change", () => { S[prop] = type === "number" ? Math.max(0, parseFloat(i.value) || 0) : i.value; saveS(); draw(); });
+      c.append(mk("div", "wt-lab", label), i);
+    };
+    field("Page title", "title", "text");
+    field("Buddy name", "buddy", "text");
+    field("Your goal (optional)", "goal", "number");
+    return d;
   }
 
   function draw() {
     if (!currentProfile) return;
     loadS();
     const t = THEMES[S.theme];
+    ["--wbg", "--wink", "--wac", "--wac2", "--wbx"].forEach((v, i) => root.style.setProperty(v, t[i + 1]));
     root.className = "wtf-" + S.frame + " wtl-" + S.layout;
-    [["--wbg", 1], ["--wink", 2], ["--wac", 3], ["--wac2", 4], ["--wbx", 5]].forEach(([k, i]) => root.style.setProperty(k, t[i]));
-    const pts = points();
-    const top = mk("div", "wt-top");
-    top.appendChild(mk("h3", "", S.title));
-    const eye = mk("button", "wt-ic", S.hide ? "🙈" : "👁"); eye.type = "button"; eye.title = "Hide or show numbers";
+    const pts = points(), top = mk("div", "wt-top");
+    const eye = mk("button", "wt-ic", S.hide ? "🙈" : "👀"); eye.type = "button"; eye.title = "Hide or show numbers";
     eye.addEventListener("click", () => { S.hide = !S.hide; saveS(); draw(); });
-    top.appendChild(eye);
-    root.replaceChildren(top, mascotCard(pts), statsCard(pts), logCard(), ...[bmiCard(pts)].filter(Boolean), chartCard(pts), histCard(pts), settingsCard());
+    top.append(mk("h3", "", S.title), eye);
+    root.replaceChildren(...[top, mascotCard(pts), statsCard(pts), logCard(), bmiCard(pts), chartCard(pts), histCard(pts), settings()].filter(Boolean));
   }
 
+  const active = () => !!currentProfile && wBtn.classList.contains("on") && !sec.classList.contains("hidden");
   function show() {
     if (!currentProfile) return;
-    loadS();
+    if (cache.uid !== currentProfile.id) cache = { uid: currentProfile.id, rows: [], at: 0 };
     main.replaceChildren(root);
     draw();
-    if (cache.uid !== currentProfile.id || Date.now() - cache.at > 60000) fetchRows();
+    fetchRows();
   }
-  const active = () => root.isConnected;
-
-  wBtn.addEventListener("click", () => setTimeout(show, 0));
-  setInterval(() => {
-    if (currentProfile && wBtn.classList.contains("on") && !sec.classList.contains("hidden") && !main.contains(root)) show();
-  }, 700);
-
-  byId("logoutButton").addEventListener("click", () => {
-    sUid = null; cache = { uid: null, rows: [], at: 0 }; root.remove();
-  });
+  wBtn.addEventListener("click", show);
+  new MutationObserver(() => { if (active() && !main.contains(root)) show(); }).observe(main, { childList: true });
+  byId("logoutButton").addEventListener("click", () => { cache = { uid: null, rows: [], at: 0 }; sUid = null; root.replaceChildren(); });
 } catch (err) {
-  console.error("Weight upgrade failed:", err);
+  console.error("Weight tab upgrade failed:", err);
+}
+</script>
+
+<!-- ===== NEW YEAR UPDATE ===== -->
+<script>
+try { (function () {
+  const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  const $ = id => document.getElementById(id);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const NEW_YEAR = new Date(2027, 0, 1), festive = new Date() < new Date(2027, 0, 11);
+
+  const css = document.createElement("style");
+  css.textContent = `
+body{background:radial-gradient(900px 500px at 0 0,#f5e5ef 0,transparent 60%),radial-gradient(900px 500px at 100% 0,#dcebfa 0,transparent 60%),var(--cream);background-attachment:fixed}
+header{background:rgba(255,255,255,.82);backdrop-filter:blur(10px)}
+#community>.panel:not(.themed-view):not(#profileSection){border-radius:28px;box-shadow:0 14px 34px rgba(90,100,150,.1)}
+html[data-theme="dark"] body{background:var(--cream)}
+html[data-theme="dark"] header{background:rgba(27,32,54,.9)}
+#homeSection#homeSection{background:transparent!important;border:0;box-shadow:none;padding:0;max-width:680px;margin-left:auto;margin-right:auto}
+#homeSection>h2,#homeSection>.subtitle,#homeWrite{display:none}
+.nh-card{background:linear-gradient(135deg,#fff,#f3eefc);border:1px solid #e6e0f4;border-radius:28px;padding:18px;margin-bottom:14px}
+.nh-top{display:flex;align-items:center;gap:12px}
+.nh-top img{width:54px;height:54px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 2px #e9b9ce}
+.nh-top h2{margin:0;font-size:23px}.nh-top p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.nh-quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.nh-quick button{border:0;background:#fff;color:#34445D;border-radius:18px;padding:11px 2px;font-size:12px;font-weight:700}
+.nh-quick b{display:block;font-size:22px}
+.ip-feed{display:block;columns:300px;column-gap:16px}
+.ip-card{break-inside:avoid;display:inline-block;width:calc(100% - 12px);margin:10px 6px 18px}
+html[data-theme="dark"] .nh-card,html[data-theme="dark"] .nh-quick button{background:#1b2036;color:#e8ebf7;border-color:#2a3150}
+#nyDelete{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9100;width:42px;height:42px;border-radius:50%;border:1px solid #f3c3cf;background:#fff;font-size:18px;display:none}
+@media(max-width:700px){#nyDelete{bottom:calc(82px + env(safe-area-inset-bottom))}}
+.ny-banner{width:100%;background:linear-gradient(135deg,#1d2243,#4a3b7a);color:#fff;border:2px solid #e8c56a;border-radius:24px;padding:14px;margin-bottom:14px;text-align:center}
+.ny-banner strong{display:block;font-family:"DM Serif Display",serif;font-weight:400;font-size:24px;color:#ffe3a0}
+#authScreen .ny-banner{width:min(100%,440px);margin:0}
+.ny-lights{position:fixed;top:env(safe-area-inset-top);left:0;right:0;height:14px;z-index:9998;pointer-events:none;background:radial-gradient(circle at 12px 8px,#e8c56a 5px,transparent 6px) 0 0/72px 14px,radial-gradient(circle at 36px 6px,#f4a9c9 5px,transparent 6px) 0 0/72px 14px,radial-gradient(circle at 60px 8px,#a9c9e9 5px,transparent 6px) 0 0/72px 14px}
+.ny-spark{position:fixed;width:7px;height:7px;border-radius:50%;pointer-events:none;z-index:9997;animation:nyPop 1.2s ease-out forwards}
+@keyframes nyPop{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+${festive ? 'body::after{content:"🥂 ⭐️ 🎆"}' : ''}
+`;
+  document.head.appendChild(css);
+
+  const go = s => { if (SECTIONS[s]) showSection(s); };
+  let hello, pic, title, sub;
+  const banners = [];
+  function makeBanner() {
+    const b = mk("div", "ny-banner"), big = mk("strong"), small = mk("span");
+    b.append(big, small);
+    banners.push({ big, small });
+    return b;
+  }
+  function buildHome() {
+    const home = $("homeSection");
+    if (!home || hello) return;
+    hello = mk("div", "nh-card");
+    const top = mk("div", "nh-top"), text = mk("div");
+    pic = mk("img"); pic.alt = ""; pic.src = PLACEHOLDER_AVATAR;
+    title = mk("h2"); sub = mk("p");
+    text.append(title, sub);
+    top.append(pic, text);
+    const quick = mk("div", "nh-quick");
+    [["✏️", "Post", () => go("blog")],
+     ["📸", "Story", () => { const p = document.querySelector("#storiesBar .st-plus"); if (p) p.click(); }],
+     ["✨", "Inspo", () => go("inspo")],
+     ["📓", "Journal", () => go("journal")]
+    ].forEach(([icon, label, fn]) => {
+      const b = mk("button"); b.type = "button";
+      b.append(mk("b", "", icon), label);
+      b.onclick = fn;
+      quick.appendChild(b);
+    });
+    hello.append(top, quick);
+    home.prepend(hello);
+    if (festive) home.prepend(makeBanner());
+  }
+
+  /* only removes Vlog buttons that have no page to open */
+  function tidyTabs() {
+    if (!SECTIONS.vlogs) document.querySelectorAll("#uxTabs button, #skFoot button").forEach(b => {
+      if (/vlog/i.test(b.textContent)) b.remove();
+    });
+    const bar = $("uxTabs");
+    if (bar && !$("nyInspoTab")) {
+      const b = mk("button"); b.type = "button"; b.id = "nyInspoTab";
+      b.append(mk("span", "i", "✨"), mk("span", "l", "Inspo"));
+      b.onclick = () => go("inspo");
+      bar.insertBefore(b, bar.children[1] || null);
+    }
+  }
+  const baseShow = showSection;
+  showSection = function (s) {
+    baseShow(s);
+    const tab = $("nyInspoTab");
+    if (tab) tab.classList.toggle("on", s === "inspo");
+  };
+
+  const del = mk("button", "", "🗑️");
+  del.type = "button"; del.id = "nyDelete";
+  del.title = "Delete account";
+  del.setAttribute("aria-label", "Delete my account");
+  document.body.appendChild(del);
+  del.onclick = async () => {
+    const typed = prompt("This permanently deletes your account. Type DELETE to confirm.");
+    if (typed !== "DELETE") return;
+    del.disabled = true;
+    const { error } = await db.rpc("delete_my_account");
+    if (error) { alert("Couldn't delete your account: " + error.message); del.disabled = false; return; }
+    await db.auth.signOut();
+    location.reload();
+  };
+
+  function tick() {
+    document.querySelectorAll('button[title="Delete my account"]').forEach(b => b.remove());
+    buildHome();
+    tidyTabs();
+    const me = currentProfile;
+    del.style.display = me ? "block" : "none";
+    if (me && title) {
+      const h = new Date().getHours();
+      title.textContent = (h < 12 ? "Good morning, " : h < 18 ? "Good afternoon, " : "Good evening, ") + nameOfProfile(me);
+      sub.textContent = new Date().toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+      const src = safeUrl(me.avatar_url) || PLACEHOLDER_AVATAR;
+      if (pic.getAttribute("src") !== src) pic.src = src;
+    }
+    const left = NEW_YEAR - Date.now();
+    banners.forEach(({ big, small }) => {
+      if (left > 0) {
+        const s = Math.floor(left / 1000);
+        big.textContent = Math.floor(s / 86400) + "d " + Math.floor(s / 3600) % 24 + "h " + Math.floor(s / 60) % 60 + "m " + s % 60 + "s";
+        small.textContent = "until 2027 🥂 make a wish";
+      } else {
+        big.textContent = "Happy New Year 2027 🎆";
+        small.textContent = "Here's to a soft, bright year ♡";
+      }
+    });
+  }
+
+  if (festive) {
+    document.body.appendChild(mk("div", "ny-lights"));
+    $("authScreen").insertBefore(makeBanner(), $("authPanel"));
+    if (!calm) setInterval(() => {
+      if (document.hidden) return;
+      const x = Math.random() * innerWidth, y = 60 + Math.random() * innerHeight * .4;
+      const color = ["#e8c56a", "#f4a9c9", "#a9c9e9", "#c5b2f0"][Math.floor(Math.random() * 4)];
+      for (let i = 0; i < 14; i++) {
+        const p = mk("i", "ny-spark"), a = i / 14 * Math.PI * 2, d = 45 + Math.random() * 30;
+        p.style.cssText = "left:" + x + "px;top:" + y + "px;background:" + color + ";--x:" + Math.cos(a) * d + "px;--y:" + Math.sin(a) * d + "px";
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 1200);
+      }
+    }, 4000);
+  }
+
+  tick();
+  setInterval(tick, 1000);
+})(); } catch (err) {
+  console.error("New Year update failed:", err);
 }
 </script>
 </body>
